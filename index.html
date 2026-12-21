@@ -176,6 +176,7 @@ const TOTAL_HOSTAGES=BARRACK_XS.length*PER_BARRACK;
 for(const label of document.querySelectorAll('.missionTotal')) label.textContent=TOTAL_HOSTAGES;
 
 // The rescue compounds sit on the valley floor. The base occupies the high shelf.
+const APRON=BASE_END-412;
 const RIDGE_END=5260, BAY=5320, LIGHTHOUSE=5620, CLIFF=5715, BEACH=5920, SHORE=6180, WRECK=7520;
 const HELIPAD=9180, PAD_HALF=150, RIG_END=HELIPAD+530;
 const aboveRig=x=>x>=HELIPAD-PAD_HALF && x<=RIG_END;
@@ -1917,7 +1918,7 @@ function draw(){
   if(camX+W>BAY-24) drawOcean(night);
   if(camX+W>4800 && camX<5550) drawHeadlands();
   drawCanyon();
-  if(camX+W>BASE_END-40 && camX<SHORE+1800) drawCoast();
+  if(camX+W>APRON-24 && camX<SHORE+1800) drawCoast();
   // Ground detail ticks & rocks
   ctx.fillStyle = 'rgba(72,42,20,.45)';
   for(let x=60; x<W_WORLD; x+=110){
@@ -1938,6 +1939,9 @@ function draw(){
   drawMoonlight(night);
   if(night>0 && camX+W>BASE_X-160){
     ctx.globalAlpha=night;
+    ctx.fillStyle='#ffe2a5';
+    for(const x of [-121,-103]) ctx.fillRect(BASE_END+x,shelfY-36,15,10);
+    glow(BASE_END-106,shelfY-32,33,'#ffcf7452');
     glow(BASE_X-115,shelfY-78,48,'#81d5ed35');
     ctx.globalAlpha=1;
   }
@@ -2272,6 +2276,32 @@ function buildPlatform(){
     for(let i=0;i<=w;i+=14) box(x+i,y-14,1.6,14,gold);
     box(x,y-14,w,2,gold);box(x,y-8,w,1,gold);
   }
+  function tube(x,y,w,h,paint,shine){
+    const grad=g.createLinearGradient(x,y,x+w,y);
+    grad.addColorStop(0,navy);grad.addColorStop(.33,paint);
+    grad.addColorStop(.72,shine);grad.addColorStop(.94,paint);grad.addColorStop(1,navy);
+    box(x,y,w,h,grad);
+  }
+  function pipe(x,y,u,v,color){
+    line(x,y,u,v,navy,7);line(x,y,u,v,color,4);
+    line(x+1,y-1,u+1,v-1,'#fff7e05e',1);
+  }
+  function winch(x,y,r){
+    g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=navy;g.fill();
+    g.strokeStyle=gold;g.lineWidth=2;g.stroke();box(x-1.5,y-1.5,3,3,edge);
+  }
+  // Rear trusses are in shadow. Group the risers in one bay.
+  for(const x of [-61,79,219,359]){
+    line(x+18,48,x,depth-7,'#213845',13);
+    line(x,depth-8,x+140,depth-8,navy,6);
+    line(x,depth-8,x+159,51,'#233b4b',5);
+    line(x,depth-8,x-16,depth,'#334857',5);
+  }
+  for(let i=0;i<7;i++){
+    const x=100+i*10;
+    tube(x,40,8,depth-40,i%3===0?'#9c6635':steel,i%3===0?'#eca252':'#95aaaa');
+    box(x-1,depth-30,10,4,navy);
+  }
   // Jacket legs, diagonal braces, tide stains and machinery below the deck.
   for(let x=-80;x<480;x+=140){
     const a=x+140;
@@ -2280,9 +2310,13 @@ function buildPlatform(){
     line(x,49,x-44,depth,steel,6);
   }
   for(let x=-80;x<=480;x+=140){
-    box(x-14,12,28,depth-10,navy);box(x-11,12,15,depth-10,steel);
-    box(x-9,12,4,depth-20,edge);
-    box(x-16,depth-39,32,25,'#b56130');box(x-16,depth-39,6,25,gold);
+    tube(x-14,12,28,depth-10,'#485867','#819595');
+    tube(x-16,depth-39,32,25,'#a55e32','#e49342');
+    for(let i=0;i<19;i++){
+      const dx=(i*17+x+110)%27;
+      box(x-14+dx,depth-17-(i*9)%8,2,4+i%9,'#653a3080');
+    }
+    for(let y=70;y<depth-47;y+=32)box(x-14,y,28,2,'#192e40aa');
     box(x-17,depth-16,34,17,'#173747');
     box(x-18,54,36,7,navy);
   }
@@ -2297,20 +2331,55 @@ function buildPlatform(){
   }
   box(-119,49,649,7,steel);box(-119,49,649,2,edge);
   rail(130,50,390);
+  // Lower pipe rack, valves, stairs and maintenance landing.
+  for(const x of [104,168,313,379,483]){
+    pipe(x,13,x,43,'#b65436');
+    line(x-6,30,x+6,30,steel,4);
+    winch(x,30,4);
+  }
+  if(depth>125){
+    box(42,depth-42,128,6,navy);rail(45,depth-42,119);
+    line(169,depth-38,130,depth-13,steel,4);
+    line(42,depth-38,56,depth-18,steel,4);
+  }
   // Enclosed orange lifeboats and access ladder.
   for(const x of [260,401]){
-    for(const dx of [-28,28]) line(x+dx,12,x+dx,60,navy,4);
+    for(const side of [-1,1]){
+      const dx=side*28;
+      line(x+dx,12,x+dx+side*10,40,edge,4);
+      line(x+dx+side*10,40,x+dx,59,navy,2);
+    }
     g.fillStyle='#e55c22';g.beginPath();g.roundRect(x-39,52,78,19,10);g.fill();
-    box(x-24,55,48,5,'#29333d');box(x-34,63,68,2,'#ffb338');
+    box(x-26,51,52,3,'#ffab62');box(x-35,65,70,3,'#b33e1f');
+    box(x-37,63,74,1.6,'#fff2b0');
+    for(let i=0;i<6;i++) box(x-23+i*8,55,6,5,'#29333d');
+    box(x-7,48,14,5,'#ee782c');box(x-5,48,10,3,navy);
   }
   for(let y=17;y<depth;y+=7)box(71,y,12,1.6,edge);
   box(69,10,2,depth-8,gold);box(83,10,2,depth-8,gold);
   g.save();g.scale(1,scale);
+  // Skid-mounted vessels, vents and pipe loops behind the derrick.
+  for(const [x,h] of [[285,112],[307,135],[384,111],[410,92],[477,67],[504,76]]){
+    tube(x,-h,20,h,steel,'#c3c6b5');
+    for(let y=-h+6;y<0;y+=25)box(x-1,y,22,3,navy);
+    box(x+6,-h-5,8,6,edge);pipe(x+10,-h-4,x+10,-h-17,steel);
+    pipe(x+10,-h-17,x+24,-h-17,steel);pipe(x+24,-h-17,x+24,-22,steel);
+  }
+  for(const y of [-72,-37]){
+    box(290,y,240,6,navy);box(290,y,240,2,edge);rail(298,y,227);
+  }
   // Accommodation block and bridge.
   box(145,-91,143,97,'#c7c5ad');box(259,-91,29,97,steel);
   for(let i=0;i<3;i++){
     const y=-83+30*i;
-    for(let j=0;j<6;j++) box(154+j*17,y,12,10,navy);
+    box(146,y-7,111,4,'#1b29343b');
+    for(let j=0;j<6;j++){
+      box(153+j*17,y-1,14,12,'#f1e2c4');box(154+j*17,y,12,10,navy);
+      box(155+j*17,y+3,10,5,'#577889');
+    }
+    const dx=i%2 ? 261 : 286, dy=i%2 ? 286 : 261;
+    line(dx,y-13,dy,y+15,navy,6);line(dx,y-22,dy,y+6,gold,1.7);
+    for(let j=0;j<8;j++) box(dx+(dy-dx)*j/8-3,y-14+j*3.5,7,2,edge);
     box(139,y+16,155,5,navy);box(140,y+15,154,2,edge);rail(144,y+15,140);
   }
   box(135,-99,160,8,navy);box(151,-126,95,27,'#e4e0c4');
@@ -2318,6 +2387,15 @@ function buildPlatform(){
   box(145,-131,108,6,navy);line(192,-131,192,-183,navy,3);
   for(const y of [-170,-160,-146])line(178,y,206,y,navy);
   box(232,-155,3,24,steel);box(218,-155,30,5,edge);
+  // Satellite terminal, mast stays and antenna guard rails.
+  line(192,-181,160,-132,steel,1);line(192,-181,222,-132,steel,1);
+  line(151,-99,151,-157,navy,2);
+  rail(250,-101,40);
+  const dome=g.createRadialGradient(271,-124,1,266,-118,18);
+  dome.addColorStop(0,'#fffce1');dome.addColorStop(1,'#7a929d');
+  box(260,-112,14,14,navy);g.fillStyle=dome;
+  g.beginPath();g.arc(267,-119,14,0,Math.PI*2);g.fill();
+  line(254,-117,280,-117,'#62748677',1);
   // Tapered derrick with open lattice and work platforms.
   box(308,-63,99,65,steel);
   for(let i=0;i<8;i++){
@@ -2334,23 +2412,57 @@ function buildPlatform(){
     box(357-w/2,y,w,6,navy);rail(357-w/2,y,w);
   }
   line(357,-247,357,-272,navy);
-  for(let x=311;x<403;x+=13)box(x,-57,7,59,'#334d5e');
+  for(let x=311;x<403;x+=13)tube(x,-57,8,59,steel,edge);
+  for(let i=0;i<6;i++) line(352+i*2,-245,352+i*2,-153,navy,.8);
+  box(350,-158,15,17,'#c35224');box(352,-156,11,6,gold);
+  line(357,-140,357,-44,steel,5);
+  for(const y of [-78,-48,-17]){
+    pipe(298,y,430,y,y===-48?'#ae412f':steel);
+    for(let x=330;x<435;x+=42)box(x,y-5,3,10,navy);
+  }
+  for(let i=0;i<4;i++){
+    const x=391+i*18;
+    pipe(x,-12,x,-59,'#bd6439');pipe(x,-59,x+10,-59,'#bd6439');
+    pipe(x+10,-59,x+10,-20,'#bd6439');
+  }
   // Crane boom, hoist and hook.
   box(440,-94,31,96,gold);box(431,-106,57,28,'#bf632a');box(451,-103,31,14,navy);
+  tube(441,-77,29,71,'#a14c22','#ffb638');
+  box(437,-80,37,8,navy);box(439,-79,34,3,gold);
+  box(456,-101,22,5,'#597684');box(468,-103,2,14,navy);
   line(442,-106,450,-151,navy,4);line(450,-151,470,-106,navy,4);
-  line(450,-151,590,-196,navy);line(466,-100,590,-196,gold,6);
-  line(459,-116,590,-196,gold,4);
-  for(let i=0;i<8;i++) line(466+15*i,-100-12*i,476+14*i,-126-9*i,'#c67621',2);
+  line(450,-151,582,-202,navy,1.4);line(450,-151,413,-106,navy,1.4);
+  box(408,-109,34,25,navy);box(408,-110,34,7,gold);
+  line(466,-100,590,-196,gold,5);line(457,-115,582,-202,'#e88e27',4);
+  for(let i=0;i<10;i++){
+    const u=i/10,v=u+.1;
+    line(466+124*u,-100-96*u,457+125*u,-115-87*u,'#b65224',2);
+    line(457+125*u,-115-87*u,466+124*v,-100-96*v,'#d67b21',2);
+  }
+  winch(586,-198,5);winch(450,-151,4);
   line(588,-196,588,-91,navy,1.5);line(584,-196,584,-91,navy,1.5);
   box(581,-95,10,10,gold);line(586,-85,586,-77,navy,3);line(586,-77,592,-80,navy,3);
   g.restore();
   box(131,0,399,13,steel);rail(294,0,235);
+  // Outboard safety mesh and foam monitors.
+  for(const side of [-1,1]){
+    for(let i=0;i<5;i++)line(side*(140+i*6),6,side*(139+i*6),12,edge,1);
+    line(side*146,11,side*167,13,steel);
+    line(side*165,12,side*141,19,steel);
+    line(side*115,-9,side*115,-22,'#ab3421',4);
+    line(side*117,-22,side*104,-26,'#cd4630',4);
+    line(side*106,-25,side*102,-26,navy,5);
+  }
   // Octagonal landing deck in perspective, with a white H and a safety ring.
   box(-PAD_HALF,0,PAD_HALF*2,17,navy);
   g.fillStyle='#216552';g.strokeStyle='#d2e4d4';g.lineWidth=2;
   g.beginPath();
   for(const [x,y] of [[-150,-6],[-108,-16],[108,-16],[150,-6],[150,6],[106,15],[-106,15],[-150,6]])g.lineTo(x,y);
   g.closePath();g.fill();g.stroke();
+  g.save();g.clip();
+  for(let x=-145;x<150;x+=9) line(x,-17,x,17,'#142f2c6b',.8);
+  for(const y of [-7,7])for(let x=-115;x<=115;x+=23)box(x,y,2,1.2,'#9ea99e');
+  g.restore();
   g.strokeStyle='#f8cd4c';g.lineWidth=2;
   g.beginPath();g.ellipse(0,0,68,12,0,0,Math.PI*2);g.stroke();
   for(const x of [-26,16])box(x,-8,10,16,'#ffffff');
@@ -2385,6 +2497,31 @@ function drawPlatform(night){
       for(let j=0;j<3;j++) if((i+j)%3) ctx.fillRect(154+i*17,(-83+j*30)*scale,12,8*scale);
     }
     ctx.globalAlpha=1;
+  }
+  // Alternating fabric bands follow the gusts above the control room.
+  ctx.save();ctx.translate(151,-157*scale);
+  const gust=reducedMotion.matches ? 0 : Math.sin(missionTime*2.6);
+  for(let i=0;i<5;i++){
+    const h=5-i*.65;
+    ctx.rotate(.085+.065*gust);
+    ctx.fillStyle=i%2?'#f6efda':'#f05a27';
+    ctx.beginPath();ctx.moveTo(0,-h);ctx.lineTo(7,-h+.65);ctx.lineTo(7,h-.65);ctx.lineTo(0,h);ctx.fill();
+    ctx.translate(7,0);
+  }
+  ctx.restore();
+  for(const x of [-80,60,200,340,480]){
+    for(let i=0;i<9;i++){
+      const wave=Math.sin(missionTime*2+i*7+x);
+      ctx.fillStyle=i%3 ? '#05283672':'#9edfee47';
+      ctx.fillRect(x-13+wave*8,depth+i*3,25+wave*10,2);
+    }
+  }
+  if(night){
+    ctx.save();ctx.globalAlpha=night;
+    for(const [x,y] of [[-95,43],[95,43],[226,19],[356,19],[457,17],[315,-96*scale],[379,-173*scale],[484,-73*scale],[150,-98*scale]]){
+      glow(x,y,27,'#ffbb5380');ctx.fillStyle='#ffe5b5';ctx.fillRect(x-4,y,8,2);
+    }
+    ctx.restore();
   }
   for(let i=0;i<45;i++){
     ctx.fillStyle=i%2 ? '#c5edff88':'#a6daeb42';
@@ -2515,10 +2652,10 @@ function drawBeach(){
 function buildBluff(){
   const sprite=document.createElement('canvas');
   const top=shelfY-45;
-  sprite.width=(BEACH+140-BASE_END)*2;
+  sprite.width=(BEACH+140-APRON)*2;
   sprite.height=(H-top+24)*2;
   const g=sprite.getContext('2d');
-  g.scale(2,2);g.translate(-BASE_END,-top);
+  g.scale(2,2);g.translate(-APRON,-top);
   let seed=617;
   const rnd=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   function shape(color,...pts){
@@ -2558,15 +2695,15 @@ function buildBluff(){
   }
   g.restore();
   for(let i=0;i<130;i++){
-    const x=BASE_END+rnd()*445,b=y+30+rnd()*(bottom-y-30),r=1+rnd()*6;
+    const x=BASE_END-84+rnd()*529,b=y+30+rnd()*(bottom-y-30),r=1+rnd()*6;
     shape('#52372939',x-r,b,x,b-r*.48,x+r,b,x+r*.12,b+r*.22);
   }
   // Cap the rock with soil and low coastal scrub.
   for(const [depth,c] of [[24,'#916343'],[15,'#a3834c'],[8,'#757539']]){
     g.beginPath();
-    for(let x=BASE_END;x<=BEACH;x+=5) g.lineTo(x,terrainY(x)-1);
-    for(let x=BEACH;x>=BASE_END;x-=5){
-      const k=1-smoothStep((x-CLIFF)/142);
+    for(let x=BASE_END-170;x<=BEACH;x+=5) g.lineTo(x,terrainY(x)-1);
+    for(let x=BEACH;x>=BASE_END-170;x-=5){
+      const k=smoothStep((x-BASE_END+170)/192)*(1-smoothStep((x-CLIFF)/142));
       g.lineTo(x,terrainY(x)+k*(depth+4*Math.sin(x/23)+rnd()*5));
     }
     g.fillStyle=c;g.fill();
@@ -2589,11 +2726,22 @@ function buildBluff(){
   }
   // The access road narrows to a gravel turning circle beside the keeper's house.
   const end=LIGHTHOUSE-115;
+  // Widen into a concrete service apron, then taper the shoulder past the gate.
+  const join=g.createLinearGradient(APRON,0,BASE_END+62,0);
+  join.addColorStop(0,'#a69b8600');join.addColorStop(.22,'#928675');
+  join.addColorStop(.72,'#958877');join.addColorStop(1,'#827560');
+  shape(join,APRON,y-1,BASE_END+62,y,BASE_END+62,y+18,BASE_END-56,y+23,APRON+95,y+19,APRON,y+5);
+  for(let x=APRON+82;x<BASE_END-69;x+=54) line('#54493b82',1,x,y+2,x+7,y+17);
+  const paving=g.createLinearGradient(BASE_END-164,0,BASE_END-32,0);
+  paving.addColorStop(0,'#6d706e00');paving.addColorStop(1,'#4b5357');
   g.fillStyle='#9e8059';g.beginPath();g.ellipse(end,y+7,65,13,0,0,Math.PI*2);g.fill();
-  g.fillStyle='#4b5357';g.beginPath();
-  g.moveTo(BASE_END,y);g.lineTo(end-135,y);
+  g.fillStyle=paving;g.beginPath();
+  g.moveTo(BASE_END-164,y);g.lineTo(end-135,y);
   g.quadraticCurveTo(end-40,y+3,end,y+1);g.ellipse(end,y+6,38,8,-.04,-Math.PI/2,Math.PI/2);
-  g.quadraticCurveTo(end-62,y+18,end-125,y+18);g.lineTo(BASE_END,y+18);g.fill();
+  g.quadraticCurveTo(end-62,y+18,end-125,y+18);g.lineTo(BASE_END-164,y+18);g.fill();
+  line('#c0b39a',1.5,BASE_END-133,y+17,end-149,y+17);
+  line('#efdbb1',3,BASE_END-67,y+2,BASE_END-67,y+15);
+  for(let i=0;i<5;i++) line('#dec995',1.8,BASE_END-52+i*7,y+4,BASE_END-55+i*7,y+13);
   for(let x=BASE_END+7;x<end-140;x+=53) line('#e3c581',2,x,y+9,x+29,y+9);
   for(let x=end+53;x<CLIFF-8;x+=22){
     line('#513e37',3,x,y+4,x,y-11);
@@ -2609,7 +2757,7 @@ function drawCoast(){
   if(camX+W>CLIFF-20 && camX<SHORE+140) drawBeach();
   ctx.save();
   const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
-  ctx.drawImage(bluff.sprite,BASE_END,bluff.top,bluff.sprite.width/2,bluff.sprite.height/2);
+  ctx.drawImage(bluff.sprite,APRON,bluff.top,bluff.sprite.width/2,bluff.sprite.height/2);
   for(let x=BASE_END+64;x<=LIGHTHOUSE-140;x+=135){
     box(x-3,shelfY-105,6,105,'#493933');box(x-17,shelfY-96,34,4,'#44322c');
     for(const dx of [-13,13]){
@@ -2717,7 +2865,7 @@ function drawCanyon(){
 function buildPerimeter(){
   const sprite=document.createElement('canvas');
   const width=BASE_END-BORDER_X;
-  sprite.width=width*2; sprite.height=300;
+  sprite.width=(width+22)*2; sprite.height=300;
   const g=sprite.getContext('2d');
   g.scale(2,2); g.translate(0,150);
   const steel='#213240', edge='#899997', olive='#556761', lit='#efe1af';
@@ -2760,7 +2908,7 @@ function buildPerimeter(){
   g.globalAlpha=.55;
   fence(271,535,-5,44);
   g.globalAlpha=1;
-  fence(535,width,-5,44);
+  fence(535,width-112,-5,44);
   // Cross-braced watchtower with a covered observation deck.
   for(const x of [26,66]){
     box(x,-82,7,82,steel);box(x,-82,2,82,edge);
@@ -2793,7 +2941,27 @@ function buildPerimeter(){
   box(96,-85,139,27,steel);box(98,-83,135,23,'#c3d6c8');box(99,-82,133,21,'#17554c');
   g.font='bold 13px monospace';g.textAlign='center';g.fillStyle='#edfff1';
   g.fillText('SAFE ZONE  ▶',165,-67);
-  fence(6,92,0,26);fence(width-138,width,0,26);
+  fence(6,92,0,26);fence(width-144,width-115,0,26);
+  // Roofed sentry box and raised barrier at the coastal exit.
+  g.save();g.translate(width,0);
+  box(-126,-49,44,49,olive);box(-123,-46,33,37,'#778575');
+  box(-129,-54,50,6,steel);box(-127,-55,46,2,edge);
+  box(-123,-42,37,19,steel);
+  for(const x of [-121,-103]){
+    box(x,-40,15,14,'#80a4ae');box(x,-40,15,4,'#476371');
+    line(x+1,-27,x+9,-36,'#bdd6d6',1);
+  }
+  box(-127,-6,47,6,'#38454b');
+  box(-77,-25,12,25,steel);box(-75,-23,8,18,'#d29343');
+  line(-71,-20,-45,-75,'#fff4d4',6);
+  for(let i=0;i<5;i++) line(-71+i*5,-20-i*10.6,-68+i*5,-26-i*10.6,'#bc3d2b',6);
+  box(-14,-62,5,62,steel);box(-13,-55,1,54,edge);
+  box(-40,-60,57,19,steel);box(-39,-59,55,17,'#e2e7cc');box(-38,-58,53,15,'#266054');
+  g.font='bold 9px monospace';g.fillStyle='#fff';g.fillText('COAST ▶',-11,-47);
+  for(const x of [-53,-4]){
+    box(x,-15,5,15,'#27323a');box(x,-14,5,4,'#f5b442');box(x,-7,5,4,'#f5b442');
+  }
+  g.restore();
   return sprite;
 }
 const perimeter=buildPerimeter();
