@@ -10,6 +10,7 @@ const assert=require('node:assert/strict');
   p.on('pageerror',e=>errors.push(e.message));
   const html=fs.readFileSync(__dirname+'/index.html','utf8')
     .replace(/<script src="audio.*?<\/script>/g,'')
+    .replace('<script src="offshore/rig.js"></script>',()=>'<script>'+fs.readFileSync(__dirname+'/offshore/rig.js','utf8')+'</script>')
     .replace('window.onload = ()=>{',`
     window.requestAnimationFrame=()=>1;
     window.check=()=>{

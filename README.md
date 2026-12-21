@@ -2,7 +2,15 @@
 
 **v0.1.0-preview.1** · Build of 20 December 2026
 
-Open index.html to fly. Keep the audio folder alongside it for offline play. Choose **About & credits** on the launch screen to see the build and contributors.
+Open index.html to fly. Keep the audio and offshore folders alongside it for offline play. Choose **About & credits** on the launch screen to see the build and contributors.
+
+## Rescue Flight — Offshore
+
+Open offshore/index.html directly or choose Offshore from the main menu. This separate fictional rescue mission in the Campos Basin is an arcade game. It uses the same Rig 02 artwork and procedural sound engine as Rescue Flight.
+
+Fly right and descend onto the H. Use Space or the on-screen action button to disembark, enter the module, put on dive gear and descend through the hatch. Swim to the orange SOS, attach the rescue line and return to the green ladder. You have 90 seconds of air. Running out returns you to the module for another attempt. Move with arrows, WASD or touch controls. Press P to pause.
+
+Run `node offshore/portable.cjs` from the repository root to create a single offline HTML file in the parent directory. To test the mission with Chromium and Playwright, run `node offshore/game.test.cjs`. Set `AIR_TEST=1` to include the timeout and retry.
 
 ## Credits
 

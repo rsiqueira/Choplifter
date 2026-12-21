@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rescue Flight — Offshore</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#03121e;color:#f5f5ed;font-family:system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none}
+main{position:absolute;inset:0;margin:auto;width:min(100vw,177.778dvh);height:min(56.25vw,100dvh);container-type:inline-size;isolation:isolate;touch-action:none}
+canvas{width:100%;height:100%;display:block}
+button,a{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation;text-decoration:none}
+button{border:0;background:transparent}button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:3px}
+[hidden]{display:none!important}
+#menu{position:absolute;inset:0;background:linear-gradient(90deg,#051722ee,#061a2cc2 28%,#061b2c00 67%);display:flex;flex-direction:column;justify-content:center;align-items:start;padding:5cqw}
+.kicker,#tools,#stage,#metrics,.tip{font:700 1.13cqw ui-monospace,monospace;letter-spacing:.11em}
+.kicker{display:flex;gap:1cqw;align-items:center;color:#a7ebde}
+.kicker:before{content:"";width:3.4cqw;height:.33cqw;background:#ff8039}
+h1{font-size:3.1cqw;line-height:1;margin:2.8cqw 0 0;letter-spacing:.12em;text-transform:uppercase}
+h1 strong{display:block;color:#ffc06a;font-size:7.35cqw;letter-spacing:-.045em;margin:.3cqw 0 1.7cqw}
+#brief{max-width:34cqw;font-size:1.59cqw;line-height:1.45;margin:0;color:#f0f6f9}
+#launch{margin:2.6cqw 0 1.6cqw;background:#ffb25b;padding:1.2cqw 2cqw;color:#071927;border-radius:.5cqw;font-size:1.45cqw;font-weight:800;box-shadow:0 4px 25px #0613224d}
+#launch:hover{background:#ffca87}
+.tip{letter-spacing:.03em;color:#c0d5e2;line-height:1.65}
+#tools{position:absolute;top:2cqw;right:2cqw;display:flex;gap:.6cqw;letter-spacing:0}
+#tools>*{background:#061624ca;border:1px solid #99cae24a;border-radius:.4cqw;padding:.8cqw 1cqw}
+#tools>*:hover{background:#154360}
+#stage,#metrics{position:absolute;top:2cqw;background:#041624da;border-radius:.4cqw;padding:1cqw 1.3cqw;left:2cqw;border-left:.26cqw solid #ffad59}
+#metrics{left:34cqw;color:#9df2df;border:0;letter-spacing:.02em}
+#task{position:absolute;bottom:2.2cqw;left:50%;transform:translateX(-50%);width:max-content;max-width:62%;text-align:center;background:#041725e8;border-radius:.6cqw;border:1px solid #78a9bc66;padding:.8cqw 1.6cqw;font-size:1.45cqw;font-weight:650}
+#task.ready{color:#ffca83;border-color:#ffc073}
+#touch{display:none}
+@media(pointer:coarse),(max-width:850px){
+#touch{display:block;position:absolute;bottom:2cqw;width:100%;height:16.5cqw;pointer-events:none}
+#touch button{pointer-events:auto;position:absolute;background:#0a233bd9;border:1px solid #bddcef6b;touch-action:none;font-weight:800;left:7.5cqw;top:0;width:6cqw;height:6cqw;border-radius:1.7cqw;font-size:2.8cqw}
+#touch button:nth-child(2){left:1.5cqw;top:5.3cqw}#touch button:nth-child(3){left:13.5cqw;top:5.3cqw}
+#touch button:nth-child(4){top:10.5cqw}#touch button:last-child{right:3cqw;left:auto;top:5cqw;width:10cqw;height:9cqw;border-radius:3cqw;background:#ffab50;color:#142a3f;font-size:2cqw}
+#touch button:active{background:#418795}
+#stage,#tools,#metrics,.kicker,.tip{font-size:1.42cqw}#stage{letter-spacing:.03em}#metrics{left:33cqw}#task{font-size:1.8cqw;max-width:56%}
+#brief{font-size:1.85cqw;max-width:39cqw}#launch{font-size:2cqw}
+}
+@media(orientation:portrait){#rotate{display:block;text-align:center;position:fixed;top:12%;font-size:14px;color:#bed5dc}}
+@media(orientation:landscape){#rotate{display:none}}
+</style>
+<main>
+<canvas id="sea" width="1200" height="675" aria-label="Missão de resgate marítimo na plataforma Rig 02"></canvas>
+<section id="hud" hidden>
+<div id="stage"></div><div id="metrics"></div>
+<div id="task" role="status"></div>
+<div id="touch">
+<button data-key="ArrowUp" aria-label="Subir">▲</button><button data-key="ArrowLeft" aria-label="Esquerda">◀</button>
+<button data-key="ArrowRight" aria-label="Direita">▶</button><button data-key="ArrowDown" aria-label="Descer">▼</button>
+<button id="action">AÇÃO</button>
+</div>
+</section>
+<section id="menu">
+<div class="kicker" id="kicker">BACIA DE CAMPOS &nbsp; / &nbsp; MISSÃO 01</div>
+<h1>Rescue Flight<strong>Offshore</strong></h1>
+<p id="brief">A Rig 02 perdeu contato com um mergulhador. Pouse, entre na plataforma e vá ao resgate.</p>
+<button id="launch">Iniciar missão &nbsp; →</button>
+<div class="tip">Setas ou WASD para mover<br>Espaço para interagir · P para pausar</div>
+</section>
+<nav id="tools">
+<a id="back" href="../index.html">Rescue Flight ↗</a>
+<button id="mute">Som ligado</button><button id="pause" hidden>Pausar</button>
+<button id="full" aria-label="Tela cheia"><svg width="1em" height="1em" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" fill="none"><path d="M1 6V1H6M10 1H15V6M15 10V15H10M6 15H1V10"/></svg></button>
+</nav>
+</main>
+<div id="rotate">Gire o celular para jogar na horizontal.</div>
+<script src="../audio/sons.js"></script>
+<script src="../audio/mix.js"></script>
+<script src="rig.js"></script>
+<script src="offshore.js"></script>
+</html>
