@@ -258,6 +258,7 @@ window.addEventListener('keydown', e => {
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',' '].includes(e.key)) e.preventDefault();
   const k = e.key.toLowerCase();
   if(!e.repeat){
+    if(state==='pause' && k===' '){togglePause();return}
     if(state==='play' && heli.launching && (k===' ' || k==='enter')){
       finishLaunch();
       return;
@@ -2040,7 +2041,7 @@ function draw(){
     ctx.fillStyle = '#fef08a'; ctx.font = '900 34px system-ui,sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('PAUSED', W/2, H/2);
     ctx.fillStyle = '#cbd5e1'; ctx.font = '600 13px system-ui,sans-serif';
-    ctx.fillText('Press P or Start to resume', W/2, H/2 + 28);
+    ctx.fillText('Press Space, P or Start to resume', W/2, H/2 + 28);
   }
   ctx.restore();
 }

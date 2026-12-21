@@ -132,6 +132,14 @@ const remap={a:'ArrowLeft',w:'ArrowUp',s:'ArrowDown',d:'ArrowRight'};
 const key=e=>remap[e.key.toLowerCase()]||e.key;
 window.addEventListener('keydown',e=>{
   const k=key(e);
+  if(paused && k===' '){
+    e.preventDefault();
+    if(!e.repeat){
+      if(e.target.matches?.('button'))e.target.blur();
+      pause();
+    }
+    return;
+  }
   if((k==='Enter'||k===' ') && e.target.matches?.('a,button') && e.target.matches(':focus-visible'))return;
   if(k.startsWith('Arrow')||k===' ')e.preventDefault();
   if(e.repeat)return;
@@ -204,8 +212,8 @@ function info(){
       rescued?'Leve o mergulhador até a escotilha verde':'Siga o sinal laranja até o SOS a '+rescueDepth+' m';
   }
   if(t<until && (!ready || stage==='inside'))msg=notice;
-  if(paused)msg='Missão pausada · Retomar';
   if(matchMedia('(pointer:coarse),(max-width:850px)').matches)msg=msg.replace('Espaço','AÇÃO');
+  if(paused)msg='Missão pausada · Espaço ou P para retomar';
   if($('task').textContent!==msg)$('task').textContent=msg;
   $('task').classList.toggle('ready',ready);
   const metrics=stage==='dive'?depthAt(diver.y)+' m  ·  AR '+Math.ceil(air)+'%  ·  '+clock():clock();
