@@ -84,7 +84,7 @@ $('#demo').onclick=()=>{
     $('output').textContent=t<3?'Decolagem':t<7?'Combate':t<11?'Jato rasante':t<15?'Pouso e embarque':'Resgate';
   });
 };
-for(const id of ['partida','decolagem','passagem','jato','sirene','alerta','rotor','tiro','impacto','canhao','explosao','brecha','livres','trovao','chuva','mar','gaivotas','radio_jets','radio_full','radio_clear','giro','pouso','embarque','salvo','perda','trilha']){
+for(const id of ['partida','decolagem','passagem','jato','sirene','alerta','rotor','tiro','impacto','canhao','explosao','brecha','livres','trovao','chuva','mar','navio','gaivotas','radio_jets','radio_full','radio_clear','giro','pouso','embarque','salvo','perda','trilha']){
   const clip=Sons.clips[id], button=document.createElement('button');
   button.textContent='▶  '+clip.label;
   const meta=document.createElement('small');

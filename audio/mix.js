@@ -25,7 +25,7 @@ function createMix(ctx) {
   }
   const rotor=voice('rotor',0);
   const jets=new Map();
-  let rainfall, surf;
+  let rainfall, surf, horn;
   let music, enabled=false, duckUntil=0;
   function play(id,level=.6,pan=0){
     const now=ctx.currentTime;
@@ -33,7 +33,10 @@ function createMix(ctx) {
     if(last.has(id) && now-last.get(id)<interval) return;
     last.set(id,now);
     const v=voice(id,level,Math.max(-.86,Math.min(.86,pan)),id==='livres' ? .39 : 0);
-    if(!id.startsWith('radio_') && !['perda','alerta'].includes(id))
+    if(id==='navio'){
+      horn=v;
+      v.source.onended=()=>{if(horn===v) horn=null};
+    }else if(!id.startsWith('radio_') && !['perda','alerta'].includes(id))
       v.rate.value=.94+.12*Math.random();
     duckUntil=Math.max(duckUntil,now+(id==='alerta' ? 4 : Math.min(.85,Sons.clips[id].duration)));
   }
@@ -57,9 +60,15 @@ function createMix(ctx) {
     ramp.level.setTargetAtTime(id==='chamada' ? .3 : id==='partida' ? .52 : .42,ctx.currentTime,.024);
     ramp.level.setTargetAtTime(0,rampEnd-.36,.072);
   }
-  function update(active,heli,planes,width,rain=0,coast=0){
+  function update(active,heli,planes,width,rain=0,coast=0,shipX){
     const now=ctx.currentTime;
     master.gain.setTargetAtTime(active?.87:0,now,.012);
+    if(horn && active && shipX!==undefined){
+      const dx=shipX-heli.x, r=Math.hypot(dx,300);
+      horn.pan.setTargetAtTime(.82*dx/r,now,.045);
+      horn.level.setTargetAtTime(.62*300/r,now,.045);
+      horn.rate.setTargetAtTime(1+.028*heli.vx/360*dx/r,now,.08);
+    }
     if(active && coast>0 && !surf) surf=voice('mar',0);
     if(surf) surf.level.setTargetAtTime(coast*.42,now,.26);
     if(active && rain>0 && !rainfall) rainfall=voice('chuva',0);
@@ -93,6 +102,7 @@ function createMix(ctx) {
   function dispose(){
     update(false,{vx:0,vy:0},[],0);
     rotor.source.stop(ctx.currentTime+.1);
+    horn?.source.stop(ctx.currentTime+.1);
     surf?.source.stop(ctx.currentTime+.1);
     rainfall?.source.stop(ctx.currentTime+.1);
     music?.source.stop(ctx.currentTime+.1);

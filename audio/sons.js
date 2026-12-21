@@ -149,6 +149,35 @@ const Sons = (() => {
     const surf=.17*air(x,480)+.12*air(x,1650)+.105*air(x,7800);
     return (.28+.84*swell*swell)*surf+.11*air(x,205)*(.8+.19*sin(.375*x));
   },true);
+  // Two air horns share the same pressure rise. The steel bell overtones
+  // die out before the low note and its reflections across the water.
+  let horn;
+  clips.navio={label:'Buzina do navio',duration:4.6,rate:16000,loop:false,render(){
+    if(horn) return horn;
+    const hz=this.rate, dry=new Float32Array(hz*this.duration);
+    for(let i=0;i<dry.length;i++){
+      const t=i/hz, release=Math.max(0,t-2.55);
+      const pressure=clamp(t/.19)*decay(release,5);
+      const phase=t-.008*(1-decay(t,16))-.046*release*(1-decay(release,4))+.00028*sin(2.1*t);
+      const a=86*phase, b=88.1*phase+.017*sin(.72*t);
+      const note=sin(a)+.65*sin(b)+.68*sin(2*a)+.35*sin(2*b);
+      const brass=.46*sin(3*a)+.28*sin(4*b)+.21*sin(5*a)+.12*sin(7*b)+.07*sin(9*a);
+      const hiss=air(t,4400)-.53*air(t,960);
+      dry[i]=.55*Math.tanh(pressure*(.62*note+.54*brass*pressure+.04*hiss))
+        +.1*hiss*(decay(t,12)+.62*decay(Math.abs(t-2.57),12))*clamp(t*40);
+    }
+    horn=[0,1].map(ear=>{
+      const out=new Float32Array(dry.length);
+      const delay=4691+ear*353;
+      let echo=0;
+      for(let i=0;i<out.length;i++){
+        echo+=.18*((i>=delay ? out[i-delay] : 0)-echo);
+        out[i]=(dry[i]+.35*echo+.13*(dry[i-1254-ear*77]||0))*clamp((out.length-i)/1000);
+      }
+      return out;
+    });
+    return horn;
+  }};
   add('gaivotas','Gaivotas',2.7,(t,ear)=>{
     let v=0;
     for(const start of [.08,.64,1.56,1.89]){
