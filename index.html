@@ -2202,8 +2202,10 @@ function drawOcean(night){
     }
   }
   ctx.restore();
+  drawTanker(t);
   drawRig(horizon,t);
   if(camX<WRECK+290 && right>WRECK-210) drawWreck(horizon+depth*.27,t);
+  drawCargo(horizon,depth,t);
 }
 
 // Offshore platform on the far side of the shipping lane.
@@ -2539,6 +2541,87 @@ function drawPlatform(night){
   ctx.restore();
 }
 
+// The tanker is in the distant shipping lane. Only the wreck triggers audio.
+function drawTanker(t,lights=0){
+  const scale=Math.min(1.08,H/640);
+  const x=WRECK+308+(camX+W/2-WRECK)*.42+t*1.35;
+  if(x+105*scale<camX || x-155*scale>camX+W || x>HELIPAD-290) return;
+  ctx.save();
+  ctx.translate(x,GROUND_Y*.765+5*scale);
+  ctx.scale(scale,scale);
+  const box=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h)};
+  const visibility=smoothStep((HELIPAD-290-x)/140);
+  if(lights){
+    ctx.globalAlpha=visibility*lights*(1-.45*rain);
+    for(const [a,b,c] of [[-60,-39,'#fff6c8'],[67,-29,'#fff3cb'],[85,-14,'#69ffad']]){
+      glow(a,b,4,c+'bc');box(a-1,b-1,2,2,c);
+    }
+    for(let i=0;i<5;i++) box(-67+i*4,-27,2,2,'#ffdf9a');
+    ctx.restore();return;
+  }
+  ctx.globalAlpha=visibility*(.76-.3*rain);
+  for(let i=0;i<18;i++){
+    const a=(t*.21+i/18)%1;
+    box(-80-72*a,1+a*(i%2?3:-2),8+16*a,1,'#d6e2db66');
+  }
+  ctx.fillStyle='#303c4a';ctx.beginPath();ctx.moveTo(-92,-11);
+  ctx.lineTo(69,-11);ctx.lineTo(74,-15);ctx.lineTo(94,-15);
+  ctx.lineTo(82,0);ctx.lineTo(-83,0);ctx.closePath();ctx.fill();
+  box(-84,-4,167,4,'#ad503c');box(-92,-12,164,1,'#dfb276');
+  // Aft accommodation, funnel, manifold and long runs of deck piping.
+  box(-68,-26,19,14,'#c7c3b5');box(-70,-30,24,6,'#e4d5b8');
+  box(-68,-28,20,2,'#263b4c');box(-61,-39,1.5,9,'#374354');
+  box(-65,-35,10,1,'#374354');box(-80,-24,8,13,'#9e4536');box(-80,-25,8,4,'#283544');
+  box(-44,-16,111,2,'#51505a');box(-1,-20,17,8,'#58525a');
+  for(let a=-40;a<=65;a+=10)box(a,-17,2,6,'#464554');
+  box(67,-29,1.5,18,'#424352');box(63,-25,10,1,'#424352');
+  for(let i=0;i<18;i++)box(-86+i*9+3*Math.sin(t+i),1+i%3,13,1,'#243c535f');
+  ctx.restore();
+}
+
+// Some of the wreck's cargo floats nose-down. Clip the submerged steel at
+// the same moving waterline used for the foam, independently of its roll.
+const flotsam=[
+  {offset:-230,depth:.37,width:45,roll:.21,freeboard:8,phase:.4,paint:'#b05739'},
+  {offset:185,depth:.44,width:53,roll:-.24,freeboard:5,phase:3.6,paint:'#518080'},
+  {offset:-82,depth:.53,width:64,roll:-.1,freeboard:14,phase:1.8,paint:'#b87a36'}
+];
+function drawCargo(horizon,depth,t){
+  const scale=Math.min(1.15,H/560);
+  for(const c of flotsam){
+    const x=WRECK+c.offset+10*Math.sin(t*.38+c.phase);
+    if(x<camX-60 || x>camX+W+60) continue;
+    const wave=t*(1.3+c.phase*.12)+c.phase;
+    const y=horizon+c.depth*depth+2.3*Math.sin(wave)*scale;
+    const w=c.width,h=w*.43;
+    const level=a=>1.4*Math.sin(a*.17+wave)+.7*Math.cos(a*.37-wave);
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+    for(let j=0;j<6;j++){
+      ctx.fillStyle=j%2 ? c.paint+'66' : '#062f48aa';
+      ctx.fillRect(-w*.45+5*Math.sin(j*7+wave),1+j*2,w*(.9-j*.1),1.5);
+    }
+    ctx.save();ctx.beginPath();ctx.moveTo(-w,-h*2);ctx.lineTo(w,-h*2);
+    for(let a=w;a>=-w;a-=2) ctx.lineTo(a,level(a));
+    ctx.closePath();ctx.clip();
+    ctx.rotate(c.roll+.065*Math.sin(wave+.8));
+    ctx.translate(-w/2,-c.freeboard+1.7*Math.cos(wave));
+    ctx.fillStyle=c.paint;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#151d29a6';ctx.fillRect(w-9,0,9,h);
+    for(let a=3;a<w-10;a+=4){
+      ctx.fillStyle='#17232e66';ctx.fillRect(a,1,2,h);
+      ctx.fillStyle='#fff2ba44';ctx.fillRect(a+2,1,1,h);
+    }
+    ctx.fillStyle='#ebd9af';ctx.fillRect(4,3,6,3);
+    ctx.fillStyle='#c8bba6';ctx.fillRect(w-7,2,1,h);ctx.fillRect(w-3,2,1,h);
+    ctx.fillStyle='#f6c18d';ctx.fillRect(0,-1,w,1.6);
+    ctx.restore();
+    ctx.beginPath();
+    for(let a=-w*.62;a<w*.62;a+=2)ctx.lineTo(a,level(a));
+    ctx.strokeStyle='#cceaf3c9';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawWreck(y,t){
   ctx.save();
   ctx.translate(WRECK,y+2*Math.sin(t*1.6));
@@ -2803,6 +2886,7 @@ function drawCoast(){
 }
 
 function drawMaritimeLights(night){
+  if(night>0) drawTanker(missionTime,night);
   if(night>0) drawRig(GROUND_Y*.765,missionTime,night);
   if(camX<WRECK+180 && camX+W>WRECK-180){
     const y=GROUND_Y*.765+(H-GROUND_Y*.765)*.27+2*Math.sin(missionTime*1.6);
