@@ -7,7 +7,10 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), sin=Math.sin, cos=Math.cos, tau=
 const keys=new Set(), pointers=new Map();
 let stage='title',paused=false,muted=false,t=0,elapsed=0,notice='',until=0;
 let craft,person,suit,diver,rescued,air,buddy;
-const hatch={x:950,y:112},target={x:310,y:475};
+const hatch={x:950,y:112}, pixelsPerMeter=30, rescueDepth=60;
+const target={x:310,y:hatch.y+rescueDepth*pixelsPerMeter};
+const diveLimit=target.y+5*pixelsPerMeter;
+const depthAt=y=>Math.max(0,Math.round((y-hatch.y)/pixelsPerMeter));
 const names={fly:'01  /  Aproximação',deck:'02  /  Helideque',inside:'03  /  Sala de mergulho',dive:'04  /  Busca subaquática'};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clock=()=>Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
@@ -172,7 +175,7 @@ function update(dt){
     if(dx)d.heading=dx;
     d.vx+=(speed*dx/len-d.vx)*(1-Math.exp(-dt*4));
     d.vy+=(speed*dy/len-d.vy)*(1-Math.exp(-dt*4));
-    d.x=clamp(d.x+dt*d.vx,66,1134);d.y=clamp(d.y+dt*d.vy,100,557);
+    d.x=clamp(d.x+dt*d.vx,66,1134);d.y=clamp(d.y+dt*d.vy,100,diveLimit);
     if(rescued){
       const gap=dist(d,buddy);
       if(gap>69){buddy.x+=(d.x-buddy.x)*(1-69/gap);buddy.y+=(d.y-buddy.y)*(1-69/gap)}
@@ -198,14 +201,14 @@ function info(){
     const goal=rescued?hatch:target;
     ready=dist(diver,goal)<(rescued?90:86);
     msg=ready?(rescued?'Espaço · Voltar à plataforma':'Espaço · Resgatar mergulhador'):
-      rescued?'Leve o mergulhador até a escotilha verde':'Siga o sinal laranja até o mergulhador';
+      rescued?'Leve o mergulhador até a escotilha verde':'Siga o sinal laranja até o SOS a '+rescueDepth+' m';
   }
   if(t<until && (!ready || stage==='inside'))msg=notice;
   if(paused)msg='Missão pausada · Retomar';
   if(matchMedia('(pointer:coarse),(max-width:850px)').matches)msg=msg.replace('Espaço','AÇÃO');
   if($('task').textContent!==msg)$('task').textContent=msg;
   $('task').classList.toggle('ready',ready);
-  const metrics=stage==='dive'?'AR '+Math.ceil(air)+'%  ·  '+clock():clock();
+  const metrics=stage==='dive'?depthAt(diver.y)+' m  ·  AR '+Math.ceil(air)+'%  ·  '+clock():clock();
   if($('metrics').textContent!==metrics)$('metrics').textContent=metrics;
 }
 
@@ -381,10 +384,14 @@ function swimmer(p,helper){
   }
 }
 function ocean(){
-  rect(0,0,1200,675,grad(0,675,'#267d91','#0a415a','#052237','#041726'));
+  const d=diver,goal=rescued?hatch:target;
+  const camera=clamp(d.y-325,0,diveLimit-530);
+  // Distant water moves more slowly than the structure and the rescue line.
+  rect(0,0,1200,675,grad(-camera,2300-camera,'#267d91','#0d4b65','#08304b','#041c36','#010c1c'));
+  ctx.save();ctx.translate(0,-camera*.55);
   for(let i=0;i<8;i++){
     const x=90+i*182+24*sin(t*.25+i);
-    poly('#8bdce40d',x,0,x+50,0,x-170,580,x-330,580);
+    poly(grad(0,1160,'#a4faff22','#6fcce500'),x,0,x+50,0,x-280,1160,x-500,1160);
   }
   // The aft columns disappear into the haze behind the flexible risers.
   for(const x of [285,890]){
@@ -393,61 +400,105 @@ function ocean(){
     for(let i=0;i<6;i++)rect(x-87,55+i*82,174,3,'#04243766');
     rect(x-164,505,328,91,'#05243199');
   }
-  for(let i=0;i<12;i++){
-    const x=1300-(t*29+i*95)%1450,y=210+i*18+19*sin(t+i);
-    oval(x,y,13,4,'#072d41');poly('#072d41',x+10,y,x+18,y-6,x+18,y+5);
+  for(let i=0;i<32;i++){
+    const x=1300-(t*29+i*95)%1450,y=210+i*14+Math.floor(i/11)*300+19*sin(t+i);
+    const c=i<11?'#072d41':'#02162bcc';
+    oval(x,y,13,4,c);poly(c,x+10,y,x+18,y-6,x+18,y+5);
   }
-  // Submerged hulls on either side of the open water beneath the rig.
-  for(const x of [86,1114]){
-    const paint=ctx.createLinearGradient(x-123,0,x+123,0);
-    paint.addColorStop(0,'#041d2c');paint.addColorStop(.64,'#155060');paint.addColorStop(1,'#061c28');
-    rect(x-123,0,246,571,paint);
-    for(let j=-3;j<=3;j++)rect(x+34*j,0,2,571,'#03192750');
-    for(let i=0;i<5;i++){
-      const y=45+i*109;
-      rect(x-123,y,246,5,'#062937');rect(x-123,y,246,1,'#4b8383');
-      for(const side of [-1,1]){
-        rect(x+side*92,y+28,11,49,'#4d7173');
-        for(let j=0;j<24;j++)oval(x+side*116+sin(j*235+i)*9,y+sin(j*11)*34,2+j%5,2+j%4,'#34664e99');
-      }
+  // A drifting group of jellyfish in the deeper, darker water.
+  for(let i=0;i<5;i++){
+    const x=925+i*53+18*sin(t*.3+i),y=965+83*i+28*sin(t*.5+i*7);
+    const r=12+6*sin(i*8)+2*sin(t*2+i);
+    glow(x,y,3*r,'#62d9f21e');
+    for(let j=-2;j<=2;j++){
+      ctx.beginPath();ctx.moveTo(x+j*r*.28,y);
+      ctx.bezierCurveTo(x+j*5+9*sin(t+i),y+r,x+j*5-9,y+r*1.4,x+j*6+8*cos(t+j),y+r*2.5);
+      ctx.strokeStyle='#74cddb50';ctx.lineWidth=1;ctx.stroke();
     }
-    rect(x-216,565,432,110,grad(565,675,'#24515a','#092632','#031926'));
-    rect(x-216,573,432,5,'#071f2d');
-    for(let j=-4;j<=4;j++)rect(x+46*j,579,2,96,'#031b28');
+    ctx.beginPath();ctx.ellipse(x,y,r,14,0,Math.PI,tau);
+    ctx.fillStyle='#87e2ee50';ctx.fill();
+    oval(x,y,r,2,'#a3e5ed77');
+  }
+  ctx.restore();
+  ctx.save();ctx.translate(0,-camera);
+  if(camera<680){
+    // Submerged hulls on either side of the open water beneath the rig.
+    for(const x of [86,1114]){
+      const paint=ctx.createLinearGradient(x-123,0,x+123,0);
+      paint.addColorStop(0,'#041d2c');paint.addColorStop(.64,'#155060');paint.addColorStop(1,'#061c28');
+      rect(x-123,0,246,571,paint);
+      for(let j=-3;j<=3;j++)rect(x+34*j,0,2,571,'#03192750');
+      for(let i=0;i<5;i++){
+        const y=45+i*109;
+        rect(x-123,y,246,5,'#062937');rect(x-123,y,246,1,'#4b8383');
+        for(const side of [-1,1]){
+          rect(x+side*92,y+28,11,49,'#4d7173');
+          for(let j=0;j<24;j++)oval(x+side*116+sin(j*235+i)*9,y+sin(j*11)*34,2+j%5,2+j%4,'#34664e99');
+        }
+      }
+      rect(x-216,565,432,110,grad(565,675,'#24515a','#092632','#031926'));
+      rect(x-216,573,432,5,'#071f2d');
+      for(let j=-4;j<=4;j++)rect(x+46*j,579,2,96,'#031b28');
+    }
+  }
+  // Suspended lines continue into open water below the search area.
+  for(const x of [135,1065]){
+    const end=x<600?-90:1290;
+    line(x,675,end,2250,'#04182a',10);
+    line(x+2,675,end+2,2250,'#2b5263',2);
   }
   for(let i=0;i<6;i++){
-    const x=500+i*31,bend=(i-2.5)*48;
-    for(let j=0;j<16;j++){
-      const u=j/16,v=(j+1)/16;
-      const a=x+bend*u*u,b=x+bend*v*v,y=u*688;
-      line(a,y,b,y+44,ink,16);line(a+2,y,b+2,y+44,'#255465',6);
+    const offset=i-2.5;
+    const pathX=y=>578+offset*(31+55*(1-Math.exp(-((y/655)**2))))+64*sin(y/455);
+    for(let j=Math.floor(camera/44);j*44<camera+675;j++){
+      const y=j*44,a=pathX(y),b=pathX(y+44);
+      line(a,y,b,y+44,'#031422',16);line(a+2,y,b+2,y+44,'#225063',6);
       if(j%3===0)rect(a-10,y,20,8,'#826a48');
+      if(j%18===7 && i%2===0){
+        rect(a-14,y-33,28,66,'#7f4f26');
+        rect(a-9,y-33,13,66,'#cc8841');
+        for(const dy of [-29,20])rect(a-15,y+dy,30,9,ink);
+      }
+    }
+  }
+  // Graduated descent line alongside the search area.
+  for(let m=20;m<=70;m+=2){
+    const y=hatch.y+m*pixelsPerMeter;
+    if(y<camera-60 || y>camera+740)continue;
+    line(260,m===20?675:y-60,260,y,'#73a49f',2);
+    rect(257,y,6,9,'#d7bf7a');
+    if(m%10===0){
+      rect(210,y-14,50,26,'#092332');rect(207,y-14,3,26,'#efb353');
+      text(m+' m',235,y+5,15,'#f9d79d');
     }
   }
   for(let i=0;i<220;i++){
-    const x=(i*137.5+sin(t+i)*5)%1200,y=655-(t*6+i*67)%655;
-    rect(x,y,1+i%2,1+i%2,'#bdfffb55');
+    const x=(i*137.5+sin(t+i)*5)%1200,y=800-((t*10+i*67+camera*.85)%800);
+    rect(x,y+camera,1+i%2,1+i%2,'#bdfffb55');
   }
   rect(860,0,180,73,ink);rect(886,65,128,8,'#59f8d8');glow(950,73,175,'#6fffe76d');
   for(let j=0;j<5;j++)rect(924,74+j*10,52,4,'#699794');
   for(const x of [920,976])rect(x,72,4,52,yellow);
-  const d=diver,goal=rescued?hatch:target;
   const light=ctx.createRadialGradient(0,0,8,0,0,357);
   light.addColorStop(0,'#c2fff784');light.addColorStop(1,'#a4faff00');
   ctx.save();ctx.translate(d.x,d.y+8);ctx.rotate((d.heading<0?Math.PI:0)+d.heading*Math.atan2(d.vy,130));
   poly(light,40,-4,375,-113,375,117,40,4);ctx.restore();
+  const separation=Math.max(0,52-dist(d,buddy));
   if(!rescued){
-    glow(target.x,target.y,116,'#ff71215e');pin(target.x,target.y-35,'SOS');
-    oval(target.x,target.y-23,5,5,'#ffbc55');
+    glow(target.x,target.y,116,'#ff71215e');pin(target.x,target.y-35-separation,'SOS');
+    oval(target.x,target.y-23-separation,5,5,'#ffbc55');
   }else{
-    pin(hatch.x,hatch.y+86,'SAÍDA ↑');
-    line(buddy.x,buddy.y,d.x,d.y,'#ffe2a3',2);
+    if(dist(d,hatch)>=90)pin(hatch.x,hatch.y+86,'SAÍDA ↑');
+    line(buddy.x,buddy.y-separation,d.x,d.y,'#ffe2a3',2);
   }
-  swimmer({...buddy,heading:rescued?d.heading:1},true);swimmer(d,false);
+  // Separate their silhouettes when the player hovers directly over the SOS.
+  swimmer({...buddy,y:buddy.y-separation,heading:rescued?d.heading:1},true);
+  swimmer(d,false);
   if(dist(d,goal)>95){
     ctx.save();ctx.translate(d.x,d.y);ctx.rotate(Math.atan2(goal.y-d.y,goal.x-d.x));
     poly(rescued?'#80fdda':'#ffc564',59,-7,74,0,59,7);ctx.restore();
   }
+  ctx.restore();
   rect(22,81,175,7,'#021927');rect(22,81,air*1.75,7,air<22?'#ff7043':'#5df4d0');
 }
 let last=performance.now();
