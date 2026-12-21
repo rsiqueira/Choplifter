@@ -10,6 +10,8 @@ Open offshore/index.html directly or choose Offshore from the main menu. This se
 
 Fly right and descend onto the H. Use Space or the on-screen action button to disembark, enter the module, put on dive gear and descend through the hatch. Follow the orange arrow down to the SOS at 60 m as the camera tracks your descent, attach the rescue line and return to the green ladder. You have 90 seconds of air. Running out returns you to the module for another attempt. Move with arrows, WASD or touch controls. Press P to pause and Space or P to resume.
 
+The platform opens on P2. Walk right for the dive room or left to return to the helideck. Use Up or Down at the central stairs to change decks. P3 has the sonar station and infirmary. P1 has the crew quarters and mess. A green dot on the map tracks your position. Use Space or the action button at each station. Exploration is optional, and the air timer starts only when you enter the water.
+
 Run `node offshore/portable.cjs` from the repository root to create a single offline HTML file in the parent directory. To test the mission with Chromium and Playwright, run `node offshore/game.test.cjs`. Set `AIR_TEST=1` to include the timeout and retry.
 
 ## Credits
