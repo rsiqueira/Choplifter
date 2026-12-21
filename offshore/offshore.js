@@ -386,39 +386,48 @@ function ocean(){
     const x=90+i*182+24*sin(t*.25+i);
     poly('#8bdce40d',x,0,x+50,0,x-170,580,x-330,580);
   }
-  for(const x of [90,524,1120]){
-    line(x,0,x-202,675,'#04203399',66);
-    line(x-510,0,x,645,'#07293ade',32);line(x,0,x-500,634,'#082a3d',31);
+  // The aft columns disappear into the haze behind the flexible risers.
+  for(const x of [285,890]){
+    rect(x-87,0,174,520,'#04203380');
+    rect(x-74,0,32,520,'#35657636');
+    for(let i=0;i<6;i++)rect(x-87,55+i*82,174,3,'#04243766');
+    rect(x-164,505,328,91,'#05243199');
   }
   for(let i=0;i<12;i++){
     const x=1300-(t*29+i*95)%1450,y=210+i*18+19*sin(t+i);
     oval(x,y,13,4,'#072d41');poly('#072d41',x+10,y,x+18,y-6,x+18,y+5);
   }
-  // Marine growth on the jacket, risers and sacrificial anodes.
-  for(const x of [75,381,798,1126]){
-    rect(x-23,0,54,627,'#082a39');rect(x-15,0,25,622,'#104051');
+  // Submerged hulls on either side of the open water beneath the rig.
+  for(const x of [86,1114]){
+    const paint=ctx.createLinearGradient(x-123,0,x+123,0);
+    paint.addColorStop(0,'#041d2c');paint.addColorStop(.64,'#155060');paint.addColorStop(1,'#061c28');
+    rect(x-123,0,246,571,paint);
+    for(let j=-3;j<=3;j++)rect(x+34*j,0,2,571,'#03192750');
     for(let i=0;i<5;i++){
-      const y=55+i*121;
-      rect(x-27,y,62,17,'#123342');rect(x-27,y,62,3,'#327080');
-      rect(x-3,y+22,13,56,'#28505a');
-      for(let j=0;j<16;j++)oval(x+sin(j*235+i)*28,y+sin(j*11)*6,2+j%5,2+j%4,'#34664e99');
+      const y=45+i*109;
+      rect(x-123,y,246,5,'#062937');rect(x-123,y,246,1,'#4b8383');
+      for(const side of [-1,1]){
+        rect(x+side*92,y+28,11,49,'#4d7173');
+        for(let j=0;j<24;j++)oval(x+side*116+sin(j*235+i)*9,y+sin(j*11)*34,2+j%5,2+j%4,'#34664e99');
+      }
     }
+    rect(x-216,565,432,110,grad(565,675,'#24515a','#092632','#031926'));
+    rect(x-216,573,432,5,'#071f2d');
+    for(let j=-4;j<=4;j++)rect(x+46*j,579,2,96,'#031b28');
   }
-  for(let i=0;i<3;i++){
-    const x=608+i*22;
-    rect(x,0,17,614,ink);rect(x+3,0,8,614,'#255465');
-    for(let j=0;j<6;j++)rect(x-1,j*110,19,12,'#866439');
+  for(let i=0;i<6;i++){
+    const x=500+i*31,bend=(i-2.5)*48;
+    for(let j=0;j<16;j++){
+      const u=j/16,v=(j+1)/16;
+      const a=x+bend*u*u,b=x+bend*v*v,y=u*688;
+      line(a,y,b,y+44,ink,16);line(a+2,y,b+2,y+44,'#255465',6);
+      if(j%3===0)rect(a-10,y,20,8,'#826a48');
+    }
   }
   for(let i=0;i<220;i++){
     const x=(i*137.5+sin(t+i)*5)%1200,y=655-(t*6+i*67)%655;
     rect(x,y,1+i%2,1+i%2,'#bdfffb55');
   }
-  for(let i=0;i<55;i++){
-    const x=i*23,y=612+17*sin(i*.45);
-    oval(x,y,56,23,'#0c3037');oval(x,y+15,45,20,'#081e2b');
-    for(let j=0;j<4;j++)line(x+6*j,y,x+6*j+8*sin(t+i),y-15-20*sin(i*5+j),'#145049',3);
-  }
-  rect(0,630,1200,65,'#061b26');
   rect(860,0,180,73,ink);rect(886,65,128,8,'#59f8d8');glow(950,73,175,'#6fffe76d');
   for(let j=0;j<5;j++)rect(924,74+j*10,52,4,'#699794');
   for(const x of [920,976])rect(x,72,4,52,yellow);
