@@ -176,7 +176,8 @@ const TOTAL_HOSTAGES=BARRACK_XS.length*PER_BARRACK;
 for(const label of document.querySelectorAll('.missionTotal')) label.textContent=TOTAL_HOSTAGES;
 
 // The rescue compounds sit on the valley floor. The base occupies the high shelf.
-const LIGHTHOUSE=5620, CLIFF=5740, BEACH=5810, SHORE=6030, WRECK=7520;
+const RIDGE_END=5260, BAY=5320, LIGHTHOUSE=5620, CLIFF=5715, BEACH=5920, SHORE=6180, WRECK=7520;
+let bluff;
 const inBase=x=>x>BORDER_X+120 && x<BASE_END;
 let shelfY, seaY;
 let gullStart=null;
@@ -525,6 +526,7 @@ function startGame(){
   if(!muted) mix?.transition('chamada');
   turnAction = null;
   state = 'play';
+  $('hintBar').hidden=true;
   $('startOv').classList.add('hidden');
   $('endOv').classList.add('hidden');
   $('bPause').textContent = 'PAUSE';
@@ -1882,28 +1884,26 @@ function draw(){
 
   ctx.globalAlpha=1;
   drawStormSky();
-  ctx.save();
-  if(camX+W>BASE_END){
-    // Descending headland silhouette ends the parallax strips at the coast.
-    ctx.beginPath();ctx.moveTo(-30,-30);ctx.lineTo(BASE_END-camX,-30);
-    for(let x=BASE_END;x<=CLIFF;x+=8){
-      const u=(x-BASE_END)/(CLIFF-BASE_END);
-      ctx.lineTo(x-camX,GROUND_Y*(.24+.66*Math.sqrt(u))+
-        (12*Math.sin(x/41)+4*Math.sin(x/9)+3*Math.sin(x))*(1-u));
+  if(camX<RIDGE_END+24){
+    ctx.save();
+    if(camX+W>BASE_END-220){
+      // Taper the last peaks into the foothills before reaching open water.
+      ctx.beginPath();ctx.moveTo(-32,-32);
+      for(let x=BASE_END-220;x<=RIDGE_END;x+=4){
+        const u=smoothStep((x-BASE_END+220)/(RIDGE_END-BASE_END+220));
+        ctx.lineTo(x-camX,-32+(shelfY+32)*u+(Math.sin(x*.06)*9+Math.sin(x*.37)*3)*u*(1-u)*4);
+      }
+      ctx.lineTo(RIDGE_END-camX,H+30);ctx.lineTo(-32,H+30);ctx.clip();
     }
-    ctx.lineTo(CLIFF-camX,H+30);ctx.lineTo(-30,H+30);ctx.clip();
+    for(const {strip,speed,floor} of ranges) ctx.drawImage(strip,-30-camX*speed,GROUND_Y-floor);
+    ctx.restore();
   }
-  for(const layer of ranges){
-    const {strip,speed,floor}=layer;
-    ctx.drawImage(strip,-30-camX*speed,GROUND_Y-floor);
-  }
-
-  ctx.restore();
   // World space
   ctx.save();
   ctx.translate(-camX, 0);
 
-  if(camX+W>LIGHTHOUSE-180) drawOcean(night);
+  if(camX+W>BAY-24) drawOcean(night);
+  if(camX+W>4800 && camX<5550) drawHeadlands();
   drawCanyon();
   if(camX+W>BASE_END-40 && camX<SHORE+1800) drawCoast();
   // Ground detail ticks & rocks
@@ -1994,6 +1994,7 @@ function draw(){
   }
   // Mini Radar Strip at bottom
   drawRadar();
+  drawMissionHint();
   // Keep simultaneous alerts in one fixed strip above the radar.
   const siren=time<raidUntil ? '⚠ AIR RAID' : time<testUntil ? 'SIREN TEST' : '';
   const damaged=heli.alive && heli.damaged;
@@ -2115,17 +2116,11 @@ function buildRanges(){
 // The horizon is behind the aircraft. The near strip at seaY is the flight plane.
 function drawOcean(night){
   const t=missionTime, horizon=GROUND_Y*.765, depth=H-horizon;
-  const left=Math.max(LIGHTHOUSE-180,camX-24), right=camX+W+24;
+  const left=Math.max(BAY,camX-24), right=camX+W+24;
   const sunset=smoothStep(t/67), sun=camX+W*(.71+.13*sunset-.07*camX/W_WORLD);
   const moon=camX+W*(.18+.22*smoothStep((t-36)/60)-.06*camX/W_WORLD+.07*Math.sin(t/105));
   ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(LIGHTHOUSE-180,horizon);
-  for(let i=1;i<=24;i++){
-    const u=i/24;
-    ctx.lineTo(LIGHTHOUSE-180+u*248+Math.sin(i*17)*9,horizon+u*(shelfY-horizon+5));
-  }
-  ctx.lineTo(CLIFF,H+30);ctx.lineTo(right,H+30);ctx.lineTo(right,horizon);ctx.clip();
+  ctx.beginPath();ctx.rect(left,horizon,right-left,depth+30);ctx.clip();
   const water=ctx.createLinearGradient(0,horizon,0,H);
   water.addColorStop(0,'#809aa3');water.addColorStop(.06,'#426683');
   water.addColorStop(.4,'#225673');water.addColorStop(.68,'#126074');water.addColorStop(1,'#082a45');
@@ -2190,7 +2185,62 @@ function drawOcean(night){
     }
   }
   ctx.restore();
+  drawRig(horizon,t);
   if(camX<WRECK+290 && right>WRECK-210) drawWreck(horizon+depth*.27,t);
+}
+
+// Offshore platform on the far side of the shipping lane.
+function drawRig(horizon,t,lights=0){
+  const x=6770+(camX-6150)*.26;
+  if(x<camX-100 || x>camX+W+100) return;
+  ctx.save();
+  const s=Math.min(1.15,H/680);
+  ctx.translate(x,horizon+9*s);ctx.scale(s,s);
+  const steel='#323744', rail='#ac6a3e';
+  const line=(x,y,u,v,w=1,c=steel)=>{
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();
+  };
+  if(lights){
+    ctx.globalAlpha=lights*.65;
+    line(-20,-25,-10,-88,1.5,'#718499');line(6,-25,-4,-88,1.5,'#718499');
+    for(let i=0;i<6;i++) line(-20+1.6*i,-26-i*10,6-1.6*i,-26-i*10,1,'#536682');
+    line(19,-40,55,-65,1.5,'#758899');line(44,-25,64,-54,1.5,'#718499');
+    line(-60,-20,55,-20,2,'#6c8292');
+    ctx.globalAlpha=lights*.94;
+    for(const [a,b] of [[-48,-30],[-37,-30],[14,-29],[32,-26],[45,-25]]){
+      glow(a,b,5,'#ffc969c4');ctx.fillStyle='#ffdf91';ctx.fillRect(a,b,3,1.6);
+    }
+    if(reducedMotion.matches || t%2.2<.85) glow(-7,-90,6,'#ff4435ff');
+    glow(64,-54,8+Math.sin(t*9),'#ff8725ff');
+    ctx.restore();return;
+  }
+  ctx.globalAlpha=.69-.23*rain;
+  for(const a of [-46,-12,23,40]){
+    line(a,0,a,-20,5);
+    line(a-2,-18,a+3,-3,1.5,rail);
+    if(a<23){line(a,0,a+34,-19);line(a,-19,a+34,0)}
+  }
+  line(-60,-20,55,-20,5);line(-57,-25,48,-25,3,rail);
+  for(let i=-55;i<52;i+=6) line(i,-21,i,-26,2);
+  ctx.fillStyle=steel;ctx.fillRect(-51,-40,23,15);ctx.fillRect(-53,-42,26,3);
+  ctx.fillRect(8,-34,20,9);ctx.fillRect(32,-32,6,7);
+  line(-44,-42,-44,-57);line(-50,-51,-39,-51);
+  line(-20,-25,-10,-88,2.5);line(6,-25,-4,-88,2.5);
+  for(let i=0;i<6;i++){
+    const y=-26-i*10,r=13-1.6*i;
+    line(-7-r,y,-7+r,y,1.6);
+    line(-7-r,y,-7+r-1.6,y-10);line(-7+r,y,-7-r+1.6,y-10);
+  }
+  line(-12,-88,-2,-88,4,rail);
+  line(19,-34,19,-54,3);line(19,-40,55,-65,3);line(19,-54,55,-65);
+  line(55,-65,55,-47);line(53,-47,57,-47,2);
+  line(44,-25,64,-54,2);line(53,-25,64,-54);line(43,-29,58,-35);
+  ctx.fillStyle='#ff9a47';ctx.beginPath();ctx.moveTo(62,-53);ctx.lineTo(70,-61+2*Math.sin(t*8));ctx.lineTo(66,-53);ctx.fill();
+  for(let i=0;i<14;i++){
+    const a=-51+i*7+4*Math.cos(i+t);
+    line(a,1+i%4,a+12,1+i%4,.8,'#efd4b3');
+  }
+  ctx.restore();
 }
 
 function drawWreck(y,t){
@@ -2230,47 +2280,177 @@ function drawWreck(y,t){
   ctx.restore();
 }
 
+// The ranges end inland. Three low, overlapping points hide the landward
+// edge of the water and meet the bay at different distances from the viewer.
+function drawHeadlands(){
+  const horizon=GROUND_Y*.765;
+  const height=shelfY-horizon;
+  function point(start,end,base,peak,color,phase){
+    const bottom=horizon+base*height;
+    const fill=ctx.createLinearGradient(0,bottom-peak*height,0,bottom);
+    fill.addColorStop(0,color[0]);fill.addColorStop(1,color[1]);
+    ctx.fillStyle=fill;
+    ctx.beginPath();ctx.moveTo(start,bottom);
+    for(let x=start;x<end;x+=3){
+      const u=(x-start)/(end-start);
+      const ridge=.87+.11*Math.sin(x*.029+phase)+.04*Math.sin(x*.075)+.015*Math.sin(x*.5);
+      const h=peak*height*ridge*smoothStep(u/.39)*(1-smoothStep((u-.55)/.48));
+      ctx.lineTo(x,bottom-h);
+    }
+    ctx.lineTo(end,bottom);ctx.fill();
+    ctx.fillStyle='#fff1c866';
+    ctx.fillRect(end-78,bottom,82,1);
+  }
+  ctx.save();
+  point(4920,5540,.15,.86,['#c48b79','#ae7971'],0);
+  point(4850,5460,.55,1.05,['#92726a','#74596a'],1);
+  point(4810,5490,1.08,1.23,['#717061','#4a4952'],2);
+  ctx.restore();
+}
+
+// The sand runs around the foot of the promontory. Depth runs from the
+// back of the cove through the flight plane to the near edge of the screen.
+function drawBeach(){
+  const rise=seaY-shelfY;
+  const t=missionTime;
+  const sand=ctx.createLinearGradient(0,seaY-40,0,H);
+  sand.addColorStop(0,'#edc78f');sand.addColorStop(.38,'#f6d59c');sand.addColorStop(1,'#c58c61');
+  const edge=(i,offset)=>{
+    const u=i/100;
+    const curve=1-Math.pow(1-u,4);
+    const phase=t*1.4-u*10;
+    const run=offset+8*Math.sin(phase)+3*Math.sin(phase*2.1+u*29)+1.3*Math.sin(u*125+t);
+    const x=BEACH-145+(SHORE-BEACH+145)*curve+65*u*u+curve*run;
+    const y=seaY-.35*rise*(1-u)**5+(H+34-seaY)*u*u-run*(1-curve)*.38;
+    ctx.lineTo(x,y);
+  };
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(CLIFF-10,H+35);
+  for(let i=0;i<=100;i++) edge(i,0);
+  ctx.lineTo(CLIFF-10,H+35);ctx.closePath();
+  ctx.fillStyle=sand;ctx.fill();
+  ctx.save();ctx.clip();
+  for(let i=0;i<170;i++){
+    const x=BEACH-85+((i*237+i*i*13)%510);
+    const y=seaY-17+((i*59+i*i*23)%(H-seaY+20));
+    ctx.fillStyle=i%3 ? '#92593938' : '#ffecbaa1';
+    ctx.fillRect(x,y,1+i%7,1);
+  }
+  ctx.lineWidth=32;ctx.strokeStyle='#a6624647';ctx.stroke();
+  ctx.restore();
+  // Shallows, then a narrow broken foam line tracing the very same contour.
+  for(const [offset,width,color] of [[15,27,'#65c3bc66'],[6,13,'#b6eee87d'],[0,4,'#f3fff2dc']]){
+    ctx.beginPath();
+    for(let i=0;i<=100;i++) edge(i,offset);
+    ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+  }
+  ctx.setLineDash([9,4,3,8,17,14]);ctx.lineDashOffset=-t*7;
+  ctx.strokeStyle='#e1fff9aa';ctx.lineWidth=1.7;
+  ctx.beginPath();
+  for(let i=0;i<=100;i++) edge(i,24+5*Math.sin(i*.19+t));
+  ctx.stroke();ctx.restore();
+}
+
+// Cache the road, vegetation and fractured stone. All geometry is in world
+// coordinates so it stays anchored to the lighthouse when the camera pans.
+function buildBluff(){
+  const sprite=document.createElement('canvas');
+  const top=shelfY-45;
+  sprite.width=(BEACH+140-BASE_END)*2;
+  sprite.height=(H-top+24)*2;
+  const g=sprite.getContext('2d');
+  g.scale(2,2);g.translate(-BASE_END,-top);
+  let seed=617;
+  const rnd=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+  function shape(color,...pts){
+    g.fillStyle=color;g.beginPath();
+    for(let i=0;i<pts.length;i+=2) g.lineTo(pts[i],pts[i+1]);
+    g.closePath();g.fill();
+  }
+  function line(color,w,x,y,u,v){
+    g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
+  }
+  const y=shelfY, foot=seaY-12, bottom=H+24;
+  const land=g.createLinearGradient(BASE_END,y,CLIFF,y);
+  land.addColorStop(0,'#cd966100');land.addColorStop(.38,'#ac7550');land.addColorStop(1,'#714838');
+  g.fillStyle=land;g.fillRect(BASE_END,y,CLIFF-BASE_END,bottom-y);
+  // A ledge under the tower breaks into sloping slabs and a fan of fallen rock.
+  const rim=CLIFF-295;
+  // Broad irregular faces, with a talus slope on the landward side.
+  g.beginPath();g.moveTo(rim-145,bottom);
+  for(let i=0;i<10;i++) g.lineTo(rim-127+i*19+rnd()*21,bottom-(bottom-y)*i/10);
+  for(let x=rim+65;x<=BEACH;x+=4) g.lineTo(x,terrainY(x)+rnd()*3);
+  g.lineTo(BEACH+16,foot+8);g.lineTo(BEACH-46,foot+19);
+  g.lineTo(BEACH-103,foot+36);g.lineTo(CLIFF+18,bottom);g.closePath();
+  g.fillStyle='#785143';g.fill();
+  g.save();g.clip();
+  for(let row=0;row<6;row++){
+    let x=rim-175;
+    while(x<BEACH+80){
+      const w=38+rnd()*113, b=y-45+row*65+rnd()*24;
+      const m=x+w*(.16+rnd()*.57), d=19+rnd()*53, k=10+rnd()*28;
+      shape(['#734d41','#8b5e49','#805847','#63433b'][Math.floor(rnd()*4)],
+        x-k,b+87,x,b+5,m,b-7,x+w,b,x+w-k,b+93);
+      shape('#e2a16c44',x,b+5,m,b-7,x+w,b,m+4,b+6,x-k,b+d);
+      shape('#40273162',x+w,b,x+w-k,b+d,m-k*.5,b+84,m+7,b+d*.7);
+      if(rnd()<.6) shape('#39263261',x,b+5,m,b+2,x+7,b+8,x-k,b+d);
+      x+=w-6;
+    }
+  }
+  g.restore();
+  for(let i=0;i<130;i++){
+    const x=BASE_END+rnd()*445,b=y+30+rnd()*(bottom-y-30),r=1+rnd()*6;
+    shape('#52372939',x-r,b,x,b-r*.48,x+r,b,x+r*.12,b+r*.22);
+  }
+  // Cap the rock with soil and low coastal scrub.
+  for(const [depth,c] of [[24,'#916343'],[15,'#a3834c'],[8,'#757539']]){
+    g.beginPath();
+    for(let x=BASE_END;x<=BEACH;x+=5) g.lineTo(x,terrainY(x)-1);
+    for(let x=BEACH;x>=BASE_END;x-=5){
+      const k=1-smoothStep((x-CLIFF)/142);
+      g.lineTo(x,terrainY(x)+k*(depth+4*Math.sin(x/23)+rnd()*5));
+    }
+    g.fillStyle=c;g.fill();
+  }
+  for(let i=0;i<360;i++){
+    const x=BASE_END+rnd()*(CLIFF-BASE_END+132);
+    const base=terrainY(x)+2;
+    const h=(3+rnd()*10)*(1-smoothStep((x-CLIFF)/135));
+    shape(i%3?'#636439':'#c3aa55',x-4,base,x-4,base-h,x+1,base-3,x+5,base-h*.65,x+5,base);
+  }
+  // Faceted boulders thin out as the beach opens up.
+  for(let i=0;i<66;i++){
+    const u=rnd(), x=CLIFF+46+u*232;
+    const r=(5+16*rnd())*(1-u*.84);
+    const b=Math.max(terrainY(x)+3,foot+11+rnd()*29+18*(1-u));
+    g.fillStyle='#472c2861';g.beginPath();g.ellipse(x-r*.41,b,r*1.38,r*.22,0,0,Math.PI*2);g.fill();
+    shape('#765044',x-r,b-2,x-r*.58,b-r*.88,x+r*.28,b-r,x+r,b-r*.23,x+r*.6,b,x-r*.3,b+1);
+    shape('#b9845e',x-r*.58,b-r*.88,x+r*.28,b-r,x+r,b-r*.23,x+r*.12,b-r*.59);
+    shape('#503737',x-r,b-2,x-r*.58,b-r*.88,x-r*.22,b-1);
+  }
+  // The access road narrows to a gravel turning circle beside the keeper's house.
+  const end=LIGHTHOUSE-115;
+  g.fillStyle='#9e8059';g.beginPath();g.ellipse(end,y+7,65,13,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#4b5357';g.beginPath();
+  g.moveTo(BASE_END,y);g.lineTo(end-135,y);
+  g.quadraticCurveTo(end-40,y+3,end,y+1);g.ellipse(end,y+6,38,8,-.04,-Math.PI/2,Math.PI/2);
+  g.quadraticCurveTo(end-62,y+18,end-125,y+18);g.lineTo(BASE_END,y+18);g.fill();
+  for(let x=BASE_END+7;x<end-140;x+=53) line('#e3c581',2,x,y+9,x+29,y+9);
+  for(let x=end+53;x<CLIFF-8;x+=22){
+    line('#513e37',3,x,y+4,x,y-11);
+    line('#debb84',1,x+1,y+2,x+1,y-10);
+  }
+  line('#6a503c',3,end+52,y-7,CLIFF-14,y-7);
+  line('#dabe8c',1,end+52,y-9,CLIFF-14,y-9);
+  return {sprite,top};
+}
+
 function drawCoast(){
   const t=missionTime;
+  if(camX+W>CLIFF-20 && camX<SHORE+140) drawBeach();
   ctx.save();
   const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
-  const line=(x,y,u,v,c,w=1)=>{
-    ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
-  };
-  // The tidal edge curves toward the horizon, with two receding foam lines.
-  const tide=(y,phase)=>SHORE+(y-seaY)*.85+13*Math.sin(t*1.6+phase+y*.053)+4*Math.sin(y*.23+t);
-  const sand=ctx.createLinearGradient(0,seaY-20,0,H);
-  sand.addColorStop(0,'#efd199');sand.addColorStop(1,'#b87c59');
-  ctx.fillStyle=sand;ctx.beginPath();ctx.moveTo(CLIFF-3,seaY-12);
-  ctx.lineTo(SHORE-25,seaY-12);
-  for(let y=seaY-12;y<=H+26;y+=2) ctx.lineTo(tide(y,0),y);
-  ctx.lineTo(CLIFF-3,H+26);ctx.fill();
-  for(let i=0;i<3;i++){
-    ctx.beginPath();
-    for(let y=seaY-12;y<=H+26;y+=2) ctx.lineTo(tide(y,i*.55)+i*14,y);
-    ctx.strokeStyle=['#f3fcf8ba','#afeced79','#cdfcf555'][i];ctx.lineWidth=[6,4,2][i];ctx.stroke();
-  }
-  // Strata and fractured rock under the coastal road.
-  for(let i=0;i<9;i++){
-    ctx.fillStyle=['#654838','#866045','#68463e','#a06e4e'][i%4];
-    ctx.beginPath();ctx.moveTo(CLIFF-3,shelfY);
-    for(let j=0;j<=7;j++){
-      const x=CLIFF+10*j;
-      ctx.lineTo(x,terrainY(x)+i*(H-shelfY)/7+Math.sin(i+j)*4);
-    }
-    ctx.lineTo(BEACH+26,H+30);ctx.lineTo(CLIFF-3,H+30);ctx.fill();
-  }
-  for(let i=0;i<21;i++){
-    const x=CLIFF+16+i*6,y=seaY+9+Math.sin(i*23)*7,r=4+(i*37)%10;
-    ctx.fillStyle=i%3 ? '#805844' : '#543e36';ctx.beginPath();
-    ctx.ellipse(x,y,r,r*.58,-.25,0,Math.PI*2);ctx.fill();
-  }
-  for(let i=0;i<54;i++){
-    const x=BASE_END+12+(i*157+i*i*13)%710, y=shelfY+24+(i*73+i*i*7)%Math.max(1,H-shelfY-22);
-    ctx.fillStyle='#533c342e';ctx.beginPath();ctx.ellipse(x,y,4+i%11,1+i%3,-.08,0,Math.PI*2);ctx.fill();
-  }
-  box(BASE_END,shelfY,CLIFF-BASE_END,18,'#465058');
-  for(let x=BASE_END+8;x<CLIFF-30;x+=54) box(x,shelfY+8,31,2,'#e6c882');
+  ctx.drawImage(bluff.sprite,BASE_END,bluff.top,bluff.sprite.width/2,bluff.sprite.height/2);
   for(let x=BASE_END+64;x<=LIGHTHOUSE-140;x+=135){
     box(x-3,shelfY-105,6,105,'#493933');box(x-17,shelfY-96,34,4,'#44322c');
     for(const dx of [-13,13]){
@@ -2316,6 +2496,7 @@ function drawCoast(){
 }
 
 function drawMaritimeLights(night){
+  if(night>0) drawRig(GROUND_Y*.765,missionTime,night);
   if(camX<WRECK+180 && camX+W>WRECK-180){
     const y=GROUND_Y*.765+(H-GROUND_Y*.765)*.27+2*Math.sin(missionTime*1.6);
     ctx.save();ctx.translate(WRECK,y);ctx.rotate(-.155+.013*Math.sin(missionTime));
@@ -3049,6 +3230,52 @@ function drawHeli(){
   ctx.restore();
 }
 
+// Point to the next action without directing the player to scenery or empty compounds.
+function missionHint(){
+  const range=x=>Math.abs(heli.x-x);
+  const arrow=x=>x<heli.x ? '← ' : '→ ';
+  if(heli.launching) return 'Rescue '+TOTAL_HOSTAGES+' hostages in the valley';
+  if(heli.ladder.target && !heli.damaged) return 'Hold steady for the ladder';
+  if(heli.damaged || heli.onboard){
+    if(inBase(heli.x)){
+      if(heli.landed) return heli.onboard ? 'Unloading passengers' : 'Stay on the ground for repairs';
+      return '↓ Land inside the base';
+    }
+    if(!heli.damaged && heli.onboard<MAX_BOARD && hostages.some(h=>h.state==='free' && range(h.x)<150))
+      return 'Pick up nearby survivors or '+arrow(BASE_X)+'fly to base';
+    return arrow(BASE_X)+(heli.damaged ? 'Fly to base for repairs' : 'Take passengers to base');
+  }
+  let target=null, pickup=false;
+  for(const h of hostages){
+    if(h.state==='toBase') continue;
+    if(!target || range(h.x)<range(target.x)) target=h;
+  }
+  if(target) pickup=true;
+  for(const b of barracks){
+    if(!b.open && (!target || range(b.x)<range(target.x))){
+      target=b;pickup=false;
+    }
+  }
+  if(!target) return 'Wait for the last passengers to reach safety';
+  if(heli.x>=BASE_END) return 'Coast · Free flight   |   ← Valley rescue';
+  if(inBase(heli.x)) return '← Rescue hostages in the valley';
+  if(pickup){
+    return range(target.x)<150 ? 'Land or hover low for pickup' : arrow(target.x)+'Pick up survivors';
+  }
+  if(range(target.x)<60) return '↓ Face front and fire at the compound';
+  return arrow(target.x)+(range(target.x)<440 ? 'Fire at the compound' : 'Fly to the nearest compound');
+}
+function drawMissionHint(){
+  if(!heli.alive || state!=='play') return;
+  const label=missionHint();
+  ctx.save();
+  ctx.font='600 12px system-ui';ctx.textAlign='center';
+  const width=Math.min(W-24,ctx.measureText(label).width+30);
+  ctx.fillStyle='#061426e8';ctx.beginPath();ctx.roundRect((W-width)/2,H-58,width,23,9);ctx.fill();
+  ctx.fillStyle='#ffdf94';ctx.fillText(label,W/2,H-42,width-14);
+  ctx.restore();
+}
+
 function drawRadar(){
   const rw = Math.min(460, W - 24), rh = 20;
   const rx = (W - rw) / 2, ry = H - rh - 10;
@@ -3096,6 +3323,7 @@ function resize(){
   shelfY = GROUND_Y - Math.round(Math.min(58,H*.078));
   seaY=GROUND_Y+Math.min(44,Math.round(H*.052));
   ranges = buildRanges();
+  bluff=buildBluff();
   if(heli){
     const rest=landingY(heli.x)-22;
     heli.y=heli.landed ? rest : Math.min(rest,heli.y);
