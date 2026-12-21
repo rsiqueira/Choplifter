@@ -1,17 +1,16 @@
-# Choplifter
-Web ports of the classic Apple II game
+# Rescue Flight
 
-The original file was generated in the Gemini App for Android (free) with a single prompt, provided with the original Apple II dsk file.
+**v0.1.0-preview.1** · Build of 20 December 2026
 
-Additional prompts fixed small bugs, inconsistencies, improved controls and visuals. 
+Open index.html to fly. Keep the audio folder alongside it for offline play. Choose **About & credits** on the launch screen to see the build and contributors.
 
-Creation link: https://share.gemini.google/EvM8itq9oFqW
+## Credits
 
-Play live: https://daspider.github.io/Choplifter/
+- **DaSpider** created the [original browser game](https://github.com/DaSpider/Choplifter), including the rescue mission, enemies, radar and input controls. Rescue Flight builds on the Revamped edition.
+- **rsiqueira** designed the sound effects, music and Sound Lab, refined flight and rescue controls and added damage, repairs, pilot bailout, the coast, dynamic lighting and weather.
+- **Piper** provided offline voice synthesis for the radio calls using en_US-lessac-medium.
 
-## Rescue Flight (Revamped edition)
-
-Open index.html or open the Revamped HTML directly. Keep the audio folder beside the game. A local copy runs offline. The Remake edition retains its original rules and controls.
+## How to play
 
 - Press Space or Enter to start. Press again to skip the pilot sequence.
 - Fly with the arrows. Tap the opposite direction to reverse or hold it to turn. A cycles the aim through the front position. Hold Space or S to fire.

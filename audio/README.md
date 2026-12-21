@@ -1,8 +1,8 @@
-# Revamped audio
+# Rescue Flight audio
 
 Open index.html here to audition effects or run the 18-second mission. Try headphones for the two flybys. The mission and the game start with music off. MUSIC toggles the original 24-second loop “Horizonte baixo”. M controls the entire mix.
 
-Keep this folder next to the Revamped HTML. Keep radio.js, sons.js and mix.js together. They work from disk without a server. The Remake edition is unchanged.
+Keep this folder next to the game HTML. Keep radio.js, sons.js and mix.js together. They work from disk without a server.
 
 - radio.js contains three short English dispatches generated offline with Piper (en_US-lessac-medium), band-limited and stored as 10 kHz mono PCM8. No speech service or model is needed to play.
 - sons.js generates stereo PCM at 32 kHz, except the original RIFT startup (8 s) and takeoff (4 s) at 24 kHz. Takeoff interrupts startup immediately. Landing fades the takeoff out. Each entry in Sons.clips provides duration in seconds, a loop flag and render() returning two Float32Arrays.

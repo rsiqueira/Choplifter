@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
   const p=await browser.newPage({viewport:{width:1280,height:680}});
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
-  const html=fs.readFileSync(__dirname+'/Choplifter Online - Revamped.html','utf8')
+  const html=fs.readFileSync(__dirname+'/index.html','utf8')
     .replace(/<script src="audio.*?<\/script>/g,'')
     .replace('window.onload = ()=>{',`
     window.requestAnimationFrame=()=>1;

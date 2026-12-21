@@ -20,7 +20,7 @@ const {pathToFileURL}=require('node:url');
         return [document.querySelector('#hFace').textContent,window.shots];
       };
     });
-    await page.goto(pathToFileURL(__dirname+'/Choplifter Online - Revamped.html').href);
+    await page.goto(pathToFileURL(__dirname+'/index.html').href);
     await page.evaluate(()=>{
       const create=createMix;
       createMix=ctx=>{
