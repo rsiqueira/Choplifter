@@ -11,7 +11,7 @@ const hatch={x:950,y:112}, pixelsPerMeter=30, rescueDepth=60;
 const target={x:310,y:hatch.y+rescueDepth*pixelsPerMeter};
 const diveLimit=target.y+5*pixelsPerMeter;
 const depthAt=y=>Math.max(0,Math.round((y-hatch.y)/pixelsPerMeter));
-const names={fly:'01  /  Aproximação',deck:'02  /  Helideque',module:'03  /  Plataforma',inside:'03  /  Sala de mergulho',dive:'04  /  Busca subaquática'};
+const names={crane:'Guindaste',rov:'ROV  /  Busca',drone:'Drone  /  Inspeção',fly:'01  /  Aproximação',deck:'02  /  Helideque',module:'03  /  Plataforma',inside:'03  /  Sala de mergulho',dive:'04  /  Busca subaquática'};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clock=()=>Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
 function glow(x,y,r,color){
@@ -45,12 +45,14 @@ function pin(x,y,label){
 }
 
 // A separate ambient bus lets the sea fall away when the player goes inside.
-let ac,mix,bus,filter,bed;
+let ac,mix,bus,filter,bed,motor,engine;
 function audio(){
   if(!window.AudioContext)return;
   if(!ac){
     ac=new AudioContext();mix=createMix(ac);
     bus=ac.createGain();bus.gain.value=0;bus.connect(ac.destination);
+    motor=ac.createOscillator();engine=ac.createGain();engine.gain.value=0;
+    motor.connect(engine).connect(ac.destination);motor.start();
     filter=ac.createBiquadFilter();filter.type='lowpass';filter.connect(bus);
     const noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);
     const data=noise.getChannelData(0);
@@ -70,9 +72,12 @@ function soundscape(){
   if(!mix)return;
   const active=!muted && !paused && !!names[stage];
   mix.update(active,{...craft,alive:stage==='fly'},[],1200,0,stage==='deck'?1:stage==='fly'?.78:0);
+  const rpm=ops.rpm(stage);
+  engine.gain.setTargetAtTime(active && rpm ? .018+rpm*.013:0,ac.currentTime,.06);
+  motor.frequency.setTargetAtTime((stage==='drone'?148:54)*(1+rpm*.6),ac.currentTime,.08);
   const diving=stage==='dive',breath=(sin(t*1.72)+1)*.5;
-  filter.frequency.setTargetAtTime(diving?240+breath**4*1120:150,ac.currentTime,.09);
-  bus.gain.setTargetAtTime(active?(diving?.11+.09*breath:(stage==='inside'||stage==='module')?.08:0):0,ac.currentTime,.1);
+  filter.frequency.setTargetAtTime(rpm?170+rpm*550:diving?240+breath**4*1120:150,ac.currentTime,.09);
+  bus.gain.setTargetAtTime(active?(rpm?.07+rpm*.09:diving?.11+.09*breath:(stage==='inside'||stage==='module')?.08:0):0,ac.currentTime,.1);
 }
 function clearInput(){keys.clear();pointers.clear()}
 function change(next){
@@ -80,17 +85,34 @@ function change(next){
   $('menu').hidden=$('back').hidden=!!names[stage];
   $('hud').hidden=$('pause').hidden=!names[stage];
   $('stage').textContent=names[stage]||'';
+  $('leave').hidden=!names[stage];$('operate').hidden=true;
   if(stage==='done'){
-    $('kicker').textContent='RESGATE CONCLUÍDO  /  '+clock();
-    $('brief').textContent='O mergulhador chegou à escotilha da Rig 02 e foi recebido pela equipe de bordo.';
-    $('launch').textContent='Jogar novamente  ↻';
+    $('kicker').textContent=results[job][0]+'  /  '+clock();
+    $('brief').textContent=results[job][1];
   }
 }
-function start(){
-  audio();paused=false;elapsed=0;air=100;rescued=suit=false;
+const results={
+  rescue:['RESGATE CONCLUÍDO','O mergulhador chegou à escotilha da Rig 02 e foi recebido pela equipe de bordo.'],
+  night:['RONDA CONCLUÍDA','Seis áreas verificadas, três fotos registradas e drone de volta ao helideque.'],
+  drone:['INSPEÇÃO CONCLUÍDA','Drone no helideque. As três imagens foram registradas no relatório de voo.'],
+  rov:['ROV RECUPERADO','Os dois robôs voltaram ao convés. O ROV perdido está pronto para manutenção.']
+};
+let job='rescue';
+const ops=createOperations({ctx,rect,line,oval,grad,glow,text,pin,poly,clamp,dist,ping,change,motion});
+const initialBrief=$('brief').textContent;
+$('leave').onclick=()=>{
+  paused=false;$('pause').textContent='Pausar';job='rescue';change('title');
+  $('kicker').textContent='BACIA DE CAMPOS  /  OPERAÇÕES';$('brief').textContent=initialBrief;
+};
+for(const id of ['night','drone','rov'])$(id).onclick=()=>start(id);
+function start(mode='rescue'){
+  job=mode;ops.reset();audio();paused=false;elapsed=0;air=100;rescued=suit=false;
   craft={x:-418,y:181,vx:0,vy:0,landed:false,heading:1};
-  level=1;stairs=null;dimmed=false;person={x:0,heading:1,walk:0};change('fly');
+  level=1;stairs=null;dimmed=false;person={x:166,heading:1,walk:0};
+  change(({night:'module',drone:'drone',rov:'crane',rescue:'fly'})[mode]);
 }
+function canLaunch(){return job==='rescue' && stage==='module' && !stairs && station()==='Controle'}
+$('operate').onclick=()=>{if(canLaunch()&&!paused)start('rov')};
 function say(msg){notice=msg;until=t+2}
 function submerge(){
   diver={...hatch,vx:0,vy:0,heading:-1};buddy={...target};
@@ -107,12 +129,13 @@ function moduleDoor(){
 }
 function station(){
   if(level===1)return moduleDoor();
-  if(Math.abs(person.x-225)<110)return rooms[level][0];
-  if(Math.abs(person.x-970)<110)return rooms[level][1];
+  if(person.x<335)return rooms[level][0];
+  if(person.x>860)return rooms[level][1];
   return '';
 }
 function useModule(){
   if(stairs)return;
+  if(job==='night'){ops.inspect(station(),rooms);return}
   switch(station()){
     case 'Helideque':person.x=171;person.heading=-1;change('deck');break;
     case 'Mergulho':person.x=98;person.heading=1;change('inside');break;
@@ -150,8 +173,10 @@ function explore(dt,dx,dy){
 }
 function moduleHint(){
   if(stairs)return [false,stairs.next<level?'Subindo…':'Descendo…'];
+  if(atStairs() && job==='night')return [false,level===1?'↑ P3 · ↓ P1 · Inspecione os dois lados de cada piso':level===0?'↓ Voltar ao P2':'↑ Voltar ao P2'];
   if(atStairs())return [false,level===1?'↑ Controle / enfermaria · ↓ Cabines / refeições':
     (level===0?'↓ Descer':'↑ Subir')+' para o mergulho no piso 2'];
+  if(job==='night')return ops.roundHint(station(),rooms);
   const labels={'Helideque':'Voltar ao helideque','Mergulho':'Abrir sala de mergulho','Controle':'Consultar sonar',
     'Enfermaria':'Falar com a equipe','Alojamento':'Alternar luz','Refeitório':'Ver cardápio'};
   const label=labels[station()];
@@ -162,6 +187,7 @@ function moduleHint(){
 function action(){
   if(paused)return;
   if(stage==='title'||stage==='done'){start();return}
+  if(ops.handles(stage)){ops.act(stage);return}
   if(stage==='fly' && craft.landed){
     person.x=craft.x+17;change('deck');ping(430);
   }else if(stage==='deck' && person.x>=151){
@@ -186,7 +212,7 @@ function pause(){
   if(!names[stage])return;
   paused=!paused;clearInput();$('pause').textContent=paused?'Retomar':'Pausar';soundscape();
 }
-$('launch').onclick=start;$('pause').onclick=pause;$('action').onclick=action;
+$('launch').onclick=()=>start();$('pause').onclick=pause;$('action').onclick=action;
 $('mute').onclick=()=>{
   muted=!muted;if(!muted)audio();$('mute').textContent=muted?'Som desligado':'Som ligado';soundscape();
 };
@@ -209,7 +235,8 @@ window.addEventListener('keydown',e=>{
   if((k==='Enter'||k===' ') && e.target.matches?.('a,button') && e.target.matches(':focus-visible'))return;
   if(k.startsWith('Arrow')||k===' ')e.preventDefault();
   if(e.repeat)return;
-  if(k==='p'||k==='P'||k==='Escape')pause();
+  if(k.toLowerCase()==='r' && canLaunch() && !paused)start('rov');
+  else if(k==='p'||k==='P'||k==='Escape')pause();
   else if(k===' '||k==='Enter'){e.preventDefault();action()}
   else if(!paused)keys.add(k);
 });
@@ -225,6 +252,7 @@ function update(dt){
   t+=dt;if(!names[stage])return;
   elapsed+=dt;
   const dx=down('ArrowRight')-down('ArrowLeft'),dy=down('ArrowDown')-down('ArrowUp');
+  if(ops.handles(stage)){ops.update(stage,dt,dx,dy);return}
   if(stage==='fly'){
     const h=craft;
     if(h.landed && dy>=0)return;
@@ -264,7 +292,9 @@ function info(){
   if(!names[stage])return;
   const h=craft;
   let msg,ready=false;
-  if(stage==='fly'){
+  $('operate').hidden=!canLaunch()||paused;
+  if(ops.handles(stage)){[ready,msg]=ops.hint(stage)}
+  else if(stage==='fly'){
     if(h.landed){msg='Espaço · Sair do helicóptero';ready=true}
     else if(h.x< -103)msg='→ Voe até o H da Rig 02';
     else msg=Math.abs(h.vx)>=118?'Solte a seta para frear':'↓ Desça sobre o H para pousar';
@@ -287,7 +317,7 @@ function info(){
   if(paused)msg='Missão pausada · Espaço ou P para retomar';
   if($('task').textContent!==msg)$('task').textContent=msg;
   $('task').classList.toggle('ready',ready);
-  const metrics=stage==='dive'?depthAt(diver.y)+' m  ·  AR '+Math.ceil(air)+'%  ·  '+clock():clock();
+  const metrics=ops.handles(stage)?ops.metrics(stage):job==='night'?'RONDA '+ops.count()+'/6':stage==='dive'?depthAt(diver.y)+' m  ·  AR '+Math.ceil(air)+'%  ·  '+clock():clock();
   if($('metrics').textContent!==metrics)$('metrics').textContent=metrics;
 }
 
@@ -323,7 +353,7 @@ function exterior(){
   const deckView=stage==='deck', intro=!names[stage];
   const h=intro?{x:105,y:124+5*sin(t),vx:0,heading:1}:craft;
   const px=deckView?person.x:h.x;
-  const pad=intro?562:deckView?600-(person.x+8)*1.25:478-h.x*.37;
+  const pad=stage==='drone'?380:intro?562:deckView?600-(person.x+8)*1.25:478-h.x*.37;
   const horizon=463;
   rect(0,0,1200,horizon,grad(0,horizon,'#0c3456','#457797','#e8936c','#ffd591'));
   const sx=897+pad*.12;
@@ -343,13 +373,15 @@ function exterior(){
   poly('#224053',boat-66,470,boat+58,470,boat+48,480,boat-56,480);
   rect(boat-38,448,25,22,light);rect(boat-43,448,35,8,ink);rect(boat-27,431,2,18,ink);
   for(let i=0;i<4;i++)rect(boat-7+14*i,461,13,9,i%2?'#864838':steel);
+  if(stage==='drone' && job==='night')ops.nightSky(t);
   ctx.save();
   if(deckView){
     ctx.translate(600,410);ctx.scale(2.25,2.25);ctx.translate(-600,-deck);
     rect(-100,sea-10,1600,165,'#12536d');
   }
   ctx.translate(pad,0);
-  drawPlatform(ctx,rig,0,t,.11,motion,glow);
+  drawPlatform(ctx,rig,0,t,job==='night'&&stage==='drone'?1:.11,motion,glow);
+  if(stage==='drone'){ctx.restore();ops.draw(stage,t);return}
   rect(164,deck-27,15,26,ink);rect(166,deck-25,11,22,'#2a525c');
   rect(166,deck-29,11,2,'#4fffc7');glow(171,deck-28,12,'#63ffd2be');
   if(!intro){
@@ -387,7 +419,7 @@ function handrail(x,y,u,v){
 }
 function port(x){
   rect(x,-163,132,92,steel);rect(x+4,-159,124,84,ink);
-  rect(x+9,-154,114,75,grad(-154,-79,'#cf7763','#ffca85','#377a85','#104562'));
+  rect(x+9,-154,114,75,job==='night'?grad(-154,-79,'#020f26','#132d51','#096077','#061628'):grad(-154,-79,'#cf7763','#ffca85','#377a85','#104562'));
   for(let i=0;i<9;i++)rect(x+11+(i*43)%85,-111+i*3+sin(t+i),21,1,'#ffe9aa87');
   rect(x+62,-155,7,78,ink);rect(x+5,-119,122,6,ink);
 }
@@ -516,6 +548,7 @@ function interior(){
     ctx.save();ctx.translate(0,i*floorHeight);floorScene(i);ctx.restore();
   }
   stairFlight(0);stairFlight(1);
+  if(job==='night')ops.roundMarkers(rooms,floorHeight);
   const base=pos*floorHeight;
   if(!stairs){
     rect(545,base-104,110,28,ink);
@@ -535,6 +568,7 @@ function interior(){
     text(rooms[i][0],472,y+21,16,light);text(rooms[i][1],730,y+21,16,i===1?yellow:light);
     text('P'+(3-i),600,y+21,15,'#8ab6be');
   }
+  if(job==='night')ops.checklist(rooms);
   const x=360+person.x*.4,y=503+pos*35;
   glow(x,y,13,'#69ffdda3');oval(x,y,5,5,'#76ffe1');
 }
@@ -738,11 +772,14 @@ function ocean(){
 let last=performance.now();
 function frame(now){
   const dt=clamp((now-last)/1000,0,.05);last=now;
-  update(dt);info();soundscape();
-  if(stage==='module')interior();
+  update(dt);soundscape();
+  if(stage==='crane'||stage==='rov')ops.draw(stage,t);
+  else if(stage==='module')interior();
   else if(stage==='inside')cabin();
   else if(stage==='dive')ocean();
   else exterior();
+  if(stage==='done')ops.report();
+  info();
   if(paused)rect(0,0,1200,675,'#03132099');
   requestAnimationFrame(frame);
 }

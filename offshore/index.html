@@ -39,12 +39,20 @@ h1 strong{display:block;color:#ffc06a;font-size:7.35cqw;letter-spacing:-.045em;m
 }
 @media(orientation:portrait){#rotate{display:block;text-align:center;position:fixed;top:12%;font-size:14px;color:#bed5dc}}
 @media(orientation:landscape){#rotate{display:none}}
+#jobs{display:flex;gap:.55cqw;margin:0 0 1.45cqw}
+#jobs button,#leave,#operate{background:#062239ef;border:1px solid #7dc6d2;color:#d7fff7;border-radius:.5cqw;font-size:1.32cqw;font-weight:700;padding:1cqw}
+#jobs button:hover,#operate:hover,#leave:hover{background:#205474}
+#operate{position:absolute;top:10cqw;left:7cqw}
+#leave{padding:.6cqw}
+#menu{background:linear-gradient(90deg,#051722fc,#061a2ce0 30%,#061b2c00 65%)}
+@media(pointer:coarse),(max-width:850px){#jobs button,#leave,#operate{font-size:1.55cqw}}
 </style>
 <main>
 <canvas id="sea" width="1200" height="675" aria-label="Missão de resgate marítimo na plataforma Rig 02"></canvas>
 <section id="hud" hidden>
 <div id="stage"></div><div id="metrics"></div>
 <div id="task" role="status"></div>
+<button hidden id="operate">R · Operar ROV</button>
 <div id="touch">
 <button data-key="ArrowUp" aria-label="Subir">▲</button><button data-key="ArrowLeft" aria-label="Esquerda">◀</button>
 <button data-key="ArrowRight" aria-label="Direita">▶</button><button data-key="ArrowDown" aria-label="Descer">▼</button>
@@ -52,14 +60,16 @@ h1 strong{display:block;color:#ffc06a;font-size:7.35cqw;letter-spacing:-.045em;m
 </div>
 </section>
 <section id="menu">
-<div class="kicker" id="kicker">BACIA DE CAMPOS &nbsp; / &nbsp; MISSÃO 01</div>
+<div class="kicker" id="kicker">BACIA DE CAMPOS &nbsp; / &nbsp; OPERAÇÕES</div>
 <h1>Rescue Flight<strong>Offshore</strong></h1>
 <p id="brief">A Rig 02 perdeu contato com um mergulhador. Pouse, entre na plataforma e vá ao resgate.</p>
-<button id="launch">Iniciar missão &nbsp; →</button>
+<button id="launch">Resgate de mergulhador →</button>
+<div id="jobs"><button id="night">Night Shift</button><button id="drone">Drone</button><button id="rov">Guindaste + ROV</button></div>
 <div class="tip">Setas ou WASD para mover<br>Espaço para interagir · P para pausar</div>
 </section>
 <nav id="tools">
 <a id="back" href="../index.html">Rescue Flight ↗</a>
+<button id="leave" hidden>Menu</button>
 <button id="mute">Som ligado</button><button id="pause" hidden>Pausar</button>
 <button id="full" aria-label="Tela cheia"><svg width="1em" height="1em" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" fill="none"><path d="M1 6V1H6M10 1H15V6M15 10V15H10M6 15H1V10"/></svg></button>
 </nav>
@@ -68,5 +78,6 @@ h1 strong{display:block;color:#ffc06a;font-size:7.35cqw;letter-spacing:-.045em;m
 <script src="../audio/sons.js"></script>
 <script src="../audio/mix.js"></script>
 <script src="rig.js"></script>
+<script src="operations.js"></script>
 <script src="offshore.js"></script>
 </html>

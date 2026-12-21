@@ -12,6 +12,14 @@ Fly right and descend onto the H. Use Space or the on-screen action button to di
 
 The platform opens on P2. Walk right for the dive room or left to return to the helideck. Use Up or Down at the central stairs to change decks. P3 has the sonar station and infirmary. P1 has the crew quarters and mess. A green dot on the map tracks your position. Use Space or the action button at each station. Exploration is optional, and the air timer starts only when you enter the water.
 
+### Other Offshore missions
+
+- **Night Shift** starts on P2. Inspect both ends of each deck with Space or Action. The map checks off each location once. After six checks, go to Control on P3 to launch the night drone.
+- **Drone** starts the daylight inspection directly. Fly to the antenna, crane and lifeboat in any order. Release the arrows to stabilize, photograph each with Space, then return to the H and land. The flight report shows the three photos.
+- **Guindaste + ROV** starts on the lifting deck. Raise the robot, move it right and lower it to the sea. Press Space to pilot it. Use the sonar to find the orange ROV near the seabed at 1,225 m, attach the arm and ascend to the hook. Engage the crane, hoist both robots, move left, lower and release. R at the P3 rescue console also starts this separate mission, leaving the current rescue.
+
+These fictional arcade scenarios use compressed travel times. Menu ends the current run.
+
 Run `node offshore/portable.cjs` from the repository root to create a single offline HTML file in the parent directory. To test the mission with Chromium and Playwright, run `node offshore/game.test.cjs`. Set `AIR_TEST=1` to include the timeout and retry.
 
 ## Credits
