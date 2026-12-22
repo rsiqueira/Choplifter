@@ -1,75 +1,214 @@
-// Distant shipping, independent of the playable vessels. Bows point towards -Z.
-function shipping({T,sea,box,cyl,bar,finish,label}){
-  const white=0xe6e2d7,black=0x203042,rust=0x8f3822,green=0x287769,yellow=0xf7ad28;
-  const ships=[];
-  function ship(x,z,angle,length,width,height,color,pad){
+// Local bow points to -Z. The tanker receives oil in a fictional offloading scene.
+function shipping({T,sea,prim,box,cyl,bar,finish,label}){
+  const ivory=0xf4eee1,ink=0x142439,red=0xc5351a,orange=0xff651b,gold=0xffbb40,
+    steel=0x89969d,glass=0x163447,green=0x186759,ships=[],sides=[-1,1];
+  const glow=new T.MeshBasicMaterial({color:0xffdf9c,transparent:true,depthWrite:false});
+  const edge=49,gap=90,L=235,beam=41,freeboard=13;
+  function ship(x,z,angle,length,width,h,paint,pad=false){
     const group=new T.Group(),big=length>120;
     group.position.set(x,0,z);group.rotation.y=angle;sea.add(group);ships.push(group);
-    const bow=-length*.5,stern=-bow,deck=big?0xb09e88:green;
-    for(let i=0;i<40;i++){
-      const w=width*Math.min(1,Math.sqrt((i+.4)/6),Math.sqrt((41-i)/3));
-      const p=bow+length*(i+.5)/40;
-      box(rust,0,0,p,w,height*.78,length/40+.04);
-      box(color,0,height*.68,p,w,height*.64,length/40+.04);
-      box(deck,0,height,p,w,.21,length/40+.04);
-      for(const s of [-1,1]){
-        box(white,s*w*.49,height+.54,p,.12,1.2,.11);
-        box(white,s*w*.49,height+1,p,.12,.13,length/40);
-        if(i%3===0)box(0x704138,s*w*.501,height*.47,p,.1,height*(.21+.18*Math.sin(i)),.62);
-      }
+    const bow=-length/2,stern=-bow,deck=big?0xa23b25:green;
+    // Loft the flared stem, parallel midbody and round transom as continuous bands.
+    const points=[],colors=[];
+    function quad(a,b,c,d,color){
+      const col=new T.Color(color);
+      for(const p of [a,b,c,a,c,d]){points.push(...p);colors.push(col.r,col.g,col.b)}
     }
-    const bridge=length*(big?.32:-.23);
-    for(let j=0;j<(big?5:3);j++){
-      const y=height+1.6+j*3.2;
-      box(white,0,y,bridge,width*.77,3.2,length*.14);
-      box(black,0,y+.46,bridge,width*.78,1,length*.143);
-      box(white,0,y+1.6,bridge,width*.86,.24,length*.155);
-    }
-    const roof=height+(big?16:9.6);
-    cyl(white,0,roof+3,bridge,.32,8);
-    for(let i=0;i<3;i++)box(white,0,roof+3+i*2,bridge,7-i,.22,.31);
-    if(pad){
-      const y=roof-1,p=(big?stern:bow)*.91,r=big?15:10;
-      for(const s of [-1,1])bar(white,[s*5,height,p*.87],[s*6,y,p],.64);
-      cyl(green,0,y,p,r,.77);
-      for(let i=0;i<32;i++){
-        const point=a=>[r*.73*Math.cos(a),y+.46,p+r*.73*Math.sin(a)];
-        bar(yellow,point(i*Math.PI/16),point((i+1)*Math.PI/16),.54);
-      }
-      for(const s of [-1,1])box(white,s*1.65,y+.48,p,1,.15,6);
-      box(white,0,y+.48,p,4,.16,1);
-    }
-    if(!big){
-      for(const s of [-1,1]){
-        box(color,s*width*.474,height+.55,length*.19,.54,1.13,length*.5);
-        for(let k=0;k<3;k++){
-          const p=length*(.1+k*.105);
-          box(k===1?0x4a6578:0xd9dbca,s*4.6,height+1.39,p,3.22,2.77,5.8);
-          for(let j=0;j<9;j++)box(0x94a0a4,s*4.6,height+2.81,p-2.6+j*.62,3.2,.09,.14);
+    for(const s of sides){
+      let prev;
+      for(let i=0;i<=80;i++){
+        const u=i/80,p=bow+length*u;
+        const w=width*.5*Math.sin(Math.PI*.5*Math.min(1,(u/.22)**.64))*
+          (1-.32*Math.max(0,(u-.9)*10)**2);
+        const rise=h*.16*Math.max(0,1-u/.17)**2,y=h+rise;
+        const a=[[0,-3,p],[s*w*.88,-3,p+rise],[s*w*.96,h*.22,p+rise*.7],
+          [s*w,h*.33,p+rise*.45],[s*w,y-.25,p],[s*w,y,p],[0,y,p]];
+        if(prev){
+          [ink,0x722829,0x972d25,paint,paint,deck].forEach((c,k)=>quad(prev[k],a[k],a[k+1],prev[k+1],c));
+          for(const dy of [.5,1.06])bar(ivory,[prev[5][0],prev[5][1]+dy,prev[5][2]],[w*s,y+dy,p],.075);
         }
-        cyl(white,s*4.4,roof+1.52,bridge+length*.05,.99,3);
-        cyl(black,s*4.4,roof+3,bridge+length*.05,1,.61);
+        if(i%(big?1:2)===0)bar(ivory,a[5],[w*s,y+1.06,p],.085);
+        if(i===80)for(let k=1;k<5;k++)quad(a[k],a[k+1],[0,a[k+1][1],p],[0,a[k][1],p],k<3?0x722829:paint);
+        prev=a;
       }
+    }
+    const shell=new T.BufferGeometry();
+    shell.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    shell.setAttribute('color',new T.Float32BufferAttribute(colors,3));shell.computeVertexNormals();
+    group.add(new T.Mesh(shell,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})));
+    const bridge=length*(big?.343:-.21),levels=big?5:3,depth=big?19:10,bw=width*.65;
+    for(let j=0;j<levels;j++){
+      const y=h+1.5+3*j;
+      box(ivory,0,y,bridge,bw,3,depth);
+      box(ivory,0,y+1.49,bridge,bw+1,.19,depth+1);
+      for(const s of sides){
+        for(let k=-2;k<=2;k++)box(glass,s*(bw/2+.04),y+.16,bridge+k*depth*.17,.12,1,depth*.095);
+        for(let k=-3;k<=3;k++)box(glass,k*bw*.12,y+.16,bridge+s*(depth/2+.04),bw*.056,.95,.12);
+        bar(steel,[s*(bw/2+.45),y-1,bridge-depth*.48],[s*(bw/2+.45),y+2,bridge+depth*.35],.17);
+      }
+    }
+    const roof=h+levels*3+3;
+    box(ivory,0,roof-1.5,bridge,bw+2,3,depth+2);
+    box(ivory,0,roof,bridge,bw+3,.31,depth+3);
+    for(const s of sides){
+      for(let i=-6;i<=6;i++)box(glass,i*bw/13,roof-1.22,bridge+s*(depth/2+1.06),bw/14.8,1.48,.16);
+      for(let i=-3;i<=3;i++)box(glass,s*(bw/2+1.06),roof-1.22,bridge+i*depth/7,.16,1.48,depth/8);
+      box(ivory,s*width*.422,roof-2.7,bridge-2,width*.23,.49,5);
+      bar(ivory,[s*bw*.45,roof-8,bridge-2],[s*width*.51,roof-2.7,bridge-2],.8,true);
+      cyl(ink,s*width*.24,roof+1,bridge+depth*.33,.82,3);
+      cyl(orange,s*width*.24,roof+1,bridge+depth*.33,.84,.6);
+      bar(ivory,[s*2,roof,bridge],[0,roof+7,bridge],.22);
+      cyl(ivory,s*width*.34,roof+1.3,bridge,.05,2.8);
+    }
+    cyl(ivory,0,roof+4,bridge,.19,9);
+    for(let i=0;i<3;i++)box(ivory,0,roof+3+i*2,bridge,7-i,.19,.31);
+    box(ink,0,roof+8.6,bridge,3.7,.42,.48);
+    const lamps=[];
+    const lamp=(x,y,z,w,d)=>lamps.push([x,y,z,w,d]);
+    for(const s of sides){
+      for(let i=-3;i<=3;i++)lamp(s*(bw/2+1.16),roof-1.22,bridge+i*depth/7,.08,depth/8);
+      for(let i=-6;i<=6;i++)lamp(i*bw/13,roof-1.22,bridge+s*(depth/2+1.16),bw/14.8,.08);
+      for(let i=0;i<levels;i++)for(let j=-2;j<=2;j++){
+        if((i+j)%3)lamp(s*(bw/2+.15),h+1.66+i*3,bridge+j*depth*.17,.08,depth*.09);
+      }
+      for(let i=-4;i<=4;i++)lamp(s*width*.495,h+1.08,length*i*.08,.25,.45);
     }
     if(big){
-      for(let j=-4;j<=4;j++)bar(white,[j*1.41,height+1,bow*.65],[j*1.41,height+1,stern*.5],.65);
-      for(let i=0;i<12;i++)for(const s of [-1,1]){
-        const p=bow*.6+i*length*.047;
-        box(0x756d60,s*12,height+1,p,6,2,6);
-        bar(white,[0,height+2,p],[s*15,height+2,p],.49);
+      // Aft exhaust stacks, rescue craft, winches and rails around the bridge.
+      for(const s of sides){
+        const x=8*s;
+        box(ivory,x,h+7,stern-20,7,14,8);
+        box(red,x,h+14,stern-20,7.1,3,8.1);
+        for(const d of sides){
+          cyl(ink,x+1.6*d,h+16.5,stern-20,1.27,4);
+          cyl(steel,x+1.6*d,h+18.48,stern-20,1.29,.24);
+          const z=stern-8;
+          cyl(ink,x+d*1.3,h+1,z,1.06,2);
+          cyl(steel,x+d*1.3,h+2,z,1.29,.28);
+          bar(ivory,[s*14,h,bridge+d*4],[s*18,h+7,bridge+d*4],.38,true);
+        }
+        prim(new T.CapsuleGeometry(1.27,6,4,12).rotateX(Math.PI/2),orange,s*17,h+4,bridge,1,1,1);
+        box(orange,s*17,h+5,bridge,2,1.23,5.8);
+        for(let k=-2;k<=2;k++)box(glass,s*18.02,h+5.1,bridge+k, .1,.61,.73);
+        for(let i=-6;i<=6;i++){
+          const z=i*10;
+          bar(steel,[s*17,h,z],[s*17,h+3,z],.14);
+          bar(steel,[s*17,h+3,z],[s*16,h+3,z],.14);
+          lamp(s*16,h+2.95,z,.54,.64);
+          if(i<6)bar(steel,[s,h+3.7,z],[s,h+4.7,z],.09);
+        }
+        // Red fire main along the outer service lane.
+        bar(red,[s*15,h+.75,-68],[s*15,h+.75,65],.41);
+        for(let k=0;k<8;k++){
+          const z=bow+22+4*k,w=width*.5*Math.sin(Math.PI*.5*Math.min(1,((22+4*k)/(.22*length))**.64));
+          bar(ink,[s*(w-.48),h-1,z],[s*(w+.25),h-1,z],.83);
+        }
+        for(let i=0;i<6;i++)bar(ivory,[s*11,h+3.8,bridge-11+i*4],[s*11,h+4.9,bridge-11+i*4],.08);
+        bar(ivory,[s*11,h+4.9,bridge-11],[s*11,h+4.9,bridge+9],.12);
+        box(ivory,s*11,h+3.8,bridge-1,3,.19,21);
       }
-      const p=bow*.78;
-      cyl(black,0,height+10,p,6,20);
-      for(const s of [-1,1]){
-        for(const a of [-1,1])bar(white,[s*9,height,p+a*9],[s*5,height+25,p+a*5],.52);
-        for(let j=0;j<5;j++)box(white,s*(9-j*.84),height+j*5,p,.52,.55,18-j*1.65);
+      label(group,'NO SMOKING',0,roof-5.5,bridge-depth/2-.13,11,1.7,'#eee8df','#ac1921',Math.PI);
+      // Bow loading station, fairleads and paired anchors.
+      const p=bow+12;
+      for(const s of sides){
+        box(red,s*4.5,h+3.16,p,5.6,5.7,9);
+        box(ink,s*4.5,h+4,p-4.54,2,.78,.2);
+        bar(gold,[s*5,h+6,p],[s*5,h+11,p],.45);
+        const a=[s*10.65,8,bow+9];
+        bar(ink,a,[s*12.1,8,bow+8],1.6);
+        bar(steel,[s*12.1,8.6,bow+8],[s*12.5,5,bow+8],.51);
+        for(const d of sides)bar(ink,[s*12.5,5,bow+8],[s*12.5,6,bow+8+d*1.5],.61,true);
+        label(group,'MAR AZUL',s*(width/2+.08),h*.74,bow+64,15,2.7,'#b42f19','#fff4d4',s*Math.PI/2);
+        for(let j=0;j<7;j++)box(ivory,s*(width/2+.05),3+j*.74,bow+53,.12,.18,j%2?.55:1);
+      }
+      box(gold,0,h+11,p,11,.62,.6);
+      bar(ink,[0,h+5,p],[0,h+1.65,bow],1.55);
+      bar(gold,[0,h+1.65,bow],[0,h+1.5,bow-.4],1.8);
+      for(let j=-5;j<=5;j++)bar(j%3?0xe96b42:ivory,[j*1.12,h+1.4,bow+22],[j*1.12,h+1.4,bridge-12],.52);
+      for(let j=0;j<13;j++){
+        const z=bow+31+j*10;
+        box(steel,0,h+.81,z,17,.54,.48);
+        for(const s of sides){
+          cyl(0x842519,s*12,h+.4,z,2.2,.75);cyl(orange,s*12,h+.84,z,1.73,.15);
+          bar(red,[s*4,h+2,z],[s*12,h+2,z],.49);
+          cyl(red,s*12,h+1.42,z,.24,1.23);
+          box(ivory,s*7,h+2.2,z,.19,3.6,.19);
+        }
+        box(ivory,0,h+3.6,z,14,.23,.24);
+      }
+      box(steel,0,h+3.8,0,2,.16,137);
+      for(const s of sides)bar(ivory,[s,h+4.7,-68],[s,h+4.7,68],.11);
+    }else{
+      for(const s of sides){
+        box(paint,s*width*.482,h+.6,length*.19,.55,1.2,length*.52);
+        for(let i=-4;i<=4;i++)box(ink,s*width*.5,h*.66,length*i*.075,.38,1.35,1.15);
+        for(let k=0;k<4;k++){
+          const p=length*(.04+k*.101),c=[0x366690,0xc0552d,0x21736c,0xece5cd][k];
+          box(c,s*4,h+1.39,p,3.22,2.77,5.65);
+          for(let j=0;j<10;j++)box(c,s*4,h+1.5,p-2.6+j*.57,3.39,2.78,.14);
+        }
+      }
+      if(pad){
+        const y=roof-4,p=bow*.82;
+        for(const s of sides)bar(ivory,[s*4,h,p*.82],[s*6,y,p],.52);
+        cyl(green,0,y,p,9,.58);
+        const pt=a=>[6*Math.cos(a),y+.35,p+6*Math.sin(a)];
+        for(let j=0;j<32;j++)bar(gold,pt(j*Math.PI/16),pt((j+1)*Math.PI/16),.33);
+        for(const s of sides)box(ivory,s*1.65,y+.38,p,1,.15,6);
+        box(ivory,0,y+.38,p,4,.16,1);
       }
     }
-    cyl(yellow,5,height+4,0,1,8);bar(yellow,[5,height+8,0],[width*.65,height+14,6],1);
+    for(const z of big?[-38,36]:[length*.02]){
+      const x=big?11:0;
+      cyl(gold,x,h+4,z,1.35,8);box(gold,x,h+9,z,3,3,4);
+      box(glass,x-1.55,h+9,z,.2,1.4,3);
+      bar(gold,[x,h+9,z],[x-4,h+14,z+14],1.15,true);
+      bar(ink,[x,h+11,z-2],[x-4,h+14,z+14],.16);
+      bar(ink,[x-4,h+14,z+14],[x-4,h+8,z+14],.12);
+    }
+    const windows=new T.InstancedMesh(new T.BoxGeometry(),glow,lamps.length);
+    lamps.forEach(([x,y,z,w,d],i)=>windows.setMatrixAt(i,new T.Matrix4().makeScale(w,.85,d).setPosition(x,y,z)));
+    group.add(windows);
     finish(group);
   }
-  ship(300,53,-1.33,235,41,13,black,true);
-  ship(243,138,-1.12,76,18,6,0xad2325,true);
-  ship(450,99,-2.5,58,15,5,0x18537d,false);
-  return t=>ships.forEach((m,i)=>{m.position.y=.27*Math.sin(t*.73+i);m.rotation.z=.009*Math.sin(t*.57+i)});
+  const nose=edge+gap;
+  ship(nose+L/2,0,Math.PI/2,L,beam,freeboard,0xb42f19);
+  ship(133,-114,-1.14,76,18,6,0x9d2722,true);
+  ship(344,125,-2.5,58,15,5,0x18537d);
+  // Hose reel on the gallery. Its axis runs parallel to the deck edge.
+  const reel=new T.Group();sea.add(reel);
+  for(const s of sides){
+    const z=s*2.55;
+    prim(new T.TorusGeometry(3,.18,8,48),ivory,49,29.4,z,1,1,1);
+    for(let j=0;j<8;j++)bar(ivory,[49,29.4,z],[49+3*Math.cos(j*.7854),29.4+3*Math.sin(j*.7854),z],.26,true);
+    for(const d of sides)bar(steel,[49,29.4,z],[49+2*d,26,z],.42,true);
+  }
+  box(steel,49,25.8,0,6,.41,6);
+  const coil=new T.TorusGeometry(2.35,.38,10,48);
+  for(let j=-2;j<=2;j++)prim(coil,orange,49,29.4,j*.83,1,1,1);
+  finish(reel);
+  const hose=new T.Group();sea.add(hose);
+  const N=96;
+  for(let i=0;i<N;i++)bar(i%12===0?ink:orange,[0,0,0],[0,1,0],.92);
+  finish(hose);
+  const tube=hose.children[0],tool=new T.Object3D(),up=new T.Vector3(0,1,0);
+  tube.frustumCulled=false;tube.castShadow=false;
+  const path=new T.CatmullRomCurve3([[49,31.75,0],[53,30,0],[56,18,1],[58,3,4],[64,.35,12],
+    [89,.28,30],[114,.28,27],[130,.28,13],[136,2,3],[137,10,0],[nose,14.5,0]].map(v=>new T.Vector3(...v)));
+  const base=path.getSpacedPoints(N),a=new T.Vector3(),b=new T.Vector3(),dir=new T.Vector3();
+  return (t,night=0)=>{
+    glow.opacity=night;glow.visible=night>0;
+    ships.forEach((m,i)=>{m.position.y=.27*Math.sin(t*.73+i);m.rotation.z=.009*Math.sin(t*.57+i)});
+    a.copy(base[0]);
+    for(let i=1;i<=N;i++){
+      b.copy(base[i]);
+      const u=i/N,drift=Math.sin(Math.PI*u)*Math.sin(u*22+t*.91);
+      b.y+=.26*drift+ships[0].position.y*u;b.z+=.75*drift;
+      dir.subVectors(b,a);tool.position.lerpVectors(a,b,.5);
+      tool.scale.set(1,dir.length()+.1,1);
+      tool.quaternion.setFromUnitVectors(up,dir.normalize());tool.updateMatrix();
+      tube.setMatrixAt(i-1,tool.matrix);a.copy(b);
+    }
+    tube.instanceMatrix.needsUpdate=true;
+  };
 }

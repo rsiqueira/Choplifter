@@ -177,7 +177,7 @@ finish(rig);
 const updateRoom=controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer});
 const operator=crew({T,prim,ball:new T.SphereGeometry(.5,16,12),box,bar,cyl,label,finish,rig});
 operator.position.set(-34.62,42.06,22.26);operator.rotation.y=.7;
-const updateShips=shipping({T,sea,box,cyl,bar,finish,label});
+const updateShips=shipping({T,sea,prim,box,cyl,bar,finish,label});
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
   cyl(white,-37,43,z,1.5,2);
@@ -352,7 +352,9 @@ function rotor(parent,x,y,z,r){
   }
   finish(rotor);return rotor;
 }
-const {main,tail}=offshoreHeli({T,heli:fleet.heli,prim,box,bar,cyl,ball,finish,label,rotor});
+const {main,tail}=offshoreHeli({T,heli:fleet.heli,prim,box,bar,cyl,ball,finish,label});
+// Moving parts use the contact shadow instead of baking their initial pose into the rig.
+fleet.heli.traverse(part=>{part.castShadow=false});
 const rotors=[main];
 for(const x of signs)for(const z of signs)rotors.push(rotor(fleet.drone,x*1.14,.31,z*.88,.69));
 for(const x of signs)for(const z of signs){
@@ -554,9 +556,22 @@ function drive(dt){
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 let lastFrame=-Infinity;
 let view,az,el,range,focus=V(),dirty=true;
-const tour=createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
+const updateFish=curiousFish(T,scene);
+function updateFlight(t){
+  updateFish(t,camera);
+  const u=clamp(t/12,0,1),v=(1-u)**2;
+  const heli=fleet.heli;
+  heli.position.set(-56-82*v,41.16+22*v,35+95*v);
+  heli.rotation.set(.04*Math.sin(u*PI),-.72-.85*T.MathUtils.smoothstep(t,5,12),-.05*Math.sin(u*PI),'YXZ');
+  const spin=clamp(t-12,0,12),turns=Math.min(t,12)+spin-spin*spin/24;
+  main.rotation.y=turns*22;tail.rotation.y=turns*46;
+  landingShadow.visible=v<.1;
+  landingShadow.position.set(heli.position.x,39.17,heli.position.z);
+  landingShadow.scale.set(4,2.4,1);landingShadow.material.opacity=.42*clamp(1-v*10,0,1);
+}
+const tour=createTour({T,updateFlight,renderer,camera,scene,sea,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 function choose(id){
-  if(view==='tour')tour.stop();
+  if(view==='tour'){tour.stop();updateFish(0,camera)}
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
   sea.visible=['water','heli','drone'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
@@ -591,7 +606,9 @@ canvas.onpointermove=e=>{
   dirty=true;
 };
 canvas.onwheel=e=>{e.preventDefault();range=clamp(range*Math.exp(e.deltaY*.001),craft?6:20,440);dirty=true};
-choose('water');
+const autoplay=document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
+choose(autoplay?'tour':'water');
+if(autoplay)document.body.classList.add('cinema');
 function draw(now){
   requestAnimationFrame(draw);
   if(view==='tour'){tour.draw(now,dirty);dirty=false;$('error').hidden=true;return}

@@ -30,10 +30,12 @@ footer{text-align:center}
 .touring :is(header,nav,#tip,#data){display:none}
 #player{display:none}
 .touring #player{display:flex;position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);width:min(96vw,1070px);align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;background:#051928e6;padding:9px;border-radius:12px}
+#player{transition:opacity .45s}
+.cinema #player{opacity:0;pointer-events:none}
 #seek{width:100%;accent-color:#ffc569;cursor:pointer}
 #player button{padding:6px 7px;font-size:12px}
 #chapter{margin-right:auto;padding:0 8px;color:#9de6dc;font:600 13px monospace}
-@media(max-width:680px){#chapter{width:100%;text-align:center}#player button{font-size:11px;padding:5px}}
+@media(max-width:680px){#player [data-at]{display:none}#chapter{width:100%;text-align:center}#player button{font-size:11px;padding:5px}}
 #instrument{border:none;border-radius:6px;padding:6px;color:#062436;background:#a8f4e0}
 #player:has(select:not([hidden])){width:min(96vw,1240px)}
 @media(max-width:960px){#player:has(select:not([hidden])) [data-at]:not([data-at="29"]){display:none}}
@@ -53,8 +55,8 @@ footer{text-align:center}
 <option value="0">Centro em terra</option><option value="1">Meio ambiente</option>
 <option value="2">Segurança</option><option value="3">Descomissionamento</option>
 </select>
-<button id="play">Pausar</button><button data-at="15">Integração</button><button data-at="23">Corredor</button><button data-at="29">Sala</button><button data-at="38">Monitor</button><button data-at="58">AW139</button><button data-at="62">Boia</button><button data-at="78">Mergulho</button><button data-at="90">Gotas</button><button data-at="109">Navios</button><button id="sound">Som ligado</button><button id="exit">Sair</button>
-<input id="seek" type="range" min="0" max="113" step=".05" value="0" aria-label="Tempo do passeio">
+<button id="play">Pausar</button><button data-at="11">Pouso</button><button data-at="23">Corredor</button><button data-at="29">Sala</button><button data-at="38">Monitor</button><button data-at="60">AW139</button><button data-at="73">Boia</button><button data-at="83">Mergulho</button><button data-at="92">Peixe</button><button data-at="101">Superfície</button><button data-at="125">Mangote</button><button data-at="136">Navios</button><button data-at="170">Noite</button><button id="sound">Som ligado</button><button id="exit">Sair</button>
+<input id="seek" type="range" min="0" max="175" step=".05" value="0" aria-label="Tempo do passeio">
 </section>
 <div id="error">Preparando o modelo 3D…</div>
 <script src="vendor/three.min.js"></script>

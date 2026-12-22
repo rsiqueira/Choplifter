@@ -38,7 +38,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    assert.equal(await page.inputValue('#seek'),'0');
    await page.keyboard.press('Space');await move('',3);
    assert.ok(+await page.inputValue('#seek')>0);
-   for(const [at,name] of [[15,'Integração'],[23,'Corredor'],[29,'Sala de controle'],[38,'Supervisório'],[58,'Helideque'],[62,'Riser Balcony'],[78,'Estrutura submersa'],[90,'Superfície'],[109,'Embarcações']]){
+   for(const [at,name] of [[11,'Pouso'],[23,'Corredor'],[29,'Sala de controle'],[38,'Supervisório'],[60,'Helideque'],[73,'Riser Balcony'],[83,'Linha d’água'],[92,'Estrutura submersa'],[101,'Superfície'],[125,'Transferência de óleo · 90 m'],[136,'Embarcações'],[170,'Rig 02 à noite']]){
      await page.evaluate(at=>document.querySelector('[data-at="'+at+'"]').click(),at);
      await move('',2);
      assert.equal(await page.textContent('#chapter'),name);
@@ -50,6 +50,14 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
        }
      }
    }
+   // Check the exact final frame and replay after the night lighting has ramped up.
+   await page.evaluate(()=>{const seek=document.getElementById('seek');seek.value=seek.max;seek.oninput()});
+   await move();
+   assert.equal(await page.textContent('#play'),'Repetir');
+   assert.equal(await page.textContent('#chapter'),'Rig 02 à noite');
+   await page.keyboard.press('Space');await move();
+   assert.equal(await page.inputValue('#seek'),'0');
+   assert.equal(await page.textContent('#chapter'),'Aproximação');
    await page.keyboard.press('Escape');
    assert.equal(await page.isVisible('#player'),false);
    await mode('heli');await move('d',43);await move('w',45);await move('q',24);
@@ -61,6 +69,12 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    await mode('rov');await page.keyboard.press('p');assert.match(await move('q',40),/Pausa/);
    await page.keyboard.press('Space');await move('q',310);await move('w',33);await snap('bottom');await act();
    await move('s',33);await move('e',310);await act();await done();
+   require('node:child_process').execFileSync(process.execPath,[__dirname+'/portable.cjs','--tour',html]);
+   await page.goto(require('node:url').pathToFileURL(html).href);
+   assert.equal(await page.textContent('#play'),'Pausar');
+   await move("",4);
+   assert.equal(await page.textContent("#chapter"),"Aproximação");
+   assert.ok(+await page.inputValue('#seek')>0);
    assert.deepEqual(errors,[]);console.log('Portable tour, flight, drone, ROV, pause and recovery OK');
  }finally{await browser.close();fs.unlinkSync(html);fs.rmdirSync(dir)}
 })();
