@@ -93,7 +93,14 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
   }
   $('route').onclick=()=>showRoute(!map?.group.visible);
   $('exit').onclick=()=>choose('water');
-  $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Sem som':'Som ligado';ambience()};
+  const sound=$('sound');
+  sound.onclick=()=>{
+    muted=!muted;
+    sound.classList.toggle('muted',muted);
+    sound.title=muted?'Ativar som':'Silenciar';
+    sound.setAttribute('aria-label',sound.title);
+    ambience();
+  };
   $('instrument').onchange=()=>{changed=true;$('instrument').blur()};
   seek.oninput=()=>{time=+seek.value;play(false)};
   for(const b of document.querySelectorAll('[data-at]'))b.onclick=()=>{seek.value=b.dataset.at;seek.oninput()};

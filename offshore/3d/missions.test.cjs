@@ -34,6 +34,13 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      if(process.env.PREVIEW)await page.screenshot({path:'preview-'+id+'.png'});
    };
    await mode('tour');
+   for(const muted of [true,false]){
+     await page.evaluate(()=>document.getElementById('sound').click());
+     assert.equal(await page.isVisible('#sound .mute'),muted);
+     assert.equal(await page.isVisible('#sound .waves'),!muted);
+     assert.equal(await page.getAttribute('#sound','aria-label'),muted?'Ativar som':'Silenciar');
+     assert.equal(await page.textContent('#play'),'Pausar');
+   }
    await page.keyboard.press('Space');
    await move('',3);
    assert.equal(await page.inputValue('#seek'),'0');

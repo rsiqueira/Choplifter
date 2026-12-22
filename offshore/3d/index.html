@@ -35,6 +35,9 @@ footer{text-align:center}
 #player{transition:opacity .45s}
 .cinema #player{opacity:0;pointer-events:none}
 #seek{width:100%;accent-color:#ffc569;cursor:pointer}
+#player #sound{display:grid;place-items:center;width:34px;height:32px;padding:0}
+#sound .mute,#sound.muted .waves{display:none}
+#sound.muted .mute{display:block;stroke:#ffbe63}
 #player button{padding:6px 7px;font-size:12px}
 #chapter{margin-right:auto;padding:0 8px;color:#9de6dc;font:600 13px monospace}
 @media(max-width:680px){#player [data-at]{display:none}#chapter{width:100%;text-align:center}#player button{font-size:11px;padding:5px}}
@@ -58,7 +61,14 @@ footer{text-align:center}
 <option value="0">Centro em terra</option><option value="1">Meio ambiente</option>
 <option value="2">Segurança</option><option value="3">Descomissionamento</option>
 </select>
-<button id="play">Pausar</button><button data-at="11">Pouso</button><button data-at="23">Corredor</button><button data-at="29">Sala</button><button data-at="38">Monitor</button><button data-at="60">AW139</button><button data-at="73">Boia</button><button data-at="83">Mergulho</button><button data-at="92">Peixe</button><button data-at="101">Superfície</button><button data-at="125">Mangote</button><button data-at="136">Navios</button><button data-at="170">Noite</button><button id="route" aria-pressed="false" title="Alternar vista do trajeto (T)">Trajeto</button><button id="sound">Som ligado</button><button id="exit">Sair</button>
+<button id="play">Pausar</button><button data-at="11">Pouso</button><button data-at="23">Corredor</button><button data-at="29">Sala</button><button data-at="38">Monitor</button><button data-at="60">AW139</button><button data-at="73">Boia</button><button data-at="83">Mergulho</button><button data-at="92">Peixe</button><button data-at="101">Superfície</button><button data-at="125">Mangote</button><button data-at="136">Navios</button><button data-at="170">Noite</button><button id="route" aria-pressed="false" title="Alternar vista do trajeto (T)">Trajeto</button>
+<button id="sound" title="Silenciar" aria-label="Silenciar">
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path fill="currentColor" stroke="none" d="M2 8h4l6-5v18l-6-5H2z"/>
+    <path class="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+    <path class="mute" d="m16 9 6 6m0-6-6 6"/>
+  </svg>
+</button><button id="exit">Sair</button>
 <input id="seek" type="range" min="0" max="175" step=".05" value="0" aria-label="Tempo do passeio">
 </section>
 <div id="error">Preparando o modelo 3D…</div>
