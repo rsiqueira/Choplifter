@@ -51,7 +51,11 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [320,157,81,141,-1128,-11,48],[330,72,83,176,-1103,-13,48],
     [340,-21,79,174,-1075,-14,48],[350,-98,75,127,-1044,-15,54],
     [360,-130,72,89,-1026,-15,55],
-    [370,-147,68,36,-1004,-13,54],[380,-151,64,-17,-984,-11,53]
+    [370,-147,68,36,-1004,-13,54],[380,-151,64,-17,-984,-11,53],
+    [390,-139,62,-75,-965,-8,56],[400,-111,64,-129,-947,-6,57],
+    [410,-61,68,-174,-925,-6,55],[420,10,71,-203,-901,-7,52],
+    [430,94,70,-212,-876,-7,49],[440,186,62,-174,-857,-4,49],
+    [450,254,46,-118,-835,0,52],[460,283,35,-75,-825,2,55]
   ];
   // Monotone Hermite interpolation keeps the eye within the doorway on each axis.
   function pose(t){
@@ -152,7 +156,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     control.title=control.textContent+' (Espaço)';
     ambience();
   }
-  $('play').onclick=()=>{if(time>=end)time=0;play(!running)};
+  $('play').onclick=()=>{if(time>=end){time=0;dolly=target=0}play(!running)};
   let map;
   function showRoute(on){
     if(on&&!map)map=tourMap(T,scene,pose,routeEnd);
@@ -174,7 +178,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     ambience();
   };
   $('instrument').onchange=()=>{changed=true;$('instrument').blur()};
-  seek.oninput=()=>{time=+seek.value;updateTime(time);play(false)};
+  seek.oninput=()=>{dolly=target=0;time=+seek.value;updateTime(time);play(false)};
   const jump=$('jump');
   for(const b of document.querySelectorAll('[data-at]')){
     jump.add(new Option(b.textContent,b.dataset.at));
@@ -191,7 +195,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     if(!active||((e.target===$('instrument')||e.target===jump)&&e.key===' ')||![' ','p','P','Escape'].includes(e.key))return;
     e.preventDefault();if(!e.repeat)$(e.key==='Escape'?'exit':'play').click();
   });
-  let pan=0,tilt=0;
+  let pan=0,tilt=0,dolly=0,target=0,returnAt=0;
   const chapters=[[0,'Aproximação'],[9,'Pouso'],[14,'Helideque'],[18,'Escada'],[22,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Painel de vídeo'],[34.5,'Saída'],
     [37.65,'Helideque'],[45,'Comunicações'],[55,'Área de carga'],[61,'Casa de bombas'],
     [65,'Amostragem'],[72,'Casa de bombas'],[76,'Riser Balcony'],[84,'Baleeira'],
@@ -199,10 +203,14 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [127,'Içamento'],[147,'Carretel de proa'],[157,'Transferência de óleo · 90 m'],
     [173,'Embarcações'],[190,'Entardecer'],[196,'Flare'],[211,'Rig 02 à noite'],[224,'Decolagem'],[232,'Voo noturno'],
     [250,'Pouso no navio'],[260,'Rig 02 ao fundo'],
-    [290,'Entre os navios'],[314,'Guindaste à noite'],[345,'Vista do heliponto']];
+    [290,'Entre os navios'],[314,'Guindaste à noite'],[345,'Vista do heliponto'],
+    [380,'Volta noturna'],[450,'Panorama entre os navios']];
   return {
     zoom(factor){
-      if(map?.group.visible){map.zoom(factor);changed=true}
+      if(map?.group.visible){map.zoom(factor);changed=true;return}
+      target=T.MathUtils.clamp(target-Math.log(factor),-1,1);
+      returnAt=time+1.5;
+      changed=true;
     },
     look(dx,dy){
       if(map?.group.visible){map.orbit(dx,dy);changed=true;return}
@@ -211,13 +219,17 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
       tilt=T.MathUtils.clamp(tilt+dy*scale,-1,1);
       changed=true;
     },
-    start(){pan=tilt=0;active=true;time=0;$('instrument').value='4';document.body.classList.add('touring');camera.near=.045;play(true)},
+    start(){pan=tilt=dolly=target=0;active=true;time=0;$('instrument').value='4';document.body.classList.add('touring');camera.near=.045;play(true)},
     stop(){
       showRoute(false);active=false;play(false);document.body.classList.remove('touring');
       camera.near=.2;camera.fov=42;camera.updateProjectionMatrix();lens.clear();split.clear();updateSea(0);updateShips(0);
     },
     draw(now,dirty,held){
-      if(!running&&!changed&&!dirty&&!pan&&!tilt)return;
+      if(!running&&!changed&&!dirty&&!pan&&!tilt&&dolly===target)return;
+      if(running&&time>=returnAt)target=0;
+      const dt=last===null?16:Math.max(1,now-last);
+      dolly+=(target-dolly)*(1-Math.exp(-dt/(target===0?350:85)));
+      if(Math.abs(target-dolly)<.0001)dolly=target;
       if(!held&&last!==null){
         const decay=Math.exp(-.004*(now-last));
         pan*=decay;tilt*=decay;
@@ -250,11 +262,19 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
         camera.rotation.y-=Math.atan2(Math.sin(delta),Math.cos(delta))*follow;
         camera.rotation.x=T.MathUtils.lerp(pitch*deg,Math.atan2(dy,Math.hypot(dx,dz)),follow);
       }
-      updateSea(t,night,T.MathUtils.smoothstep(t,133,186),T.MathUtils.smoothstep(t,270,300));updateFlare(t);
+      updateSea(t,night,T.MathUtils.smoothstep(t,133,186),T.MathUtils.smoothstep(t,270,300),T.MathUtils.smoothstep(t,355,routeEnd));updateFlare(t);
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);
       const overview=map?.group.visible;
+      if(!overview&&dolly){
+        // Small steps indoors, longer travel for the wide aerial shots.
+        const wide=Math.max(T.MathUtils.smoothstep(t,260,290),
+          .52*T.MathUtils.smoothstep(y,48,95),.48*(1-T.MathUtils.smoothstep(t,0,9)));
+        const clearance=T.MathUtils.smoothstep(Math.abs(y),.75,4);
+        camera.translateZ(-dolly*clearance*(.42+wide*42));
+      }
+      const eyeHeight=camera.position.y;
       $('instrument').hidden=overview||t<29||t>31;
       if(overview){
         map.frame(camera,renderer.domElement);
@@ -262,14 +282,14 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
       }
       plankton.position.set(x,0,z-20);
       function render(wet){
-        if(!overview)camera.position.y=wet?Math.min(-.05,y):Math.max(.05,y);
+        if(!overview)camera.position.y=wet?Math.min(-.05,eyeHeight):Math.max(.05,eyeHeight);
         sea.visible=!wet;plankton.visible=wet;
         collars.visible=wet;fog.density=wet?.031:0;scene.fog=fog;scene.background.set(wet?0x09536b:0x7799ab);
         hemi.intensity=wet?.88:1.75-1.52*night;sun.intensity=wet?.78:2.5-2.37*night;
         if(!overview&&t>=20&&t<38)updateRoom(t,$('instrument').value);
         // The entrance is behind the eye and the exit is still shut. Restore
         // the exterior for free look, route overview and the opening door.
-        const enclosed=!overview&&t>=22.8&&t<35.1&&Math.abs(pan)+Math.abs(tilt)<.01;
+        const enclosed=!overview&&t>=22.8&&t<35.1&&Math.abs(pan)+Math.abs(tilt)+Math.abs(dolly)<.01;
         if(enclosed)camera.layers.set(1);
         renderer.render(scene, camera);
         if(enclosed)camera.layers.set(0);

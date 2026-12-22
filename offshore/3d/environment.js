@@ -1,6 +1,6 @@
 // Procedural water and sky. Both use the same solar direction and horizon.
 function buildSea(T,group){
-  const time={value:0},dusk={value:0},evening={value:1},late={value:0};
+  const time={value:0},dusk={value:0},evening={value:1},late={value:0},dark={value:0};
   const vertexShader=`
     varying vec3 pos;
     void main(){
@@ -10,7 +10,7 @@ function buildSea(T,group){
   const common=`
     varying vec3 pos;
     uniform float t;
-    uniform float dusk,evening,late;
+    uniform float dusk,evening,late,dark;
     #define solar vec3(.675,.067-.3*dusk+.26*(1.-evening),-.735)
     float hash(vec2 uv){
       vec3 p=fract(vec3(uv.xyx)*.1031);
@@ -38,7 +38,7 @@ function buildSea(T,group){
     }
   `;
   function surface(geo,fragment,side){
-    const mat=new T.ShaderMaterial({vertexShader,uniforms:{t:time,dusk,evening,late},side,
+    const mat=new T.ShaderMaterial({vertexShader,uniforms:{t:time,dusk,evening,late,dark},side,
       fragmentShader:common+fragment});
     const mesh=new T.Mesh(geo,mat);group.add(mesh);return mesh;
   }
@@ -59,7 +59,7 @@ function buildSea(T,group){
       if(dusk>0.){
         vec3 night=mix(vec3(.125,.214,.343),vec3(.008,.022,.092),smoothstep(0.,.35,h));
         night+=.035*n+vec3(.38,.12,.06)*exp(-h*11.)*(1.-dusk);
-        night*=1.-.42*late;
+        night*=(1.-.42*late)*(1.-dark);
         // Project from the nadir so density is independent of compass heading.
         // Filter subpixel stars over the pixel footprint as the camera turns.
         vec2 star=ray.xz*(118./(1.+h));
@@ -107,7 +107,7 @@ function buildSea(T,group){
       }
       if(dusk>0.){
         vec3 night=vec3(.012,.048,.103)+vec3(.065,.12,.19)*(.23*w+fres);
-        night*=1.-.33*late;
+        night*=(1.-.33*late)*(1.-dark);
         // Reflected rows of work lights, broken up by the wave normals.
         vec2 foot=pos.xz+refl.xz*26./max(.085,refl.y);
         vec2 distanceToEdge=abs(abs(foot)-vec2(49.,44.));
@@ -125,7 +125,7 @@ function buildSea(T,group){
   sky.renderOrder=2;
   water.rotation.x=-Math.PI/2;
   const lights=nightLighting(T,group);
-  return (seconds,night=0,sunset=1,deepening=0)=>{late.value=deepening;time.value=seconds;evening.value=sunset;dusk.value=night;lights(seconds,night)};
+  return (seconds,night=0,sunset=1,deepening=0,blackout=0)=>{dark.value=blackout;late.value=deepening;time.value=seconds;evening.value=sunset;dusk.value=night;lights(seconds,night)};
 }
 
 // Integrate a wind-driven gas jet from the burner lip, without a billboard.

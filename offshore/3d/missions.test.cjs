@@ -14,7 +14,8 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
    await page.addInitScript(()=>{window.requestAnimationFrame=f=>{window.frame=f;return 1}});
    const code=fs.readFileSync(html,'utf8').replace('renderer.render(scene,camera);dirty=false;', 'if(!window.skip)renderer.render(scene,camera);dirty=false;');
-   const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;window.eye=[...camera.position.toArray(),camera.rotation.y,camera.rotation.x,camera.fov];')
+   const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;')
+     .replace('const eyeHeight=camera.position.y;', 'const eyeHeight=camera.position.y;window.eye=[...camera.position.toArray(),camera.rotation.y,camera.rotation.x,camera.fov];')
      .replace('return heli.position;', 'window.onDeck=shipPad.worldToLocal(heli.position.clone()).toArray();return heli.position;');
    await page.setContent(tracked.replace('<script>','<script>window.requestAnimationFrame=f=>{window.frame=f;return 1};'));
    const move=async(key,frames=1)=>{
@@ -64,7 +65,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
      assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
-     assert.equal(await page.textContent('#duration'),'6:30');
+     assert.equal(await page.textContent('#duration'),'7:50');
      if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
@@ -93,15 +94,25 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    const seekTo=seconds=>page.evaluate(s=>{const seek=document.getElementById('seek');seek.value=s;seek.oninput()},seconds);
    await seekTo(360);await move();
    const helipadView=await page.evaluate(()=>window.eye);
-   await seekTo(380);await move();
+   await page.mouse.move(520,320);
+   await page.dispatchEvent("canvas","wheel",{deltaY:-200});await move('',12);
+   const closer=await page.evaluate(()=>window.eye);
+   assert.ok(closer[0]>helipadView[0]&&closer[2]<helipadView[2]);
+   assert.equal(+await page.inputValue('#seek'),360);
+   await page.dispatchEvent("canvas","wheel",{deltaY:400});await move('',12);
+   assert.ok(await page.evaluate(()=>window.eye[0])<helipadView[0]);
+   await seekTo(290);await move();
+   const firstPass=await page.evaluate(()=>window.eye);
+   await seekTo(460);await move();
    const panorama=await page.evaluate(()=>window.eye);
-   assert.notDeepEqual(panorama,helipadView);
-   for(const seconds of [385,390]){
+   assert.deepEqual(panorama.slice(0,3),firstPass.slice(0,3));
+   assert.ok(Math.abs(Math.abs(panorama[3]-firstPass[3])-2*Math.PI)<1e-6);
+   for(const seconds of [465,470]){
      await seekTo(seconds);await move();
      assert.deepEqual(await page.evaluate(()=>window.eye),panorama);
    }
    assert.equal(await page.textContent('#play'),'Repetir');
-   assert.equal(await page.textContent('#chapter'),'Vista do heliponto');
+   assert.equal(await page.textContent('#chapter'),'Panorama entre os navios');
    const [x,y,z]=await page.evaluate(()=>window.onDeck);
    assert.ok(Math.hypot(x,y-2.065,z)<.001,'Helicóptero centralizado no helideque móvel');
    await page.keyboard.press('Space');await move();
