@@ -601,12 +601,16 @@ function resize(){
 addEventListener('resize',resize);resize();
 const pointers=new Map();
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
-canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
 function span(){const [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 canvas.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const prev=pointers.size===2?span():0;
   pointers.set(e.pointerId,e);
+  if(view==='tour'){
+    if(!prev)tour.look(e.clientX-p.clientX,e.clientY-p.clientY);
+    return;
+  }
   if(prev)range=clamp(range*prev/Math.max(1,span()),craft?6:20,440);
   else{az-=(e.clientX-p.clientX)*.006;el=clamp(el+(e.clientY-p.clientY)*.006,sea.visible?.02:-1.5,1.54)}
   dirty=true;
@@ -617,7 +621,7 @@ choose(autoplay?'tour':'water');
 if(autoplay)document.body.classList.add('cinema');
 function draw(now){
   requestAnimationFrame(draw);
-  if(view==='tour'){tour.draw(now,dirty);dirty=false;$('error').hidden=true;return}
+  if(view==='tour'){tour.draw(now,dirty,pointers.size>0);dirty=false;$('error').hidden=true;return}
   if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||now-lastFrame<50)))return;
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   lastFrame=now;

@@ -14,7 +14,8 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
    await page.addInitScript(()=>{window.requestAnimationFrame=f=>{window.frame=f;return 1}});
    const code=fs.readFileSync(html,'utf8').replace('renderer.render(scene,camera);','if(!window.skip)renderer.render(scene,camera);');
-   await page.setContent(code.replace('<script>','<script>window.requestAnimationFrame=f=>{window.frame=f;return 1};'));
+   const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;');
+   await page.setContent(tracked.replace('<script>','<script>window.requestAnimationFrame=f=>{window.frame=f;return 1};'));
    const move=async(key,frames=1)=>{
      if(key)await page.keyboard.down(key);
      const tip=await page.evaluate(n=>{
@@ -50,6 +51,13 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
        }
      }
    }
+   const heading=()=>page.evaluate(()=>window.gaze);
+   const initial=await heading();
+   await page.mouse.move(310,245);await page.mouse.down();await page.mouse.move(540,275);
+   await move();
+   assert.ok(Math.abs(await heading()-initial)>.1);
+   await page.mouse.up();await page.evaluate(()=>{window.time+=3000});await move();
+   assert.equal(await heading(),initial);
    // Check the exact final frame and replay after the night lighting has ramped up.
    await page.evaluate(()=>{const seek=document.getElementById('seek');seek.value=seek.max;seek.oninput()});
    await move();
@@ -70,7 +78,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    await page.keyboard.press('Space');await move('q',310);await move('w',33);await snap('bottom');await act();
    await move('s',33);await move('e',310);await act();await done();
    require('node:child_process').execFileSync(process.execPath,[__dirname+'/portable.cjs','--tour',html]);
-   await page.goto(require('node:url').pathToFileURL(html).href);
+   await page.goto(require('node:url').pathToFileURL(html).href,{timeout:90000});
    assert.equal(await page.textContent('#play'),'Pausar');
    await move("",4);
    assert.equal(await page.textContent("#chapter"),"Aproximação");

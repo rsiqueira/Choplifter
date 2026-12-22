@@ -91,17 +91,29 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
     e.preventDefault();if(!e.repeat)$(e.key==='Escape'?'exit':'play').click();
   });
   addEventListener('blur',()=>{if(active)play(false)});
+  let pan=0,tilt=0;
   const chapters=[[0,'Aproximação'],[9,'Pouso'],[20,'Corredor'],[26,'Sala de controle'],[33,'Supervisório'],[45,'Painel de vídeo'],
     [51,'Helideque'],[67,'Riser Balcony'],[76,'Linha d’água'],[84,'Estrutura submersa'],[100,'Superfície'],
     [112,'Bacia de Campos'],[117,'Transferência de óleo · 90 m'],[129,'Embarcações'],[149,'Entardecer'],[165,'Rig 02 à noite']];
   return {
-    start(){active=true;time=0;$('instrument').value='motion';document.body.classList.add('touring');camera.near=.045;play(true)},
+    look(dx,dy){
+      const scale=camera.fov*Math.PI/180/renderer.domElement.clientHeight;
+      pan=T.MathUtils.clamp(pan+dx*scale,-Math.PI,Math.PI);
+      tilt=T.MathUtils.clamp(tilt+dy*scale,-1,1);
+      changed=true;
+    },
+    start(){pan=tilt=0;active=true;time=0;$('instrument').value='motion';document.body.classList.add('touring');camera.near=.045;play(true)},
     stop(){
       active=false;play(false);document.body.classList.remove('touring');
       camera.near=.2;camera.fov=42;camera.updateProjectionMatrix();lens.clear();split.clear();updateSea(0);updateShips(0);
     },
-    draw(now,dirty){
-      if(!running&&!changed&&!dirty)return;
+    draw(now,dirty,held){
+      if(!running&&!changed&&!dirty&&!pan&&!tilt)return;
+      if(!held&&last!==null){
+        const decay=Math.exp(-.004*(now-last));
+        pan*=decay;tilt*=decay;
+        if(Math.abs(pan)+Math.abs(tilt)<.0001)pan=tilt=0;
+      }
       if(running&&last!==null)time=Math.min(end,time+Math.min(.25,(now-last)/1000));
       if(time>=end)play(false);
       last=now;changed=false;seek.value=time;
@@ -114,6 +126,9 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
       camera.updateProjectionMatrix();
       const night=T.MathUtils.smoothstep(t,148,169);
       updateFlight(t);updateSea(t,night,T.MathUtils.smoothstep(t,100,142));updateShips(t,night);updateFlare(t);
+      // Apply the viewer's gaze only after placing the fish along the authored path.
+      camera.rotation.y+=pan;
+      camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);
       $('instrument').hidden=t<33||t>43;
       plankton.position.set(x,0,z-20);
       function render(wet){
