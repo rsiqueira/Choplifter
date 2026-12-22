@@ -14,7 +14,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
    await page.addInitScript(()=>{window.requestAnimationFrame=f=>{window.frame=f;return 1}});
    const code=fs.readFileSync(html,'utf8').replace('renderer.render(scene,camera);dirty=false;', 'if(!window.skip)renderer.render(scene,camera);dirty=false;');
-   const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;')
+   const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;window.eye=[...camera.position.toArray(),camera.rotation.y,camera.rotation.x,camera.fov];')
      .replace('return heli.position;', 'window.onDeck=shipPad.worldToLocal(heli.position.clone()).toArray();return heli.position;');
    await page.setContent(tracked.replace('<script>','<script>window.requestAnimationFrame=f=>{window.frame=f;return 1};'));
    const move=async(key,frames=1)=>{
@@ -83,8 +83,13 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    await page.mouse.up();await page.evaluate(()=>{window.time+=3000});await move();
    assert.equal(await heading(),initial);
    // Check the exact final frame and replay after the night lighting has ramped up.
-   await page.evaluate(()=>{const seek=document.getElementById('seek');seek.value=seek.max;seek.oninput()});
-   await move();
+   const seekTo=seconds=>page.evaluate(s=>{const seek=document.getElementById('seek');seek.value=s;seek.oninput()},seconds);
+   await seekTo(270);await move();
+   const panorama=await page.evaluate(()=>window.eye);
+   for(const seconds of [275,280]){
+     await seekTo(seconds);await move();
+     assert.deepEqual(await page.evaluate(()=>window.eye),panorama);
+   }
    assert.equal(await page.textContent('#play'),'Repetir');
    assert.equal(await page.textContent('#chapter'),'Rig 02 ao fundo');
    const [x,y,z]=await page.evaluate(()=>window.onDeck);

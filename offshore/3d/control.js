@@ -431,7 +431,8 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
       if(x===-33&&!j)detail=desk;
       box(ink,u,42.92,z+.56,.54,.06,.21);
       for(let k=0;k<5;k++)box(0x374653,u,42.955,z+.492+k*.033,.49,.018,.024);
-      box(ink,u+.36,42.92,z+.55,.077,.06,.117);
+      // The occupied right-hand station has a mouse attached to the moving hand.
+      if(!(x===-38&&j===1&&z===16.2))box(ink,u+.36,42.92,z+.55,.077,.06,.117);
     }
     box(dark,x,42.8,z+.89,4.65,.09,.04);
     box(0x415466,x,42.46,z-.24,4.49,.68,.11);
@@ -533,7 +534,7 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   const seatedBall=new T.SphereGeometry(.5,11,8);
   const team=[];
   for(const [x,z,angle,seated] of [[-34.19,21.43,.52,false],[-36.96,17.33,3.1,true],[-39.04,17.33,3.25,true],[-36.96,22.78,3.06,true],[-29.04,17.33,3.18,true],[-29.04,22.78,3.14,true],[-34.1,17.34,3.14,true]]){
-    const operator=crew({T,prim,ball:seated?seatedBall:ball,box,bar,cyl,finish,rig},team.length+1,seated);
+    const operator=crew({T,prim,ball:seated?seatedBall:ball,box,bar,cyl,finish,rig},team.length+1,seated,false,x===-36.96&&z===17.33);
     operator.position.set(x,42.06,z);operator.rotation.y=angle;team.push(operator);
     const contact=new T.Mesh(new T.PlaneGeometry(.96,.68),shadow);
     contact.rotation.x=-Math.PI/2;contact.position.set(x,42.065,z+.05);rig.add(contact);
