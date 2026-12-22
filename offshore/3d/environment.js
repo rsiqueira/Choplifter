@@ -356,7 +356,7 @@ function nightLighting(T,sea){
   }
   windows.count=count;lamps.add(windows);
   const floods=[[-51,47,30,0xadeaff],[24,43,35,0xffbe64],[-14,39,37,0xffdf9e],[78,95,-52,0xff6922]].map(([x,y,z,c])=>{
-    const lamp=new T.PointLight(c,0,52,1.65);lamp.position.set(x,y,z);lamps.add(lamp);return lamp;
+    const lamp=new T.PointLight(c,0,52,1.65);lamp.position.set(x,y,z);sea.parent.add(lamp);return lamp;
   });
   return (t,n)=>{
     lamps.visible=n>0;

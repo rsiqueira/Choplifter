@@ -177,11 +177,29 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
     label(rig,msg,-41.24,y,15.15,.68,.2,'#e7e7dc','#15294b',facing);
   box(steel,-41,43.36,16.85,.84,2.63,1.28);
   box(ink,-40.56,43.57,16.85,.07,1.88,.82);
-  for(let i=0;i<7;i++){
-    box(0x435264,-40.513,42.85+i*.223,16.85,.034,.19,.74);
-    box(0x5aff8f,-40.49,42.87+i*.223,16.56,.02,.03,.04);
-    box(dark,-40.55,42.25+i*.044,16.83,.08,.023,.65);
+  for(const s of [-1,1]){
+    box(dark,-40.51,43.57,16.85+s*.474,.14,2.15,.116);
+    box(silver,-40.42,43.57,16.85+s*.408,.036,1.95,.03);
+    for(let i=0;i<21;i++)box(ink,-40.398,42.67+.09*i,16.85+s*.408,.012,.024,.018);
   }
+  for(let i=0;i<9;i++){
+    const y=42.75+i*.185;
+    box(0x354651,-40.486,y,16.85,.128,.171,.786);
+    for(let j=0;j<6;j++){
+      const z=16.57+j*.096;
+      box(ink,-40.41,y,z,.043,.14,.085);
+      box(steel,-40.38,y-.04,z,.02,.024,.06);
+      box((j+i)%7?0x44efab:0xf9b531,-40.38,y+.045,z,.02,.015,.019);
+    }
+    for(let k=0;k<5;k++)box(ink,-40.414,y-.05+.025*k,17.163,.03,.014,.139);
+  }
+  label(rig,'CCR  /  SRV-02',-40.39,44.505,16.85,.73,.116,'#dce5e2','#142430',facing);
+  for(let i=0;i<6;i++){
+    const c=i%2?0x17a3bc:0xe9af46,z=16.54+i*.1;
+    const patch=new T.CatmullRomCurve3([V(-40.38,44.31,z),V(-40.23,44.27,z),V(-40.24,44.02,16.25+i*.018),V(-40.45,43.66,16.24+i*.018)]);
+    prim(new T.TubeGeometry(patch,15,.012,6,false),c,0,0,0,1,1,1);
+  }
+  for(let i=0;i<6;i++)box(ink,-40.566,42.24+i*.049,16.83,.06,.029,.78);
   box(steel,-41,43.46,21,.8,2.8,1.45);
   for(let j=0;j<4;j++){
     const y=42.98+j*.35;
@@ -204,6 +222,38 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
     m.position.set(x,y,z);rig.add(m);return m;
   }
   const motion=instruments(T);
+  // Bevelled cushions shared by all ten workstations.
+  const outline=new T.Shape();
+  outline.moveTo(-.16,-.21);outline.lineTo(.16,-.21);
+  outline.quadraticCurveTo(.23,-.21,.23,-.12);outline.lineTo(.23,.12);
+  outline.quadraticCurveTo(.23,.21,.16,.21);outline.lineTo(-.16,.21);
+  outline.quadraticCurveTo(-.23,.21,-.23,.12);outline.lineTo(-.23,-.12);
+  outline.quadraticCurveTo(-.23,-.21,-.16,-.21);
+  const cushion=new T.ExtrudeGeometry(outline,{depth:.05,bevelSize:.031,bevelThickness:.028,bevelSegments:3,curveSegments:4});
+  cushion.center();
+  const tilt=a=>new T.Quaternion().setFromAxisAngle(V(1,0,0),a);
+  function chair(x,z){
+    const navy=0x204766;
+    prim(cushion,navy,x,42.605,z,1,1,1,tilt(Math.PI/2));
+    prim(cushion,dark,x,42.54,z,.97,.98,.6,tilt(Math.PI/2));
+    prim(cushion,ink,x,43,z+.278,1,1.39,.64,tilt(.12));
+    prim(cushion,blue,x,43,z+.224,.94,1.31,.77,tilt(.12));
+    prim(cushion,navy,x,43.37,z+.293,.72,.32,1.28,tilt(.12));
+    bar(steel,[x,42.49,z],[x,42.53,z+.28],.079);
+    bar(ink,[x,42.53,z+.28],[x,43.37,z+.36],.072);
+    for(const side of [-1,1]){
+      bar(steel,[x,42.53,z],[x+side*.288,42.58,z],.048);
+      cyl(dark,x+side*.288,42.696,z,.024,.244);
+      prim(cushion,ink,x+side*.288,42.823,z-.04,.15,.66,.49,tilt(Math.PI/2));
+    }
+    cyl(ink,x,42.25,z,.061,.215);cyl(silver,x,42.42,z,.039,.182);
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*.4,u=x+.318*cos(a),v=z+.318*sin(a);
+      bar(dark,[x,42.234,z],[u,42.164,v],.048,true);
+      cyl(steel,u,42.14,v,.024,.052);
+      bar(ink,[u-.036,42.104,v],[u+.036,42.104,v],.087);
+    }
+  }
   let detail;
   for(const [x,z] of [[-38,16.2],[-33,16.2],[-28,16.2],[-38,21.65],[-28,21.65]]){
     box(0xd8d7cc,x,42.84,z+.25,4.65,.094,1.27);
@@ -212,7 +262,8 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
       const u=x+j*1.1;
       box(ink,u,42.92,z-.08,.45,.056,.28);
       box(steel,u,43.12,z-.08,.105,.36,.1);
-      const map=x===-33?(j?motion.topics[j<0?0:1]:tex):j?motion.topics[(j+1+(x>-33?1:0))%4]:motion.tex;
+      const screens=x===-33?[0,4,1]:x<-33?[1,2,3]:[3,0,2];
+      const map=j===0&&z>20?tex:motion.topics[screens[j+1]];
       const desk=display(map,u,43.32,z,.98,.6125);
       if(x===-33&&!j)detail=desk;
       box(ink,u,42.92,z+.56,.54,.06,.21);
@@ -228,16 +279,7 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
       cyl(ink,u+.068,43.25,z+.43,.012,.34);
       cyl(0x84ff92,u-.047,43.118,z+.51,.013,.016);
     }
-    for(const s of [-1,1]){
-      const u=x+s*1.04;
-      box(blue,u,42.61,z+1.13,.55,.12,.53);
-      box(blue,u,42.98,z+1.4,.55,.75,.12);
-      cyl(ink,u,42.32,z+1.13,.054,.51);
-      for(const a of [-1,1]){
-        bar(ink,[u-.29,42.13,z+1.13-a*.27],[u+.29,42.13,z+1.13+a*.27],.06);
-        box(ink,u+a*.29,42.78,z+1.15,.055,.34,.24);
-      }
-    }
+    for(const side of [-1,1])chair(x+side*1.04,z+1.13);
   }
   display(motion.tex,-33,44.16,13.7,3.25,2.03);
   const feeds=[];
@@ -247,11 +289,13 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   ]){
     const camera=new T.PerspectiveCamera(53,16/9,.25,2600);
     camera.position.set(...pos);camera.lookAt(...look);
-    const target=new T.WebGLRenderTarget(512,288);
-    target.texture.colorSpace=T.SRGBColorSpace;
-    const panel=display(target.texture,x,44.16,13.7,3.7,2.08);
+    const panel=display(null,x,44.16,13.7,3.7,2.08);
     label(rig,tag,x,42.94,13.72,2,.26,'#102435','#72e8c7');
-    feeds.push({camera,target,panel});
+    // Framebuffer pixels are already encoded for the display.
+    panel.material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>','');
+    };
+    feeds.push({camera,panel});
   }
   function dashboard(t){
     const fill=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
@@ -330,7 +374,8 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
     const contact=new T.Mesh(new T.PlaneGeometry(.96,.68),shadow);
     contact.rotation.x=-Math.PI/2;contact.position.set(x,42.065,z+.05);rig.add(contact);
   }
-  let last=-1,frame=0;
+  const viewport=new T.Vector4(),origin=new T.Vector2();
+  let last=-1,lastFeed=-1,frame=0;
   door.rotation.y=-1.76;
   return (t,mode)=>{
     const unlocked=T.MathUtils.smoothstep(t,30.6,32.4);
@@ -338,16 +383,33 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
     dogs.forEach(dog=>dog.rotation.x=unlocked*facing);
     door.rotation.y=-1.76*T.MathUtils.smoothstep(t,32.35,34.6);
     for(const operator of team)operator.userData.look(t);
-    detail.material.map=mode==='motion'?motion.tex:mode==='ballast'?tex:motion.topics[+mode];
+    detail.material.map=mode==='ballast'?tex:motion.topics[+mode];
     if(last>=0 && Math.abs(t-last)<.15)return;
     dashboard(t);motion.draw(t);
+    const jump=lastFeed<0||Math.abs(t-lastFeed)>1;
+    last=t;
+    if(!jump&&Math.abs(t-lastFeed)<.36)return;
     for(const f of feeds)f.panel.visible=false;
-    const count=last<0||Math.abs(t-last)>1?2:1;
-    for(let i=0;i<count;i++){
-      const {camera,target}=feeds[frame++%2];
-      renderer.setRenderTarget(target);renderer.render(scene, camera);
+    const count=jump&&t>=24?2:1;
+    // Render into a small viewport before the main frame. Using the same
+    // framebuffer avoids recompiling scene materials for linear render targets.
+    renderer.getViewport(viewport);
+    const {width,height}=renderer.domElement,ratio=renderer.getPixelRatio();
+    const scale=Math.floor(Math.min(24,width/16,height/9));
+    if(scale>0)for(let i=0;i<count;i++){
+      const {camera,panel}=feeds[frame++%2];
+      const w=16*scale,h=9*scale;
+      if(panel.material.map?.image.width!==w){
+        panel.material.map?.dispose();
+        const map=new T.FramebufferTexture(w,h);
+        map.magFilter=map.minFilter=T.LinearFilter;
+        panel.material.map=map;panel.material.needsUpdate=true;
+      }
+      renderer.setViewport(0,0,w/ratio,h/ratio);
+      renderer.render(scene,camera);
+      renderer.copyFramebufferToTexture(origin,panel.material.map);
     }
-    renderer.setRenderTarget(null);last=t;
+    renderer.setViewport(viewport);lastFeed=t;
     for(const f of feeds)f.panel.visible=true;
   };
 }

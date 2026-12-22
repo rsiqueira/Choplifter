@@ -206,28 +206,63 @@ function shipping({T,sea,paint:coatings,prim,box,cyl,bar,finish,label}){
   finish(hose);
   const tube=hose.children[0],tool=new T.Object3D(),up=new T.Vector3(0,1,0);
   tube.frustumCulled=false;tube.castShadow=false;
+  // The thin messenger leads to the bow fairlead. The coupling moves toward
+  // that point first across the water, then vertically into the receiver.
+  const messenger=new T.Mesh(new T.CylinderGeometry(.095,.095,1,10),
+    new T.MeshStandardMaterial({color:0xffe0a3,emissive:0x624621}));
+  const coupling=new T.Group();hose.add(messenger,coupling);
+  for(const [y,r,h,c] of [[-.51,.52,.86,ink],[-.76,.54,.15,gold],[-.23,.55,.14,gold],[0,.63,.17,steel],[.14,.4,.18,ink]])
+    cyl(c,0,y,0,r,h);
+  for(let i=0;i<12;i++)cyl(ivory,.53*Math.sin(i*Math.PI/6),.1,.53*Math.cos(i*Math.PI/6),.032,.091);
+  finish(coupling);
+  const V=(...a)=>new T.Vector3(...a),a=V(),b=V(),dir=V(),socket=V();
   const path=new T.CatmullRomCurve3([[49,31.75,0],[53,30,0],[55,18,-2],[60,3,-5],[72,.35,-7],
-    [89,.28,14],[114,.28,27],[130,.28,13],[136,2,3],[137,10,0],[nose,14.5,0]].map(v=>new T.Vector3(...v)));
-  const hoseLength=path.getLength();
-  const base=path.getSpacedPoints(N),a=new T.Vector3(),b=new T.Vector3(),dir=new T.Vector3();
+    [80,.3,-6],[90,.3,-4],[105,.3,-3],[120,.3,-2],[130,.3,-1],[135,.4,0]].map(p=>V(...p)));
+  const points=path.points,tip=points[10];
+  path.arcLengthDivisions=96;
+  const smooth=T.MathUtils.smoothstep;
+  function layout(time,heave){
+    const tow=smooth(time,148,166),lift=smooth(time,164,169);
+    tip.set(76+59*tow+3.6*lift,.35+(14.5+heave-.35)*lift,-7*(1-tow));
+    for(let j=1;j<=4;j++){
+      const f=j/5,bulge=Math.sin(f*Math.PI);
+      // Cross-current bows the floating portion, while the leader stays taut.
+      points[4+j].lerpVectors(points[4],tip,f);
+      points[4+j].z+=bulge*18*tow;
+      points[4+j].y=.30+.17*Math.sin(7*f+time*.8)*bulge;
+    }
+    points[9].set(tip.x-.45-1.95*tow,.33+lift*2.1,tip.z+2.15*tow);
+    path.updateArcLengths();
+    return path.getLength();
+  }
+  const initialLength=layout(148,0);
   return (t,night=0,touring=false)=>{
-    const deployed=touring ? .29+.71*T.MathUtils.smoothstep(t,148,169):1;
-    tube.count=Math.ceil(3+deployed*(N-3));
-    spool.rotation.z=-deployed*hoseLength/2.35;
     glow.opacity=night;glow.visible=night>0;
     ships.forEach((m,i)=>{m.position.y=.27*Math.sin(t*.73+i);m.rotation.z=.009*Math.sin(t*.57+i)});
-    a.copy(base[0]);
+    const time=touring?t:169;
+    const heave=ships[0].position.y;
+    const previous=time>148&&time<169?layout(time-.05,heave):0;
+    const length=layout(time,heave);
+    spool.rotation.z=-(length-initialLength)/2.35;
+    socket.set(138.6,14.5+heave,0);
+    dir.subVectors(socket,tip);
+    messenger.visible=dir.length()>.18;
+    messenger.position.lerpVectors(socket,tip,.5);messenger.scale.y=dir.length();
+    if(messenger.visible)messenger.quaternion.setFromUnitVectors(up,dir.normalize());
+    coupling.position.copy(tip);
+    coupling.quaternion.setFromUnitVectors(up,dir.subVectors(tip,points[9]).normalize());
+    a.copy(points[0]);
     for(let i=1;i<=tube.count;i++){
-      const length=Math.min(i,3+deployed*(N-3));
-      const j=Math.floor(length);
-      b.copy(base[j]).lerp(base[Math.min(N,j+1)],length-j);
-      const u=length/N,drift=Math.sin(Math.PI*u)*Math.sin(u*22+t*.91);
-      b.y+=.26*drift+ships[0].position.y*u;b.z+=.75*drift;
+      path.getPointAt(i/tube.count,b);
       dir.subVectors(b,a);tool.position.lerpVectors(a,b,.5);
       tool.scale.set(1,dir.length()+.1,1);
       tool.quaternion.setFromUnitVectors(up,dir.normalize());tool.updateMatrix();
       tube.setMatrixAt(i-1,tool.matrix);a.copy(b);
     }
     tube.instanceMatrix.needsUpdate=true;
+    // Derivative of payout converted to teeth per second on the 40-tooth wheel.
+    if(time<=148||time>=169)return 0;
+    const speed=Math.abs(length-previous)/.05;
+    return speed*40/(2*Math.PI*2.35);
   };
 }

@@ -51,15 +51,53 @@ function tourEquipment({T,rig,scene,box,bar,cyl,prim,ball,label,finish}){
   }
   // Antenna platform, rotating marine radar and obstruction lamps.
   box(steel,-26,63.7,5,6,.24,5);
+  // Access from the roof. The caged ladder clears the tapering truss.
+  for(let i=0;i<=72;i++)bar(steel,[-26.36,42.24+i*.298,7.84],[-25.64,42.24+i*.298,7.84],.043);
+  for(let i=0;i<=16;i++){
+    const y=44.5+i*1.25;
+    for(let k=0;k<10;k++){
+      const hoop=n=>[-26+.46*cos(n*PI/10),y,7.84+.78*sin(n*PI/10)];
+      bar(gold,hoop(k),hoop(k+1),.045);
+    }
+    if(i%2===0)for(const s of signs){
+      const w=2-.058*(y-42);
+      bar(steel,[-26+s*w,y,5+w],[-26+s*.36,y,7.84],.092);
+    }
+  }
+  for(const x of [-.32,0,.32])cyl(gold,-26+x,54.5,7.84+.78*Math.sqrt(1-(x/.46)**2),.018,20);
+  box(steel,-26,63.7,7.64,.9,.23,.31);
   for(const s of signs){
-    bar(red,[-29,64.84,5+s*2.4],[-23,64.84,5+s*2.4],.083);
-    for(let i=0;i<=6;i++)cyl(red,-29+i,64.29,5+s*2.4,.036,1.14);
+    const x=-26+s*2.94;
+    cyl(gold,-26+s*.36,53.45,7.84,.042,22.9);
+    for(const y of [64.35,64.93]){
+      bar(red,[x,y,7.4],[x,y,2.6],.076);
+      bar(red,[x,y,2.6],[-26,y,2.6],.076);
+      bar(red,[x,y,7.4],[-26+s*.46,y,7.4],.076);
+      bar(gold,[-26+s*.46,y,7.4],[-26+s*.36,y,7.84],.068);
+    }
+    for(const z of [2.6,7.4]){
+      for(let j=0;j<3;j++)cyl(red,x-s*j*1.24,64.36,z,.041,1.16);
+      bar(steel,[-26+s*1.13,57,5+Math.sign(z-5)*1.13],[x,63.62,z],.17);
+    }
+    cyl(red,x,64.36,5,.041,1.16);
+    box(red,x,63.9,5,.07,.18,4.94);
+    box(red,-26+s*1.73,63.9,7.4,2.49,.18,.07);
+    bar(white,[-26+s*.55,67,5-.55],[-26,69.05,5],.125);
+    bar(white,[-26+s*.55,67,5+.55],[-26,69.05,5],.125);
+    bar(steel,[-26+s*4,56.5,5],[-26+s*4,59,5],.34);
     cyl(white,-26+s*4,61,5,.139,9);cyl(red,-26+s*4,66,5,.074,4);
     cyl(white,-26+s*4,69,5,.052,3);bar(steel,[-26,59,5],[-26+s*4,59,5],.27);
     prim(ball,white,-26+s*3.65,56.6,5,2.64,2.84,2.64);
     bar(steel,[-26,55,5],[-26+s*3.65,55,5],.35);
   }
+  box(red,-26,67,5,1.54,.26,1.54);
+  cyl(white,-26,68.94,5,.27,3.82);
+  for(const y of [67.2,69.03,70.68]){
+    cyl(steel,-26,y,5,.415,.114);
+    for(let j=0;j<8;j++)cyl(dark,-26+.35*sin(j*PI/4),y,5+.35*cos(j*PI/4),.035,.167);
+  }
   cyl(steel,-26,71,5,.55,.6);
+  cyl(dark,-26,71.32,5,.47,.09);
   finish(rig);
   const radar=group(rig,-26,71.55,5);
   box(white,0,0,0,7,.42,.38);box(dark,0,0,.201,6.73,.19,.03);cyl(white,0,-.14,0,.49,.48);
@@ -144,8 +182,8 @@ function tourEquipment({T,rig,scene,box,bar,cyl,prim,ball,label,finish}){
       wire.position.lerpVectors(hook,tip,.5);wire.position.x+=offset;
       tip.sub(hook);wire.scale.y=tip.length();wire.quaternion.setFromUnitVectors(up,tip.normalize());
     });
-    rov.visible=onTour&&t>98&&t<124;
-    lights.forEach(light=>light.intensity=rov.visible?44:0);
+    rov.visible=onTour;
+    lights.forEach(light=>light.intensity=onTour&&t>98&&t<124?44:0);
     rov.position.y=-15+.095*sin(t*1.7);
     arms.forEach((arm,i)=>{arm.rotation.x=.21*sin(t*2+i*2);arm.rotation.y=.17*cos(t+i)});
   };

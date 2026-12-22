@@ -134,12 +134,12 @@ box(dark,0,19.6,0,94,3.6,84);
 level(0,22,0,98,88);level(0,26,0,98,88,0x697875);
 for(const s of signs){
   for(let x=-48;x<=48;x+=6){
-    box(steel,x,23.8,0,.4,4.4,87);
+    if(s===1)box(steel,x,23.8,0,.4,3.68,87);
     box(black,x,19.5,s*42.1,.25,3.5,.4);
     if(x<48)bar(dark,[x,22,s*43],[x+6,26,s*43],.3,true);
   }
   for(let z=-42;z<=42;z+=6){
-    box(steel,0,23.8,z,97,4.3,.42);
+    if(s===1)box(steel,0,23.8,z,97,3.68,.42);
     if(z<42)bar(dark,[s*48,22,z],[s*48,26,z+6],.32,true);
   }
   for(let j=0;j<5;j++){
@@ -154,10 +154,12 @@ box(white,-37.5,40,24,10,4,10);
 box(white,-27,40,28.9,11,4,.2);
 box(white,-21.6,40,24,.2,4,10);
 finish(rig);
-briefingRoom({T,rig,box,bar,cyl,label,finish,prim,ball:new T.SphereGeometry(.5,16,12)});
+const classroom=new T.Group();rig.add(classroom);
+briefingRoom({T,rig:classroom,box,bar,cyl,label,finish,prim,ball:new T.SphereGeometry(.5,16,12)});
 for(let k=0;k<4;k++){
   const y=26+k*4;
-  level(-32,y,11,24,40,grey);
+  // The continuous main deck already provides the floor at 26 m.
+  if(k)level(-32,y,11,24,40,grey);
   for(const s of signs){
     for(let j=0;j<12;j++)box(glass,-32+s*10.54,y+2.1,-5+j*2.9,.14,1.22,1.61);
     for(let j=0;j<7;j++)box(glass,-41+j*3,y+2.1,11+s*18.05,1.65,1.25,.14);
@@ -179,8 +181,10 @@ for(const z of [-3,9]){
   prim(new T.SphereGeometry(.5,20,14),white,-37,46,z,5,5,5);
 }
 truss([-26,42,5],[-26,67,5],4,1.1,10,i=>i%4<2?red:white);
-bar(grey,[-26,67,5],[-26,71,5],.16);
-for(let k=0;k<4;k++)bar(grey,[-29,57+k*3,5],[-23,57+k*3,5],.12);
+for(let k=0;k<4;k++){
+  const y=57+k*3,z=5-(2-.058*(y-42));
+  bar(grey,[-29,y,z],[-23,y,z],.12);
+}
 // H deck projects beyond the accommodation module.
 const pad=V(-56,39,35);
 for(const z of [28,35,42]){
@@ -200,9 +204,10 @@ for(let j=0;j<24;j++){
   const a=j*PI/12,r=j%3===0?12.6:13;
   cyl(0x63ffdc,-56+r*cos(a),39.21,35+r*sin(a),.18,.24);
 }
-box(steel,-39,38.85,34,11,.3,6);
+// The adjoining walkway starts at Z=35. Keep their top faces disjoint.
+box(steel,-39,38.85,33,11,.3,4);
 for(const x of [-42,-35]){
-  bar(grey,[x,26,34],[x,39,34],.45);
+  bar(grey,[x,26,34],[x,38.7,34],.45);
 
 }
 // Landing and stairs from the H deck to the control-room vestibule.
@@ -218,7 +223,8 @@ for(const s of signs){
 }
 for(let i=0;i<16;i++){
   const y=42-(i+1)*3/16,z=33.2+(i+.5)*4.5/16;
-  box(dark,-33,y-.04,z,2.44,.08,.29);
+  // The walkway itself is the bottom tread at Y=39.
+  if(i<15)box(dark,-33,y-.04,z,2.44,.08,.29);
   box(yellow,-33,y,z+.12,2.44,.016,.045);
 }
 box(steel,-38.5,38.87,37,13.8,.26,4);
@@ -432,13 +438,18 @@ for(let j=0;j<4;j++){
   for(let y=2;y<6;y++)cyl(black,x,floorY+y,-10,1.53,.17);
 }
 finish(deep);
-const lines=new T.Group();scene.add(lines);
+const lines=new T.Group(),collars=new T.Group();scene.add(lines);lines.add(collars);
 // Groups of flexible risers through the open centre, plus mooring lines at the corners.
 for(let i=0;i<5;i++)for(let j=0;j<17;j++){
   const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
   const points=[[x,18,z],[x,-34,z],[x*.76,-170,z-9],[x*.61,-870,z-14],[x*.65,floorY,z-22]];
   const jacket=[0x995032,0x263c44,0x365260,0x1f303b][j%4];
   for(let k=1;k<points.length;k++)bar(jacket,points[k-1],points[k],.32);
+}
+// Keep submerged fittings out of the surface pass and cull each bank separately.
+finish(lines);
+for(let i=0;i<5;i++)for(let j=0;j<17;j++){
+  const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
   const angle=j*2.42+i;
   bar(0xb2ae80,[x+.158*sin(angle),-34,z+.158*cos(angle)],[x+.158*sin(angle),0,z+.158*cos(angle)],.013);
   for(let k=0;k<6;k++){
@@ -461,6 +472,7 @@ for(let i=0;i<5;i++)for(let j=0;j<17;j++){
       for(let b=0;b<5;b++)box(black,x-.041+b*.018,y+.071,z+.206,.009,.041,.003);
     }
   }
+  if(j===16)finish(collars);
 }
 for(const i of signs)for(const j of signs)for(let k=0;k<4;k++)
   bar(black,[i*39,-16,j*(30+3*k)],[i*(590-k*72),floorY,j*(370+k*93)],.38);
@@ -485,7 +497,7 @@ subsea.onBeforeCompile=shader=>{
     }
     #include <opaque_fragment>`);
 };
-lines.children.forEach(mesh=>{mesh.material=subsea;mesh.castShadow=false});
+lines.traverse(mesh=>{if(!mesh.isMesh)return;mesh.material=subsea;mesh.castShadow=false});
 const tether=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:yellow}));
 scene.add(tether);
 const beacons=new T.Group();scene.add(beacons);
@@ -637,7 +649,7 @@ function updateFlight(t){
   landingShadow.position.set(heli.position.x,39.17,heli.position.z);
   landingShadow.scale.set(4,2.4,1);landingShadow.material.opacity=.42*clamp(1-v*10,0,1);
 }
-const tour=createTour({T,updateFlight,renderer,camera,scene,sea,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
+const tour=createTour({T,updateFlight,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 function choose(id){
   if(view==='tour'){tour.stop();updateOps(0);updateFish(0,camera)}
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
@@ -646,6 +658,8 @@ function choose(id){
   if(sea.visible){range=205;focus.y=39;el=.23;az=-.42}
   $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.id===id);
+  classroom.visible=id!=='tour';
+  collars.visible=true;
   resetMission();
   if(id==='tour'){
     lines.visible=sea.visible=fleet.heli.visible=true;

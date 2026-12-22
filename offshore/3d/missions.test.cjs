@@ -13,7 +13,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    page.on('pageerror',e=>errors.push(String(e)));
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
    await page.addInitScript(()=>{window.requestAnimationFrame=f=>{window.frame=f;return 1}});
-   const code=fs.readFileSync(html,'utf8').replace('renderer.render(scene,camera);','if(!window.skip)renderer.render(scene,camera);');
+   const code=fs.readFileSync(html,'utf8').replace('renderer.render(scene,camera);dirty=false;', 'if(!window.skip)renderer.render(scene,camera);dirty=false;');
    const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;');
    await page.setContent(tracked.replace('<script>','<script>window.requestAnimationFrame=f=>{window.frame=f;return 1};'));
    const move=async(key,frames=1)=>{
@@ -46,7 +46,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    assert.equal(await page.inputValue('#seek'),'0');
    await page.keyboard.press('Space');await move('',3);
    assert.ok(+await page.inputValue('#seek')>0);
-   for(const [at,name] of [[11,'Pouso'],[23,'Corredor'],[29,'Sala de controle'],[30,'Supervisório'],
+   for(const [at,name] of [[11,'Pouso'],[19,'Escada'],[23,'Corredor'],[29,'Sala de controle'],[30,'Supervisório'],
      [41,'Helideque'],[49,'Comunicações'],[58,'Área de carga'],[64,'Casa de bombas'],[68,'Amostragem'],
      [81,'Riser Balcony'],[89,'Baleeira'],[99,'Linha d’água'],[108,'Estrutura submersa'],
      [115,'Inspeção com ROV'],[123,'Superfície'],[136,'Içamento'],[151,'Carretel de proa'],
@@ -55,6 +55,8 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      await move('',2);
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
+     assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
+     assert.equal(await page.textContent('#duration'),'3:42');
      if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
@@ -65,7 +67,8 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
        assert.equal(+await page.inputValue('#seek'),at);
      }
      if(at===30){
-       for(const value of ['ballast','0','1','2','3','motion']){
+       assert.equal(await page.inputValue('#instrument'),'4');
+       for(const value of ['ballast','0','1','2','3','4']){
          await page.selectOption('#instrument',value);await move();
          assert.equal(await page.inputValue('#instrument'),value);
        }

@@ -1,16 +1,19 @@
 'use strict';
-function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,updateShips,updateRoom,updateSea,updateFlare,choose,$}){
+function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateFlight,updateShips,updateRoom,updateSea,updateFlare,choose,$}){
   // Seconds, eye (metres), unwrapped heading, pitch and vertical field of view.
   const keys=[
     [0,-161,70,142,52,-12,44],[5,-106,55,90,38,-11,44],
-    [10,-65,46,60,17,-10,42],[14,-48,43.8,49,-26,-9,47],
-    [16,-39,45,43,-23,-10,59],[18,-33.6,44.2,36,-2,-6,64],
-    [20,-33,43.87,32,0,-5,62],[22,-33,43.65,29.86,0,-5,72],[24,-33,43.62,27.21,0,-5,70],[26,-33,43.67,24.48,0,-4,66],
+    [10,-65,46,60,17,-10,42],[12,-56,43,47,0,-9,51],
+    [13.4,-52,40.85,39,-24,-5,67],[14.6,-50,40.77,37.7,70,-9,71],
+    [16.7,-40,40.72,37.98,88,-8,70],[17.95,-34.6,40.69,38.2,48,-6,74],
+    [18.7,-33,40.69,37.7,0,-4,74],[19.9,-33,42.18,35.45,0,-5,74],
+    [21.1,-33,43.65,33.2,0,-13,71],[22,-33,43.69,31.65,0,-7,69],
+    [24,-33,43.62,28,0,-5,70],[26,-33,43.67,24.48,0,-4,66],
     [26.95,-33,43.64,23.16,-18,-9,72],[28,-33,43.62,21.45,-8,-5,72],[29.6,-33.32,43.63,19.65,-21,-6,74],
     [31,-34.85,43.59,19.02,-46,-7,75],[33,-38,43.65,19,-82,-4,71],
     [35,-41,43.59,19,-90,-2,64],[36,-42.9,43.7,19,-90,0,60],
     [39,-57,47,21,-170,-19,65],[41,-69,49,33,-259,-30,58],[43,-62,54,40,-302,-28,62],
-    [46,-44,61,24,-313,3,52],[49,-31,66,17,-336,9,56],[52,-19,64,17,-389,-4,55],
+    [46,-44,61,24,-313,3,52],[49,-31,66,18,-336,9,59],[51,-23,65,18,-373,9,61],[52,-19,64,19,-389,5,60],
     [55,-9,51,43,-385,-28,63],[58,-8,35,51,-357,-22,62],
     [61,3,32,49,-312,-7,63],[63,8,31.67,44.42,-317,-8,66],
     [65,12.9,31.47,43.79,-332,-6,55],[68,14,31.42,42.94,-360,-1,45],
@@ -54,24 +57,50 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
   }
   const fog=new T.FogExp2(0x09536b,.031),lens=wetLens(T,renderer),split=waterline(T,renderer);
   const seek=$('seek'),end=+seek.max;
+  const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  $('duration').textContent=clock(end);
+  function updateTime(seconds){
+    const value=clock(seconds);
+    if($('elapsed').textContent===value)return;
+    $('elapsed').textContent=value;
+    seek.setAttribute('aria-valuetext',value+' de '+clock(end));
+  }
+  updateTime(0);
+  const hover=$('hoverTime');
+  seek.onpointermove=e=>{
+    const rect=seek.getBoundingClientRect(),x=T.MathUtils.clamp(e.clientX-rect.left,0,rect.width);
+    hover.textContent=clock(end*T.MathUtils.clamp((x-8)/(rect.width-16),0,1));
+    hover.style.left=T.MathUtils.clamp(x,24,rect.width-24)+'px';
+    hover.hidden=false;
+  };
+  seek.onpointerleave=seek.onpointercancel=()=>{hover.hidden=true};
+  let toothRate=0;
   let active=false,running=false,time=0,t=0,last=null,changed=true,audio,muted=false;
   function ambience(){
     if(!audio&&!muted&&running&&window.AudioContext){
       const ctx=new AudioContext(),src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      const master=ctx.createGain();
+      master.gain.value=0;master.connect(ctx.destination);
       src.buffer=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
       const a=src.buffer.getChannelData(0);
       for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
-      gain.gain.value=0;src.loop=true;src.connect(filter).connect(gain).connect(ctx.destination);src.start();
+      gain.gain.value=0;src.loop=true;src.connect(filter).connect(gain).connect(master);src.start();
       // Rotor pulse shares the wind source and fades as the aircraft spools down.
       const low=ctx.createBiquadFilter(),chop=ctx.createGain(),pulse=ctx.createOscillator(),depth=ctx.createGain();
       low.frequency.value=165;chop.gain.value=depth.gain.value=0;
-      src.connect(low).connect(chop).connect(ctx.destination);
+      src.connect(low).connect(chop).connect(master);
       pulse.connect(depth).connect(chop.gain);pulse.start();
-      audio={ctx,filter,gain,chop,pulse,depth};
+      audio={ctx,filter,gain,chop,pulse,depth,master,reel:reelSound(ctx,master)};
     }
     if(!audio)return;
     if(running&&audio.ctx.state==='suspended'&&navigator.userActivation?.isActive)audio.ctx.resume();
-    const {ctx,filter,gain}=audio,inside=t>=20&&t<36,wet=t>=99&&t<123;
+    const {ctx,filter,gain}=audio,inside=t>=22&&t<36,wet=t>=99&&t<123;
+    // Renew after each frame. Web Audio can fade independently if rendering stalls.
+    const now=ctx.currentTime,volume=audio.master.gain;
+    volume.cancelScheduledValues(now);
+    volume.setTargetAtTime(running&&!muted?1:0,now,.015);
+    if(running&&!muted)volume.setTargetAtTime(0,now+.25,.035);
+    audio.reel(running&&!muted?toothRate:0);
     const rpm=1-T.MathUtils.smoothstep(t,12,24),rotor=running&&!muted ? .32*rpm : 0;
     audio.pulse.frequency.setTargetAtTime(17.5*rpm,ctx.currentTime,.12);
     audio.chop.gain.setTargetAtTime(rotor,ctx.currentTime,.12);
@@ -114,7 +143,7 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
     ambience();
   };
   $('instrument').onchange=()=>{changed=true;$('instrument').blur()};
-  seek.oninput=()=>{time=+seek.value;play(false)};
+  seek.oninput=()=>{time=+seek.value;updateTime(time);play(false)};
   const jump=$('jump');
   for(const b of document.querySelectorAll('[data-at]')){
     jump.add(new Option(b.textContent,b.dataset.at));
@@ -133,7 +162,7 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
   });
   addEventListener('blur',()=>{if(active)play(false)});
   let pan=0,tilt=0;
-  const chapters=[[0,'Aproximação'],[9,'Pouso'],[20,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Saída'],
+  const chapters=[[0,'Aproximação'],[9,'Pouso'],[14,'Helideque'],[18,'Escada'],[22,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Saída'],
     [36,'Helideque'],[45,'Comunicações'],[55,'Área de carga'],[61,'Casa de bombas'],
     [65,'Amostragem'],[72,'Casa de bombas'],[76,'Riser Balcony'],[84,'Baleeira'],
     [95,'Linha d’água'],[101,'Estrutura submersa'],[111,'Inspeção com ROV'],[120,'Superfície'],
@@ -150,7 +179,7 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
       tilt=T.MathUtils.clamp(tilt+dy*scale,-1,1);
       changed=true;
     },
-    start(){pan=tilt=0;active=true;time=0;$('instrument').value='motion';document.body.classList.add('touring');camera.near=.045;play(true)},
+    start(){pan=tilt=0;active=true;time=0;$('instrument').value='4';document.body.classList.add('touring');camera.near=.045;play(true)},
     stop(){
       showRoute(false);active=false;play(false);document.body.classList.remove('touring');
       camera.near=.2;camera.fov=42;camera.updateProjectionMatrix();lens.clear();split.clear();updateSea(0);updateShips(0);
@@ -162,9 +191,9 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
         pan*=decay;tilt*=decay;
         if(Math.abs(pan)+Math.abs(tilt)<.0001)pan=tilt=0;
       }
-      if(running&&last!==null)time=Math.min(end,time+Math.min(.25,(now-last)/1000));
+      if(running&&last!==null)time=Math.min(end,time+Math.min(.1,(now-last)/1000));
       if(time>=end)play(false);
-      last=now;changed=false;seek.value=time;
+      last=now;changed=false;seek.value=time;updateTime(time);
       t=time;
       $('chapter').textContent=chapters.filter(([start])=>start<=t).pop()[1];
       const deg=Math.PI/180;
@@ -173,7 +202,7 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
       camera.fov=Math.min(105,2*Math.atan(Math.tan(fov*deg/2)*Math.max(1,1.48/camera.aspect))/deg);
       camera.updateProjectionMatrix();
       const night=T.MathUtils.smoothstep(t,191,215);
-      updateFlight(t);updateSea(t,night,T.MathUtils.smoothstep(t,133,186));updateShips(t,night,true);updateFlare(t);
+      updateFlight(t);updateSea(t,night,T.MathUtils.smoothstep(t,133,186));toothRate=updateShips(t,night,true);updateFlare(t);
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);
@@ -181,13 +210,13 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
       $('instrument').hidden=overview||t<29||t>31;
       if(overview){
         map.frame(camera,renderer.domElement);
-        $('routeInfo').querySelector('time').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+        $('routeInfo').querySelector('time').textContent=clock(t);
       }
       plankton.position.set(x,0,z-20);
       function render(wet){
         if(!overview)camera.position.y=wet?Math.min(-.05,y):Math.max(.05,y);
         sea.visible=!wet;plankton.visible=wet;
-        scene.fog=wet?fog:null;scene.background.set(wet?0x09536b:0x7799ab);
+        collars.visible=wet;fog.density=wet?.031:0;scene.fog=fog;scene.background.set(wet?0x09536b:0x7799ab);
         hemi.intensity=wet?.88:1.75-1.52*night;sun.intensity=wet?.78:2.5-2.37*night;
         if(!overview&&t>=20&&t<36)updateRoom(t,$('instrument').value);
         renderer.render(scene, camera);
@@ -354,5 +383,29 @@ function tourMap(T,scene,pose,end){
       marker.scale.setScalar(depth*2*Math.tan(camera.fov*Math.PI/360)/canvas.clientHeight);
       mat.uniforms.size.value.set(canvas.clientWidth,canvas.clientHeight);
     }
+  };
+}
+
+// Motor whine, low rumble and short metal impacts. The loop contains 32
+// tooth contacts over two seconds at reference speed, with a heavier fourth beat.
+function reelSound(ctx,master){
+  const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+  const samples=buffer.getChannelData(0),tau=2*Math.PI;
+  for(let i=0;i<samples.length;i++){
+    const t=i/ctx.sampleRate,beat=Math.floor(16*t),dt=t-beat/16;
+    const ring=Math.sin(tau*690*dt)+.45*Math.sin(tau*1260*dt);
+    const hit=(beat%4?.28:.46)*Math.exp(-dt*145)*(ring+Math.random()-.5);
+    samples[i]=.21*Math.sin(tau*96*t)+.085*Math.sin(tau*192*t)+.045*Math.sin(tau*384*t)+hit;
+  }
+  const drive=ctx.createBufferSource(),level=ctx.createGain();
+  level.gain.value=0;drive.buffer=buffer;drive.loop=true;
+  drive.connect(level).connect(master);drive.start();
+  let silent=true;
+  return rate=>{
+    if(silent&&!rate)return;
+    silent=!rate;
+    const now=ctx.currentTime;
+    if(rate)drive.playbackRate.setTargetAtTime(rate/16,now,.07);
+    level.gain.setTargetAtTime(.21*Math.min(1,rate/10),now,silent?.012:.09);
   };
 }
