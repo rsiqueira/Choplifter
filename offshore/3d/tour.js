@@ -191,7 +191,6 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     if(!active||((e.target===$('instrument')||e.target===jump)&&e.key===' ')||![' ','p','P','Escape'].includes(e.key))return;
     e.preventDefault();if(!e.repeat)$(e.key==='Escape'?'exit':'play').click();
   });
-  addEventListener('blur',()=>{if(active)play(false)});
   let pan=0,tilt=0;
   const chapters=[[0,'Aproximação'],[9,'Pouso'],[14,'Helideque'],[18,'Escada'],[22,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Painel de vídeo'],[34.5,'Saída'],
     [37.65,'Helideque'],[45,'Comunicações'],[55,'Área de carga'],[61,'Casa de bombas'],

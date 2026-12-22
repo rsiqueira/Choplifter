@@ -50,7 +50,10 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    await move('',3);
    assert.equal(await page.inputValue('#seek'),'0');
    await page.click('#play');await move('',3);
-   assert.ok(+await page.inputValue('#seek')>0);
+   const beforeBlur=+await page.inputValue('#seek');
+   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+   await move('',3);
+   assert.ok(+await page.inputValue('#seek')>beforeBlur,'Tour continues when the window loses focus');
    for(const [at,name] of [[11,'Pouso'],[19,'Escada'],[23,'Corredor'],[29,'Sala de controle'],[30,'Supervisório'],
      [33,'Painel de vídeo'],[41,'Helideque'],[49,'Comunicações'],[58,'Área de carga'],[64,'Casa de bombas'],[68,'Amostragem'],
      [81,'Riser Balcony'],[89,'Baleeira'],[99,'Linha d’água'],[108,'Estrutura submersa'],
