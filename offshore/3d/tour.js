@@ -91,7 +91,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
       low.frequency.value=165;chop.gain.value=depth.gain.value=0;
       src.connect(low).connect(chop).connect(master);
       pulse.connect(depth).connect(chop.gain);pulse.start();
-      audio={ctx,filter,gain,chop,pulse,depth,master,reel:reelSound(ctx,master)};
+      audio={ctx,filter,gain,chop,pulse,depth,master,horn:shipHorn(ctx,master),reel:reelSound(ctx,master)};
     }
     if(!audio)return;
     if(running&&audio.ctx.state==='suspended'&&navigator.userActivation?.isActive)audio.ctx.resume();
@@ -101,6 +101,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     volume.cancelScheduledValues(now);
     volume.setTargetAtTime(running&&!muted?1:0,now,.015);
     if(running&&!muted)volume.setTargetAtTime(0,now+.25,.035);
+    audio.horn(running&&!muted?time-130:-1);
     audio.reel(running&&!muted?toothRate:0);
     const rpm=1-T.MathUtils.smoothstep(t,12,24),rotor=running&&!muted ? .32*rpm : 0;
     audio.pulse.frequency.setTargetAtTime(17.5*rpm,ctx.currentTime,.12);
@@ -420,5 +421,35 @@ function reelSound(ctx,master){
     const now=ctx.currentTime;
     if(rate)drive.playbackRate.setTargetAtTime(rate/16,now,.07);
     level.gain.setTargetAtTime(.21*Math.min(1,rate/10),now,silent?.012:.09);
+  };
+}
+
+// Low brass tone with a slightly detuned second pipe. Drive the envelope
+// from the tour clock so pausing or seeking never leaves a horn playing.
+function shipHorn(ctx,master){
+  const wave=ctx.createPeriodicWave(new Float32Array(8),
+    new Float32Array([0,1,.63,.43,.19,.12,.09,.05]));
+  const gain=ctx.createGain();
+  gain.gain.value=0;gain.connect(master);
+  let pipes=[];
+  return age=>{
+    const now=ctx.currentTime;
+    if(age<0||age>=2.65){
+      if(pipes.length){
+        gain.gain.setTargetAtTime(0,now,.012);
+        for(const pipe of pipes)pipe.stop(now+.08);
+        pipes=[];
+      }
+      return;
+    }
+    const attack=1-Math.exp(-age*16);
+    if(!pipes.length)pipes=[123,124.1].map(hz=>{
+      const pipe=ctx.createOscillator();pipe.setPeriodicWave(wave);
+      pipe.frequency.value=hz-3*(1-attack);
+      pipe.frequency.setTargetAtTime(hz,now,.085);
+      pipe.connect(gain);pipe.start();return pipe;
+    });
+    const release=Math.exp(-Math.max(0,age-1.55)*5.2);
+    gain.gain.setTargetAtTime(.112*attack*release,now,.018);
   };
 }

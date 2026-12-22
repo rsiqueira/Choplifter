@@ -182,14 +182,21 @@ function tourEquipment({T,rig,scene,box,bar,cyl,prim,ball,label,finish}){
     radar.rotation.y=t*1.42;
     fire.intensity=onTour?(170+50*sin(t*13))*smooth(t,175,197):0;
     const lift=onTour?smooth(t,129,142):0;
-    const sway=lift*sin(t*1.08);
-    load.position.set(63+.82*sway,7.34+26*lift+.27*sin(t*.73+2)*(1-lift),44+.49*lift*cos(t*1.07));
-    load.rotation.set(.022*sway,.087*lift*sin(t*.7),-.031*sway);
-    hook.set(0,6,0).applyQuaternion(load.quaternion).add(load.position);
+    // Clear the neighbouring containers before the first broad pendulum swing.
+    // Integrate an increasing swing rate as the hoist shortens, then damp it.
+    const age=onTour?Math.max(0,t-129):0;
+    const swing=smooth(age,.65,4.2)*Math.exp(-.095*Math.max(0,age-4));
+    const phase=.42*age+.005*Math.min(age,13)**2+.13*Math.max(0,age-13);
+    const dx=1.19*swing*sin(phase),dz=.68*swing*sin(phase+.98);
+    const y=7.34+26*lift+.27*sin(t*.73+2)*(1-smooth(age,0,1.8));
+    const rope=65-y;
+    load.position.set(63+dx,y+(dx*dx+dz*dz)/(2*rope),44+dz);
+    load.rotation.set(-dz/rope,.108*swing*sin(.82*age),dx/rope);
     wires.forEach((wire,i)=>{
       const offset=i?.24:-.24;
-      tip.set(63,65,44);
-      wire.position.lerpVectors(hook,tip,.5);wire.position.x+=offset;
+      hook.set(offset,6,0).applyQuaternion(load.quaternion).add(load.position);
+      tip.set(63+offset,65,44);
+      wire.position.lerpVectors(hook,tip,.5);
       tip.sub(hook);wire.scale.y=tip.length();wire.quaternion.setFromUnitVectors(up,tip.normalize());
     });
     rov.visible=onTour;

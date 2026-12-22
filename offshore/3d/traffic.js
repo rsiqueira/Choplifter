@@ -148,6 +148,40 @@ function shipping({T,sea,paint:coatings,prim,box,cyl,bar,finish,label}){
           for(let j=0;j<10;j++)box(c,s*4,h+1.5,p-2.6+j*.57,3.39,2.78,.14);
         }
       }
+      if(!pad){
+        // Flat transom of the supply vessel. Match the end points of both side rails.
+        const half=width*.34;
+        box(paint,0,h+.13,stern-.09,2*half,.26,.18);
+        for(const s of sides){
+          for(let j=0;j<3;j++)cyl(ivory,s*(half-j*1.85),h+.64,stern-.08,.052,1.05);
+          for(const dy of [.5,1.06])bar(ivory,[s*half,h+dy,stern],[s*1.4,h+dy,stern],.085);
+          box(gold,s*1.4,h+.64,stern,.14,1.11,.14);
+          box(ink,s*3.95,h+.09,stern-1.26,1.69,.18,1.08);
+          for(const dx of [-.43,.43]){
+            cyl(ink,s*3.95+dx,h+.47,stern-1.26,.21,.71);
+            cyl(gold,s*3.95+dx,h+.83,stern-1.26,.25,.085);
+          }
+          for(const dz of [0,1]){
+            const x=s*(3.34+dz*1.18);
+            box(ink,x,h-1.87,stern+.14,.61,3.24,.31);
+            for(let j=0;j<7;j++)box(0x27313c,x,h-.59-j*.415,stern+.306,.64,.34,.105);
+          }
+          for(let k=0;k<2;k++){
+            const u=s*4+(k-.5)*1.52,z=length*.343+2.86;
+            box(0xdcd9ce,u,h+1.4,z,1.47,2.61,.086);
+            for(const dx of [-.46,.46]){
+              bar(steel,[u+dx,h+.14,z+.075],[u+dx,h+2.65,z+.075],.059);
+              box(ink,u+dx,h+.89,z+.11,.34,.067,.067);
+            }
+          }
+        }
+        for(let j=0;j<=6;j++){
+          const point=k=>[-1.4+2.8*k/7,h+1.06-.23*Math.sin(k*Math.PI/7),stern];
+          bar(gold,point(j),point(j+1),.047);
+        }
+        label(group,'MAR AZUL',0,h-1.16,stern+.035,5.25,.96,'#18537d','#f6f6ec');
+        label(group,'MACAÉ',0,h-2.08,stern+.035,2.27,.48,'#18537d','#f6f6ec');
+      }
       if(pad){
         const y=roof-4,p=bow*.82;
         for(const s of sides)bar(ivory,[s*4,h,p*.82],[s*6,y,p],.52);
