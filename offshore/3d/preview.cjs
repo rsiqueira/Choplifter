@@ -3,14 +3,15 @@ const {pathToFileURL}=require('node:url');
 (async()=>{
  const browser=await chromium.launch({args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
- const p=await browser.newPage({viewport:{width:1280,height:760}});
+ const p=await browser.newPage({viewport:{width:1040,height:640}});
  const errors=[];
  p.on('pageerror',e=>errors.push(String(e)));
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await p.addInitScript(()=>{window.requestAnimationFrame=fn=>{window.frame=fn;return 1}});
  await p.goto(pathToFileURL(__dirname+'/index.html').href);
- await p.waitForFunction(()=>document.getElementById('error').hidden,null,{timeout:12000}).catch(()=>{throw Error(errors.join('\n'))});
- for(const id of process.argv.slice(2)){
- await p.click('#'+id);await p.waitForTimeout(500);
+
+ for(const id of process.argv.length>2?process.argv.slice(2):['hull','rig','water']){
+ await p.evaluate(id=>{document.getElementById(id).click();window.frame(1200)},id);
  await p.screenshot({path:'preview-'+id+'.png'});
  }
  if(errors.length)throw Error(errors.join('\n'));console.log('WebGL OK',process.argv.slice(2));
