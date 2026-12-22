@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rig 02 • Referências de engenharia da Bacia de Campos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1090px;padding:4vw 3vw 10vw;background:#081a26;color:#e4eef1;font:16px/1.52 system-ui,sans-serif}
+header{border-top:3px solid #60daca;padding-top:20px}
+small,button,.tag{font:bold 13px/1.5 monospace;letter-spacing:.04em;color:#80dfd1}
+h1,h2,h3{line-height:1.12;letter-spacing:-.025em}h1{font-size:clamp(31px,5vw,59px);margin:.35em 0}h2{margin-top:2em}
+p{max-width:82ch}a{color:#85e6d5}strong,b{color:#ffcd85}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin:22px 0 12px}
+button{padding:9px 15px;border:1px solid #528999;border-radius:6px;background:#123244;cursor:pointer}
+button[aria-pressed=true]{background:#87ebd8;color:#0c2735}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+article,section,aside{background:#112c3b;border:1px solid #294756;border-radius:10px;padding:20px;break-inside:avoid}
+article{background:linear-gradient(90deg,#16415344 1px,transparent 1px),linear-gradient(#16415344 1px,transparent 1px),#0d2532;background-size:20px 20px}
+h3{margin:6px 0 15px}aside{border-left:4px solid #ffbf70;margin:15px 0}
+figure{width:88%;margin:15px auto 8px;aspect-ratio:125/110;border:2px solid #83e5d3;background:#28756f42;display:grid;place-items:center;position:relative}
+#inner{border:2px dashed #ffd087;background:#f8b86710;display:grid;place-items:center;text-align:center;line-height:1.25}
+#inner[hidden]{display:none}
+figcaption{position:absolute;top:4px;font:14px monospace}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:15px;white-space:nowrap}
+td,th{padding:12px 10px;text-align:left;border-bottom:1px solid #325162}th{color:#83e5d3}
+ul{padding-left:20px}li{margin-bottom:8px}
+#refs>div{padding:14px 0;border-bottom:1px solid #345566;break-inside:avoid}
+#refs>div:target{background:#163d4c}
+code{font-size:13px;display:block;overflow-wrap:anywhere;margin-top:6px;user-select:all}
+#refs a{color:#95b3c3}
+@media(max-width:710px){.grid{grid-template-columns:1fr}figure{max-width:380px}}
+@media print{body{background:white;color:black;padding:0;font-size:11pt}a,b,strong,small,th,#refs a{color:#12434a}article,section,aside{background:white}nav,button{display:none}td,th{font-size:10pt;padding:4px}.scroll{overflow:visible}}
+</style>
+<header><small>RESCUE FLIGHT / OFFSHORE &nbsp; · &nbsp; CADERNO 01 &nbsp; / &nbsp; 22 DEZ 2026</small>
+<h1>Plataformas da Bacia de Campos</h1>
+<p>Referências para construir a Rig 02 em metros. A <strong>P-51</strong> orienta o volume geral e o mergulho. A P-56 ajuda a interpretar sua silhueta. A P-52 e a P-55 oferecem outros ângulos e exemplos de construção. A Rig 02 continua fictícia.</p>
+<a href="#comparar">Comparar medidas</a> &nbsp; / &nbsp; <a href="#arte">Modelagem</a> &nbsp; / &nbsp; <a href="#refs">Fontes</a></header>
+<nav aria-label="Unidade" id="tabs"></nav>
+<div class="grid">
+<article><small>VISTA SUPERIOR · LIMITES PUBLICADOS</small>
+<figure id="plan"><figcaption id="dimensions"></figcaption><div id="inner"></div></figure>
+<div id="caption"></div></article>
+<section aria-live="polite"><small id="field"></small><h2 id="title" style="margin-top:12px"></h2><p id="note"></p><p id="facts"></p><p id="links"></p>
+<button id="export">Baixar dados e fontes · JSON</button></section>
+</div>
+<p>Os retângulos mostram dimensões na mesma escala de comparação. A centralização do anel é uma hipótese gráfica. Os limites gerais podem incluir saliências. A área útil de piso e a abertura do anel permanecem desconhecidas.</p>
+<h2 id="comparar">O que cada medida representa</h2>
+<div class="scroll"><table><thead><tr><th>Unidade</th><th>Campo</th><th>Dimensões em m</th><th>Altura do helideque¹</th><th>Água²</th><th>Fontes</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>¹ Altitude sobre o nível do mar transcrita dos registros de heliponto de 2025. ² Profundidade da água ou de ancoragem divulgada. Calado mede a parte imersa da unidade. As três grandezas têm funções distintas.</p>
+<aside><b>Uma divergência que muda a cena do helicóptero</b>
+<p>ANAC e Marinha registram 59,52 m para o helideque da P-51 e 32,02 m para o da P-52. A diferença de 27,50 m coincide com o calado divulgado para a P-51. Essa coincidência não demonstra erro de cadastro nem autoriza descontar o calado. Manter a altura como parâmetro independente e conferir a vista lateral antes de fixar a posição da câmera.</p>
+<p>O limite de 22,20 m nos atos da ANAC para P-51, P-52 e P-56 se refere ao comprimento do helicóptero. O diâmetro do helideque continua em aberto. <a href="#A1">A1</a> · <a href="#A2">A2</a> · <a href="#A6">A6</a></p></aside>
+<p><b>P-52 em duas escalas.</b> A ficha do batismo dá 125 × 110 m totais. O artigo científico usa 120 × 110 m e calado de 27,5 m em dimensões reais equivalentes para o modelo de ensaio 1:100. A diferença de 5 m no comprimento deve permanecer identificada por fonte. <a href="#52">52</a> · <a href="#OE">OE</a></p>
+<p><b>Revisão da referência anterior.</b> A ficha conjunta de projeto de 2002/03 divulgava 96 × 72,5 m. A abrangência dessa medida não ficou demonstrada. Para o volume externo da Rig 02, preferir os dados específicos de construção da P-51. <a href="#FE">FE</a> · <a href="#IE">IE</a></p>
+<h2 id="arte">Como aplicar ao jogo</h2>
+<div class="grid">
+<section><h3>01 &nbsp; Casco e flutuação</h3>
+<p>Usar uma unidade de cena por metro, eixo Y para cima e água média em Y = 0. Para a referência P-51, a face inferior fica em Y = −27,5 m na condição de calado publicada. Construir o pontão como um anel quadrado contínuo de 85 m de lado externo e quatro colunas. Reservar a abertura interna e a seção das colunas como parâmetros livres.</p>
+<p>Na descida atual a 60 m, o jogador já estaria cerca de 32,5 m abaixo da base imersa. Mostrar o anel por cima do mergulhador na volta. Abaixo dele, deixar água aberta entre os feixes de linhas. <a href="#AL">AL</a> · <a href="#NU">NU</a> · <a href="#IE">IE</a></p></section>
+<section><h3>02 &nbsp; Convés e voo</h3>
+<p>Começar pela vista aérea da P-51. Posicionar o helideque em balanço em uma extremidade e a lança do queimador na outra. Separar os volumes de geração e compressão. Conferir os espaços vazios entre módulos na foto da P-56 e as faixas pretas e amarelas nas colunas da P-52.</p>
+<p>Para o drone, variar a silhueta com guindastes, passarelas, baleeiras, antenas e escadas. Usar as pessoas e os veículos das fotos como verificação visual aproximada. <a href="#AR">AR</a> · <a href="#56">56</a> · <a href="#OE">OE</a> · <a href="#UT">UT</a></p></section>
+<section><h3>03 &nbsp; ROV e leito marinho</h3>
+<p>Manter o fundo a 1.225 m na missão inspirada na P-51. Separar visualmente as linhas de ancoragem, os risers de produção e o cabo do robô. Distribuir os risers em grupos com curvas suaves. A ficha de construção informa quantidades, sem determinar trajetórias ou posições.</p>
+<p>No fundo, variar as estruturas repetidas do jogo. Usar conjuntos de válvulas sobre poços, um coletor submarino, linhas de interligação e umbilicais. O esquema da Bacia de Santos ajuda a entender funções. A posição de cada peça na missão é fictícia. <a href="#EQ">EQ</a> · <a href="#RI">RI</a></p></section>
+<section><h3>04 &nbsp; Interior e Night Shift</h3>
+<p>A capacidade publicada para a P-51 é de 200 pessoas. Tratar os três andares jogáveis como um recorte do módulo habitável. Conservar as seis áreas de inspeção e representar a continuidade do edifício com corredores, outras portas de camarotes e escadas entre níveis.</p>
+<p>Nos enquadramentos noturnos, diferenciar a luz de trabalho nos módulos, a luz das janelas e a sinalização do helideque. As cores e posições finais precisam de referências próprias. <a href="#IE">IE</a> · <a href="#DP">DP</a></p></section>
+</div>
+<h2>O que falta para uma réplica fiel</h2>
+<p>Não localizei um arranjo geral completo e cotado, plantas de todos os pisos ou CAD público verificável das quatro unidades. A escala geral é defensável. Para validar os detalhes, os documentos mais úteis seriam uma elevação lateral com linha d’água, uma seção do pontão com os eixos das colunas e vistas superiores dos conveses com cotas. Até lá, manter editáveis a altura dos pisos, a abertura do anel, a bitola das colunas, os comprimentos das lanças e a geometria do helideque.</p>
+<h2>Fontes e páginas para abrir</h2>
+<p>As medidas e notas ficam disponíveis offline. Os documentos externos requerem internet e podem mudar de endereço. Os códigos da tabela levam às entradas abaixo.</p>
+<div id="refs"></div>
+<script>
+const sources=[
+  {
+    "id": "IE",
+    "title": "Instituto de Engenharia · 2008",
+    "note": "P-51, integração do casco e ficha de dados no fim da matéria.",
+    "url": "https://www.institutodeengenharia.org.br/site/2008/05/06/petrobras-realiza-operacao-inedita-em-plataforma-totalmente-brasileira/"
+  },
+  {
+    "id": "SE",
+    "title": "Sepro · fabricação da P-51",
+    "note": "Escopo de detalhamento e ficha da unidade. A página descreve desenhos produzidos pela empresa.",
+    "url": "https://sepro.com.br/portfolio-item/plataforma-p-51/"
+  },
+  {
+    "id": "AL",
+    "title": "ALTEC · pp. 11–12",
+    "note": "Construção do pontão da P-51. Procurar “anel quadrado” se o leitor ignorar a página.",
+    "url": "https://repositorio.altecasociacion.org/bitstream/handle/20.500.13048/309/1289-1289-1-PB.pdf?isAllowed=y&sequence=1#page=11"
+  },
+  {
+    "id": "AR",
+    "title": "Portal da Indústria · p. 86",
+    "note": "P-51 em operação. Foto aérea com o flare à esquerda e o helideque à direita da imagem.",
+    "url": "https://arquivos.portaldaindustria.com.br/app/conteudo_18/2012/08/16/1409/20120822124940277054u.pdf#page=86"
+  },
+  {
+    "id": "NU",
+    "title": "NUCLEP / CNEN · p. 26",
+    "note": "Blocos de aço dos pontões e das colunas da P-51 e P-56 durante a fabricação. Acesso pode passar pelo portal gov.br.",
+    "url": "https://www.gov.br/cnen/pt-br/avulsos/nuclep-presentation-nea-pdf#page=26"
+  },
+  {
+    "id": "56",
+    "title": "Petrobras · apresentação, p. 10",
+    "note": "P-56 vista do estaleiro. Dimensões, altura, profundidade de ancoragem e relação com a P-51.",
+    "url": "https://mz-filemanager.s3.amazonaws.com/25fdf098-34f5-4608-b7fa-17d60b2de47d/apresentacoescentral-de-downloads/bf2da7c2d7124a6444a715c0b392a544d32a61d91324889d271389c010e0306b/presidente_jose_sergio_gabrielli_de_azevedo_cadeia.pdf#page=10"
+  },
+  {
+    "id": "52",
+    "title": "Portal Naval · 13/06/2007",
+    "note": "Batismo da P-52. Dimensões totais e quantidades no quadro final.",
+    "url": "https://portalnaval.com.br/noticia/lula-preside-a-cerimonia-de-batismo-da-p-52-em-angra-dos-reis-1/"
+  },
+  {
+    "id": "OE",
+    "title": "Matos et al. · Ocean Engineering 38, 2011",
+    "note": "PDF pp. 4–5, páginas impressas 2230–2231. Figura 3 com vista da P-52, tabela 1 com propriedades do modelo e seção 3.1 sobre o ensaio.",
+    "url": "https://repositorio.usp.br/directbitstream/9b17d73c-9e95-4c02-8662-0341acc1d2cc/Simos-2011-Second-order%20resonant%20heave%2C%20roll%20and%20pitch%20motions%20of%20a%20deep-draft%20ok.pdf#page=5"
+  },
+  {
+    "id": "55",
+    "title": "Petrobras · comunicado de 02/01/2014, p. 1",
+    "note": "Campo de Roncador. Medidas específicas do casco da P-55.",
+    "url": "https://mz-filemanager.s3.amazonaws.com/25fdf098-34f5-4608-b7fa-17d60b2de47d/comunicados-ao-mercadocentral-de-downloads/107202ad94c2ae8c071ed180e900c7b8c3770fd11bbeef6850c2c55191defe41/plataforma_p55_entra_em_operacao_no_campo_de_roncador.pdf#page=1"
+  },
+  {
+    "id": "UT",
+    "title": "UTC Engenharia · relatório de 2013, PDF p. 15",
+    "note": "Páginas impressas 24–25. Usar a foto à direita, saída da P-55 de Rio Grande.",
+    "url": "https://kmzconteudo.com.br/wp-content/uploads/2024/10/2013_UTC-Engenharia_-2013.pdf#page=15"
+  },
+  {
+    "id": "A1",
+    "title": "ANAC · Portaria 17.961/2025",
+    "note": "P-51, art. 1º, itens VI–VIII.",
+    "url": "https://www.anac.gov.br/assuntos/legislacao/legislacao-1/portarias/2025/portaria-17961"
+  },
+  {
+    "id": "M1",
+    "title": "Marinha · certificação 075/2025",
+    "note": "P-51, itens VI–VIII.",
+    "url": "https://www.marinha.mil.br/dpc/sites/www.marinha.mil.br.dpc/files/helidecks/certificacao/Certifica%C3%A7%C3%A3o-075-2025_-_PETROBRAS_51_assinado.pdf#page=1"
+  },
+  {
+    "id": "A2",
+    "title": "ANAC · Portaria 16.497/2025",
+    "note": "P-52, art. 1º, itens VI–VIII.",
+    "url": "https://www.anac.gov.br/assuntos/legislacao/legislacao-1/portarias/2025/portaria-16497"
+  },
+  {
+    "id": "M2",
+    "title": "Marinha · certificação 019/2025",
+    "note": "P-52, itens VI–VIII.",
+    "url": "https://www.marinha.mil.br/dpc/sites/www.marinha.mil.br.dpc/files/helidecks/certificacao/Certifica%C3%A7%C3%A3o-019-2025_-_PETROBRAS_52_assinado.pdf#page=1"
+  },
+  {
+    "id": "M5",
+    "title": "Marinha · certificação 049/2025",
+    "note": "P-55, item VI.",
+    "url": "https://www.marinha.mil.br/dpc/sites/www.marinha.mil.br.dpc/files/helidecks/certificacao/Certifica%C3%A7%C3%A3o-049-2025_-_PETROBRAS_55_-_P-55_assinado.pdf#page=1"
+  },
+  {
+    "id": "A6",
+    "title": "ANAC · Portaria 16.969/2025",
+    "note": "P-56, art. 1º, itens VI–VIII.",
+    "url": "https://www.anac.gov.br/assuntos/legislacao/legislacao-1/portarias/2025/portaria-16969"
+  },
+  {
+    "id": "DP",
+    "title": "Marinha · índice da DPC",
+    "note": "Para detalhamento futuro, consultar a entrada NORMAM 223 sobre helideques. O PDF integral não foi verificado nesta pesquisa.",
+    "url": "https://www.marinha.mil.br/dpc/normas-autoridade-maritima-brasileira"
+  },
+  {
+    "id": "EQ",
+    "title": "Petrobras · seis equipamentos submarinos",
+    "note": "Fotos e ilustrações de árvores de natal molhadas, manifolds, risers e umbilicais.",
+    "url": "https://nossaenergia.petrobras.com.br/w/inovacao/equipamentos-submarinos"
+  },
+  {
+    "id": "RI",
+    "title": "Petrobras · RIMA da Bacia de Santos, p. 9",
+    "note": "Esquema de interligação do sistema submarino. Referência funcional de outra bacia.",
+    "url": "https://comunicabaciadesantos.petrobras.com.br/documents/d/comunica-bacia-de-santos/rima-etapa-4-rev01-pdf-1#page=9"
+  },
+  {
+    "id": "FE",
+    "title": "Ficha P-51 / P-52 · projeto de 2002/03",
+    "note": "Cópia de terceiros. Apenas para documentar a divergência dos valores preliminares.",
+    "url": "https://www.scribd.com/doc/86974648/semirefMarlimSul-Roncador"
+  }
+];
+const units=[
+ {id:'P-51',field:'Marlim Sul',scope:'geral',length:125,width:110,ringWidth:85,columns:4,draft:27.5,water:1225,helideck:59.52,risers:85,moorings:16,berths:200,
+ note:'Referência principal. O estudo de fabricação descreve dois blocos em C unidos no mar. A base formada por eles recebeu quatro colunas. A foto aérea ajuda a posicionar os volumes sobre o casco.',
+ facts:'Calado de 27,5 m. Na ficha de construção constam 85 risers, 16 linhas de ancoragem e acomodações para 200 pessoas. A fonte distingue o peso de 48 mil toneladas do deslocamento de 85 mil toneladas.',
+ refs:['IE','SE','AL','AR','A1','M1']},
+ {id:'P-52',field:'Roncador',scope:'geral',length:125,width:110,height:101,water:1800,helideck:32.02,risers:68,moorings:16,berths:200,
+ note:'A fotografia da figura 3 do artigo da USP mostra o conjunto após a união do convés com o casco. Observar a distância livre entre a superfície da água e o convés e a montagem em balanço do helideque.',
+ facts:'A ficha de 2007 informa 101 m de altura, 68 risers, 16 amarrações e acomodações para 200 pessoas. As dimensões do modelo ensaiado estão separadas abaixo.',
+ refs:['52','OE','A2','M2']},
+ {id:'P-55',field:'Roncador',scope:'casco',length:94,width:94,height:43,water:1800,helideck:41.27,
+ note:'A Petrobras identifica explicitamente o casco como o objeto medido. A foto da UTC mostra a unidade durante a saída do estaleiro. Usar para estudar o perfil e a relação entre colunas e convés.',
+ facts:'O casco tem 43 m de altura. Preservar esta geometria como variante separada. O comunicado de entrada em operação informa 17 poços previstos no projeto.',
+ refs:['55','UT','M5']},
+ {id:'P-56',field:'Marlim Sul',scope:'geral',length:125,width:110,height:137,water:1670,helideck:31.9,
+ note:'A apresentação da Petrobras identifica a P-51 como projeto de origem. A foto de estaleiro mostra as colunas expostas, as estruturas em balanço e o perfil dos guindastes.',
+ facts:'Altura publicada de 137 m. A apresentação não discrimina os pontos extremos usados para medir a altura. Evitar transferir esse valor para a P-51.',
+ refs:['56','NU','A6']}
+];
+const get=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('pt-BR')+' m';
+const links=u=>u.refs.map(r=>'<a href="#'+r+'">'+r+'</a>').join(' · ');
+function select(u){
+  for(const b of get('tabs').children)b.setAttribute('aria-pressed',String(b.textContent===u.id));
+  get('field').textContent=u.field.toUpperCase()+'  /  '+u.scope.toUpperCase();
+  get('title').textContent=u.id;
+  get('note').textContent=u.note;
+  get('facts').textContent=u.facts;
+  get('links').innerHTML=links(u);
+  get('plan').style.width=88*u.length/125+'%';
+  get('plan').style.aspectRatio=u.length+' / '+u.width;
+  get('dimensions').textContent=u.length+' × '+fmt(u.width);
+  get('inner').hidden=!u.ringWidth;
+  if(u.ringWidth){
+    get('inner').style.width=u.ringWidth/u.length*100+'%';
+    get('inner').style.height=u.ringWidth/u.width*100+'%';
+    get('inner').innerHTML='<b>Pontão<br>85 × 85 m</b>';
+  }
+  get('caption').textContent=u.ringWidth?'A linha tracejada indica o contorno externo do pontão.':u.scope==='casco'?'Casco isolado. O convés pode ultrapassar este contorno.':'Dimensões gerais. Contorno do pontão em aberto.';
+}
+for(const u of units){
+  const b=document.createElement('button');b.textContent=u.id;b.onclick=()=>select(u);get('tabs').append(b);
+  get('rows').insertAdjacentHTML('beforeend','<tr>'+[u.id,u.field,u.length+' × '+u.width+' ('+u.scope+')',fmt(u.helideck),fmt(u.water),links(u)].map(v=>'<td>'+v+'</td>').join('')+'</tr>');
+}
+for(const s of sources){
+  const el=document.createElement('div');el.id=s.id;
+  const a=document.createElement('a');a.href=s.url;a.textContent=s.url;
+  const code=document.createElement('code');code.append(a);
+  const b=document.createElement('b');b.textContent=s.id+'  /  '+s.title;
+  el.append(b,document.createElement('br'),s.note,code);get('refs').append(el);
+}
+get('export').onclick=()=>{
+  const doc={unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));
+  a.download='rig-02-referencias.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+select(units[0]);
+</script>
+</html>
