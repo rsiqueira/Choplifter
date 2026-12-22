@@ -34,9 +34,6 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   box(steel,-41.46,44.4,19,.22,.14,1.72);
 
   label(rig,'SAÍDA  ←',-41.32,44.73,19,1.65,.41,'#087464','#fff',Math.PI/2);
-  box(0xbe381f,-34.63,43.2,24.66,1.4,2.4,.15);
-  box(ink,-34.63,43.58,24.75,.61,.65,.06);
-  bar(silver,[-34.17,42.9,24.81],[-34.17,43.23,24.81],.05);
   for(const x of [-40,-27]){
     box(0xa92b19,x,42.85,24.76,.88,1.28,.4);
     box(0xc5311c,x,42.85,24.962,.81,1.21,.012);
@@ -74,8 +71,8 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   for(const s of [-1,1]){
     box(cream,-33+s*1.06,43.36,27.48,.12,2.72,5.9);
     box(steel,-33+s*.99,42.09,27.48,.04,.15,5.9);
-    bar(silver,[-33+s*.925,42.91,24.66],[-33+s*.925,42.91,30.29],.041);
-    for(const z of [24.66,25.9,27.2,28.5,30.29])
+    bar(silver,[-33+s*.925,42.91,s<0?25.56:24.83],[-33+s*.925,42.91,30.29],.041);
+    for(const z of [s<0?25.56:24.83,25.9,27.2,28.5,30.29])
       bar(steel,[-33+s*.925,42.91,z],[-33+s,42.79,z],.027);
   }
   for(let j=0;j<6;j++){
@@ -149,20 +146,136 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   bulb.position.set(-33,44.32,27.57);rig.add(bulb);
   box(steel,-33,44.52,30.42,2.24,.53,.14);
   label(rig,'CONTROLE',-33,44.51,30.51,1.69,.36,'#123e50');
-  box(0xeaa918,-32.14,43.35,27.81,.28,.49,.42);
-  label(rig,'SOS',-32.29,43.4,27.81,.35,.12,'#af281e','#ffffff',-facing);
+  // Recessed call button and speaker behind the protective side cheeks.
+  box(dark,-32.024,43.35,27.81,.066,.576,.413);
+  box(0xeaa918,-32.115,43.35,27.81,.155,.524,.365);
+  for(const s of [-1,1]){
+    box(yellow,-32.195,43.35,27.81+s*.168,.107,.523,.026);
+    for(const y of [43.136,43.56])bar(dark,[-32.19,y,27.81+s*.122],[-32.206,y,27.81+s*.122],.016);
+  }
+  for(let j=0;j<5;j++)box(ink,-32.197,43.475+j*.018,27.81,.013,.009,.156);
+  bar(ink,[-32.18,43.234,27.81],[-32.213,43.234,27.81],.149);
+  bar(red,[-32.213,43.234,27.81],[-32.239,43.234,27.81],.106);
+  label(rig,'SOS',-32.203,43.389,27.81,.224,.089,'#af281e','#ffffff',-facing);
+  bar(steel,[-32.08,43.61,27.81],[-32.08,44.52,27.81],.032);
+  cyl(dark,-32.08,43.633,27.81,.034,.073);
   box(ink,-32.04,43.57,26.58,.07,.83,1.57);
   label(rig,'RIG 02   •   CCR   →',-32.09,43.57,26.58,1.45,.63,'#196657','#fff',-facing);
-  bar(0xb02014,[-33.98,44.17,25.11],[-33.81,44.17,25.11],.25);
-  cyl(0xb52f20,-33.83,42.49,25.03,.131,.83);
-  cyl(ink,-33.83,42.95,25.03,.066,.11);
-  box(0x917358,-33.71,43.19,23.77,.082,2.26,1.32);
-  bar(silver,[-33.59,43.09,23.24],[-33.59,43.09,23.44],.043);
-  bar(steel,[-33.79,43.68,23.75],[-33.64,43.68,23.75],.52);
-  bar(ink,[-33.63,43.68,23.75],[-33.61,43.68,23.75],.43);
+  // Lined steel jamb, compression seal, threshold and strike plate.
+  for(const s of [-1,1]){
+    const x=-33+s*.794;
+    box(0x486273,x,43.215,24.64,.161,2.335,.145);
+    box(silver,x,43.215,24.719,.119,2.32,.018);
+    box(ink,x-s*.074,43.215,24.715,.022,2.32,.048);
+    for(const y of [42.18,42.72,43.25,43.8,44.27])
+      bar(dark,[x,y,24.726],[x,y,24.739],.023);
+    for(const y of [42.27,42.37,42.47])box(steel,x,y,24.734,.074,.02,.014);
+  }
+  box(steel,-33,44.367,24.625,1.75,.105,.192);
+  box(ink,-33,44.042,24.594,1.46,.033,.144);
+  box(silver,-33,42.063,24.47,1.42,.035,.19);
+  for(let i=0;i<4;i++)box(dark,-33,42.082,24.41+i*.04,1.38,.005,.013);
+  box(silver,-32.272,43.09,24.496,.037,.284,.127);
+  box(ink,-32.284,43.09,24.55,.026,.108,.038);
+
+  // Wall-mounted sounder with slotted grille and ruby beacon.
+  const ax=-33.877,az=25.29;
+  box(dark,-33.98,44.06,az,.056,.478,.324);
+  box(0xb42117,ax,43.998,az,.198,.282,.277);
+  box(0x721c18,ax,43.995,az+.142,.161,.214,.016);
+  for(let i=0;i<7;i++)box(red,ax,43.91+i*.029,az+.157,.17,.013,.037);
+  cyl(ink,ax,44.153,az,.115,.037);
+  cyl(0xe7361c,ax,44.23,az,.096,.119);
+  prim(ball,0xf24324,ax,44.285,az,.192,.106,.192);
+  for(let i=0;i<4;i++)cyl(0xff633d,ax,44.187+i*.024,az,.099,.007);
+  for(const s of [-1,1])bar(steel,[ax+s*.079,44.16,az+.075],[ax+s*.079,44.31,az+.075],.009);
+  bar(steel,[ax-.08,44.31,az+.075],[ax+.08,44.31,az+.075],.009);
+  box(dark,ax,43.84,az+.128,.22,.08,.042);
+  label(rig,'ALARME',ax,43.84,az+.151,.213,.056,'#ac2017');
+
+  // Extinguisher cradle, bottle, valve, pressure dial and rubber hose.
+  const ex=-33.813,ez=25.22;
+  box(dark,-33.981,42.54,ez,.05,.835,.244);
+  box(steel,ex,42.144,ez,.343,.037,.33);
+  cyl(ink,ex,42.201,ez,.128,.078);
+  cyl(0xc92616,ex,42.55,ez,.127,.648);
+  prim(ball,0xd82c19,ex,42.868,ez,.254,.161,.254);
+  for(const y of [42.296,42.774])cyl(dark,ex,y,ez,.131,.034);
+  cyl(0xbd852e,ex,42.966,ez,.046,.079);
+  box(ink,ex,43.01,ez,.086,.065,.09);
+  for(const dy of [0,.068])bar(dark,[ex,43.03,ez],[ex+.043,43.02+dy,ez-.178],.025,true);
+  bar(steel,[ex,43,ez],[ex,43,ez+.092],.066);
+  bar(ivory,[ex,43,ez+.092],[ex,43,ez+.099],.052);
+  bar(red,[ex,43,ez+.101],[ex+.011,43.016,ez+.101],.005);
+  prim(new T.TorusGeometry(.03,.004,5,16),yellow,ex+.063,43.021,ez+.034,1,1,1);
+  const hosePath=new T.CatmullRomCurve3([V(ex,42.99,ez),V(ex+.095,42.98,ez),
+    V(ex+.158,42.884,ez),V(ex+.148,42.62,ez),V(ex+.153,42.47,ez+.046)]);
+  prim(new T.TubeGeometry(hosePath,18,.014,8,false),ink,0,0,0,1,1,1);
+  bar(dark,[ex+.153,42.47,ez+.046],[ex+.155,42.339,ez+.067],.044);
+  label(rig,'EXTINTOR',ex,42.689,ez+.13,.174,.054,'#f2ebdd','#af2314');
+  label(rig,'ABC',ex,42.585,ez+.132,.149,.093,'#901d14','#ffffff');
+  for(let j=0;j<6;j++)box(ivory,ex,42.41+j*.017,ez+.13,.128,.008,.006);
+  finish(rig);
+
+  // The open leaf pivots into the room. Cut the sight glass through the
+  // entire slab so the view through it moves naturally with the camera.
+  const leaf=new T.Group();
+  leaf.position.set(-33.694,42.096,24.39);leaf.rotation.y=-.278;rig.add(leaf);
+  const outlineDoor=new T.Shape();
+  outlineDoor.moveTo(0,0);outlineDoor.lineTo(1.37,0);outlineDoor.lineTo(1.37,2.19);
+  outlineDoor.lineTo(0,2.19);outlineDoor.closePath();
+  const aperture=new T.Path(),portY=1.527,portZ=-.748;
+  aperture.absarc(-portZ,portY,.222,0,2*Math.PI,true);
+  outlineDoor.holes.push(aperture);
+  const slab=new T.ExtrudeGeometry(outlineDoor,{depth:.059,bevelThickness:.005,bevelSize:.005,bevelSegments:2,curveSegments:28});
+  slab.rotateY(facing);
+  prim(slab,0xc7d2cb,-.0295,0,0,1,1,1);
+  const pane=new T.Mesh(new T.CircleGeometry(.221,56),new T.ShaderMaterial({
+    transparent:true,side:T.DoubleSide,depthWrite:false,
+    vertexShader:`varying vec3 eye;
+      void main(){
+        eye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec3 eye;
+      void main(){
+        vec3 n=normalize(cross(dFdx(eye),dFdy(eye)));
+        vec3 ray=normalize(eye);
+        vec3 r=reflect(ray,n);
+        float fresnel=pow(1.-abs(dot(ray,n)),4.);
+        float strip=1.-smoothstep(.008,.029,abs(r.y+.18*r.z-.17));
+        gl_FragColor=vec4(mix(vec3(.19,.44,.54),vec3(.94,.98,1.),strip),.14+.48*fresnel+.26*strip);
+        #include <colorspace_fragment>
+      }`
+  }));
+  pane.position.set(0,portY,portZ);pane.rotation.y=facing;leaf.add(pane);
+  const trim=new T.TorusGeometry(.248,.025,8,56);
+  const seal=new T.TorusGeometry(.22,.009,6,56);
+  for(const s of [-1,1]){
+    const q=new T.Quaternion().setFromAxisAngle(V(0,1,0),facing);
+    prim(trim,silver,s*.039,portY,portZ,1,1,1,q);
+    prim(seal,ink,s*.044,portY,portZ,1,1,1,q);
+    for(let j=0;j<12;j++){
+      const y=portY+.248*sin(j*Math.PI/6),z=portZ+.248*cos(j*Math.PI/6);
+      bar(dark,[s*.06,y,z],[s*.068,y,z],.014);
+    }
+    box(steel,s*.037,.184,-.685,.01,.295,1.28);
+    for(const z of [-.058,-1.31])box(0x899e9e,s*.037,1.244,z,.01,1.78,.016);
+    box(steel,s*.045,1.005,-1.242,.025,.249,.098);
+    bar(dark,[s*.04,1.06,-1.24],[s*.116,1.06,-1.24],.042);
+    bar(silver,[s*.116,1.06,-1.24],[s*.116,1.06,-1.022],.031);
+    bar(ink,[s*.05,.94,-1.24],[s*.07,.94,-1.24],.035);
+  }
+  for(const y of [.24,1.05,1.936]){
+    cyl(steel,0,y,0,.029,.177);
+    box(silver,.04,y,-.066,.016,.142,.095);
+  }
+  box(steel,.056,2.084,-.272,.047,.101,.378);
+  label(leaf,'CONTROLE',.044,1.126,portZ,.466,.092,'#164556','#fff',facing);
+  finish(leaf);
   for(let i=0;i<24;i++){
-    const pt=a=>[-33.71+1.38*cos(a),42.074,24.4-1.38*sin(a)];
-    bar(0xc22920,pt(i*Math.PI/48),pt((i+1)*Math.PI/48),.05,true);
+    const pt=a=>[-33.694+1.37*cos(a),42.064,24.39-1.37*sin(a)];
+    bar(0xc22920,pt(i*(facing-.278)/24),pt((i+1)*(facing-.278)/24),.017,true);
   }
   for(const x of [-35.22,-30.78]){
     box(ivory,x,43.77,20.87,.34,3.49,.34);
