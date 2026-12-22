@@ -75,6 +75,17 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    await move("",4);
    assert.equal(await page.textContent("#chapter"),"Aproximação");
    assert.ok(+await page.inputValue('#seek')>0);
+   for(const full of [true,false]){
+     await page.evaluate(()=>{
+       window.fullChange=new Promise(resolve=>{
+         const timer=setTimeout(()=>resolve('timeout'),5000);
+         document.addEventListener('fullscreenchange',()=>{clearTimeout(timer);resolve(!!document.fullscreenElement)},{once:true});
+       });
+     });
+     await page.keyboard.press('f');
+     assert.equal(await page.evaluate(()=>window.fullChange),full);
+     assert.equal(await page.textContent('#play'),'Pausar');
+   }
    assert.deepEqual(errors,[]);console.log('Portable tour, flight, drone, ROV, pause and recovery OK');
  }finally{await browser.close();fs.unlinkSync(html);fs.rmdirSync(dir)}
 })();

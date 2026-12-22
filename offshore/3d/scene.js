@@ -488,6 +488,12 @@ function pause(){
 $('action').onclick=()=>paused?pause():action();
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(k==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat&&document.fullscreenEnabled){
+    e.preventDefault();
+    const toggle=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+    toggle.catch(err=>console.warn('Tela cheia indisponível',err));
+    return;
+  }
   if(!craft||!['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright',' ','p','escape'].includes(k))return;
   e.preventDefault();if(e.repeat)return;
   if(k===' ')paused?pause():action();
