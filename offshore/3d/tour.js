@@ -44,7 +44,8 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [241,150,174,105,-1112,-43,32],[244,209,151,32,-1130,-42,35],
     [248,225,109,-65,-1155,-41,40],[252,207,70,-132,-1190,-38,43],
     [256,184,32,-138,-1210,-24,47],[260,182,24,-139,-1205,-9,53],
-    [264,186,23,-140,-1201,4,63]
+    [264,186,23,-138,-1201,4,63],
+    [270,194,24,-134,-1205,4,63]
   ];
   // Monotone Hermite interpolation keeps the eye within the doorway on each axis.
   function pose(t){
@@ -63,6 +64,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     });
   }
   const fog=new T.FogExp2(0x09536b,.031),lens=wetLens(T,renderer),split=waterline(T,renderer);
+  const routeEnd=keys[keys.length-1][0];
   const seek=$('seek'),end=+seek.max;
   const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   $('duration').textContent=clock(end);
@@ -108,7 +110,8 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     // Renew after each frame. Web Audio can fade independently if rendering stalls.
     const now=ctx.currentTime,volume=audio.master.gain;
     volume.cancelScheduledValues(now);
-    volume.setTargetAtTime(running&&!muted?1:0,now,.015);
+    const fade=1-T.MathUtils.smoothstep(time,end-4,end);
+    volume.setTargetAtTime(running&&!muted?fade:0,now,.015);
     if(running&&!muted)volume.setTargetAtTime(0,now+.25,.035);
     const audible=running&&!muted;
     audio.supplyHorn(audible?time-130:-1);
@@ -143,7 +146,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
   $('play').onclick=()=>{if(time>=end)time=0;play(!running)};
   let map;
   function showRoute(on){
-    if(on&&!map)map=tourMap(T,scene,pose,end);
+    if(on&&!map)map=tourMap(T,scene,pose,routeEnd);
     if(map)map.group.visible=on;
     $('routeInfo').hidden=!on;
     $('route').setAttribute('aria-pressed',String(on));
@@ -217,7 +220,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
       t=time;
       $('chapter').textContent=chapters.filter(([start])=>start<=t).pop()[1];
       const deg=Math.PI/180;
-      const [x,y,z,yaw,pitch,fov]=pose(t);
+      const [x,y,z,yaw,pitch,fov]=pose(Math.min(t,routeEnd));
       camera.position.set(x,y,z);camera.rotation.set(pitch*deg,-yaw*deg,0,'YXZ');
       camera.fov=Math.min(105,2*Math.atan(Math.tan(fov*deg/2)*Math.max(1,1.48/camera.aspect))/deg);
       camera.updateProjectionMatrix();
@@ -238,7 +241,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
         camera.rotation.y-=Math.atan2(Math.sin(delta),Math.cos(delta))*follow;
         camera.rotation.x=T.MathUtils.lerp(pitch*deg,Math.atan2(dy,Math.hypot(dx,dz)),follow);
       }
-      updateSea(t,night,T.MathUtils.smoothstep(t,133,186));updateFlare(t);
+      updateSea(t,night,T.MathUtils.smoothstep(t,133,186),T.MathUtils.smoothstep(t,routeEnd,end));updateFlare(t);
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);

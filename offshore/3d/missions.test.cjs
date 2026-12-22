@@ -57,7 +57,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
      assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
-     assert.equal(await page.textContent('#duration'),'4:24');
+     assert.equal(await page.textContent('#duration'),'4:40');
      if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
