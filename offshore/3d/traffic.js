@@ -185,7 +185,26 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
       if(pad){
         const y=roof-4,p=bow*.82;
         for(const s of sides)bar(ivory,[s*4,h,p*.82],[s*6,y,p],.52);
-        cyl(green,0,y,p,9,.58);
+        // A single mipmapped surface keeps the markings stable at long range.
+        const canvas=document.createElement('canvas');
+        canvas.width=canvas.height=512;
+        const g=canvas.getContext('2d');
+        g.scale(512/18,512/18);g.translate(9,9);
+        g.fillStyle='#186759';g.fillRect(-9,-9,18,18);
+        g.strokeStyle='#ffbb40';g.lineWidth=.33;
+        g.beginPath();g.arc(0,0,6,0,2*Math.PI);g.stroke();
+        g.fillStyle='#f4eee1';
+        for(const s of sides)g.fillRect(s*1.65-.5,-3,1,6);
+        g.fillRect(-1.65,-.5,3.3,1);
+        const map=new T.CanvasTexture(canvas);
+        map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+        const deckGeo=new T.CylinderGeometry(9,9,.58,64);
+        const {normal,uv}=deckGeo.attributes;
+        // Side and underside sample an unmarked green corner of the texture.
+        for(let i=0;i<uv.count;i++)if(normal.getY(i)<.99)uv.setXY(i,0,0);
+        const deckMesh=new T.Mesh(deckGeo,new T.MeshStandardMaterial({map,roughness:.85}));
+        deckMesh.position.set(0,y,p);deckMesh.castShadow=deckMesh.receiveShadow=true;
+        group.add(deckMesh);
         shipPad.position.set(0,y+.29,p);
         group.add(shipPad);
         const edgeLights=new T.InstancedMesh(new T.CylinderGeometry(.115,.15,.16,10),
@@ -199,10 +218,6 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
           bar(steel,[s*4,h,p+4],[s*6,y-.22,p-4],.34);
           bar(steel,[s*4,h,p+4],[s*6,y-.22,p+4],.34);
         }
-        const pt=a=>[6*Math.cos(a),y+.35,p+6*Math.sin(a)];
-        for(let j=0;j<32;j++)bar(gold,pt(j*Math.PI/16),pt((j+1)*Math.PI/16),.33);
-        for(const s of sides)box(ivory,s*1.65,y+.30,p,1,.02,6);
-        box(ivory,0,y+.303,p,4,.023,1);
       }
     }
     for(const z of big?[-38,36]:pad?[length*.02]:[]){
