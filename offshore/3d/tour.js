@@ -146,7 +146,10 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
   for(const event of ['pointermove','pointerdown','keydown','focusin'])addEventListener(event,()=>{if(active)reveal()});
   function play(on){
     running=on;last=null;changed=true;reveal();
-    $('play').textContent=time>=end?'Repetir':running?'Pausar':'Continuar';
+    const control=$('play');
+    control.dataset.state=time>=end?'replay':running?'pause':'play';
+    control.textContent=time>=end?'Repetir':running?'Pausar':'Continuar';
+    control.title=control.textContent+' (Espaço)';
     ambience();
   }
   $('play').onclick=()=>{if(time>=end)time=0;play(!running)};

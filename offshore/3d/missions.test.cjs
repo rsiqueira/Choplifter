@@ -42,10 +42,14 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      assert.equal(await page.getAttribute('#sound','aria-label'),muted?'Ativar som':'Silenciar');
      assert.equal(await page.textContent('#play'),'Pausar');
    }
-   await page.keyboard.press('Space');
+   // The playback control stays clickable even after the timeline fades out.
+   await page.evaluate(()=>document.body.classList.add('cinema'));
+   assert.equal(await page.getAttribute('#play','data-state'),'pause');
+   await page.click('#play');
+   assert.equal(await page.getAttribute('#play','data-state'),'play');
    await move('',3);
    assert.equal(await page.inputValue('#seek'),'0');
-   await page.keyboard.press('Space');await move('',3);
+   await page.click('#play');await move('',3);
    assert.ok(+await page.inputValue('#seek')>0);
    for(const [at,name] of [[11,'Pouso'],[19,'Escada'],[23,'Corredor'],[29,'Sala de controle'],[30,'Supervisório'],
      [33,'Painel de vídeo'],[41,'Helideque'],[49,'Comunicações'],[58,'Área de carga'],[64,'Casa de bombas'],[68,'Amostragem'],
@@ -102,6 +106,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    assert.equal(await page.textContent('#chapter'),'Aproximação');
    await page.keyboard.press('Escape');
    assert.equal(await page.isVisible('#player'),false);
+   assert.equal(await page.isVisible('#play'),false);
    await mode('heli');await move('d',43);await move('w',45);await move('q',24);
    await snap('landing');await act();await done();
    await mode('drone');await move('e',27);await move('d',31);await move('w',23);await act();
