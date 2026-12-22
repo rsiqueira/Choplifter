@@ -59,10 +59,20 @@ code{font-size:13px;display:block;overflow-wrap:anywhere;margin-top:6px;user-sel
 <tr><td>FPSO</td><td>Produção e armazenamento</td><td>Casco comprido com módulos industriais ao longo do convés.</td></tr>
 <tr><td>Navio-sonda</td><td>Perfuração</td><td>Torre de perfuração no centro do navio.</td></tr>
 <tr><td>FPSO monocoluna</td><td>Perfuração, produção e armazenamento</td><td>Casco cilíndrico sob os conveses.</td></tr>
-<tr><td>Semissubmersível</td><td>Perfuração e produção</td><td>Convés amplo elevado sobre colunas.</td></tr>
+<tr><td>Semissubmersível</td><td>Perfuração e produção</td><td>Convés amplo elevado sobre colunas. <a href="#semi">Ler descrição da vista explodida</a>.</td></tr>
 <tr><td>Fixa</td><td>Perfuração e produção</td><td>Na ilustração, a torre se destaca sobre módulos compactos.</td></tr>
 <tr><td>Autoelevável (jack-up)</td><td>Perfuração</td><td>Pernas treliçadas que se projetam acima do convés.</td></tr>
 </tbody></table></div>
+<section id="semi">
+<h3>Semissubmersível em vista explodida</h3>
+<p>A ficha “Plataforma Semissubmersível”, fornecida em captura de tela, mostra três conjuntos separados verticalmente. No modelo montado, as colunas sustentam o convés e os módulos ficam sobre ele.</p>
+<ol>
+<li><strong>Casco.</strong> Quatro colunas com faixas amarelas e pretas se erguem sobre um pontão em anel. A abertura central deixa ver as linhas que descem para o mar.</li>
+<li><strong>Convés.</strong> Uma estrutura larga com vigas e treliças laterais distribui o espaço de instalação dos módulos.</li>
+<li><strong>Módulos superiores.</strong> O helideque avança além da borda. Três guindastes, vasos verticais amarelos, tubulações e uma torre treliçada completam a silhueta.</li>
+</ol>
+<p>A ficha destaca a mobilidade entre campos e descreve duas formas de manter a posição, por ancoragem ou por posicionamento dinâmico com propulsores. Além das funções do <a href="#TIP">infográfico geral</a>, a ficha exibe a etiqueta “Armazenamento”. A ilustração é genérica e não estabelece a capacidade de armazenamento da P-51.</p>
+</section>
 <h2 id="arte">Como aplicar ao jogo</h2>
 <div class="grid">
 <section><h3>01 &nbsp; Casco e flutuação</h3>
@@ -357,7 +367,7 @@ for(const s of sources){
   el.append(b,document.createElement('br'),s.note,code);get('refs').append(el);
 }
 get('export').onclick=()=>{
-  const doc={unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
+  const doc={semisubmersivel:get('semi').textContent.trim(),unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));
   a.download='rig-02-referencias.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
