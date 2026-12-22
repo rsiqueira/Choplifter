@@ -14,7 +14,7 @@ const {pathToFileURL}=require('node:url');
  await p.evaluate(id=>{const [mode,time]=id.split('-');document.getElementById(mode).click();
  if(time){const seek=document.getElementById('seek');seek.value=time;seek.dispatchEvent(new Event('input'))}
  window.frame(1200)},id);
- await p.screenshot({path:'preview-'+id+'.png'});
+ await p.screenshot({timeout:90000,path:'preview-'+id+'.png'});
  }
  if(errors.length)throw Error(errors.join('\n'));console.log('WebGL OK',process.argv.slice(2));
  }finally{await browser.close()}

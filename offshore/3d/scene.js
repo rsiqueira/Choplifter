@@ -103,10 +103,13 @@ function rail(a,b,h=1.15){
   }
   for(const offset of [h,h*.5])bar(yellow,[a[0],a[1]+offset,a[2]],[b[0],b[1]+offset,b[2]],.084);
 }
-function level(x,y,z,w,d,col=steel){
+function level(x,y,z,w,d,col=steel,landing=false){
   box(col,x,y-.18,z,w,.36,d);
   for(const s of signs){
-    rail([x-w/2,y,z+s*d/2],[x+w/2,y,z+s*d/2]);
+    if(landing&&s===1){
+      rail([x-w/2,y,31],[-34.22,y,31]);
+      rail([-31.78,y,31],[x+w/2,y,31]);
+    }else rail([x-w/2,y,z+s*d/2],[x+w/2,y,z+s*d/2]);
     rail([x+s*w/2,y,z-d/2],[x+s*w/2,y,z+d/2]);
   }
 }
@@ -172,7 +175,7 @@ for(let k=0;k<4;k++){
   for(const x of [-19,-7])box(steel,x,y+2,21.6,.26,4,.26);
   rail([-20,y+4,21.75],[-6,y+4,21.75]);
 }
-level(-32,42,11,24,40,white);
+level(-32,42,11,24,40,white,true);
 finish(rig);
 const updateRoom=controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer});
 const operator=crew({T,prim,ball:new T.SphereGeometry(.5,16,12),box,bar,cyl,label,finish,rig});
@@ -196,6 +199,7 @@ for(const z of [28,35,42]){
 const oct=new T.CylinderGeometry(1,1,1,8,1,false,PI/8);
 prim(oct,dark,-56,38.45,35,14.35,1,14.35);
 prim(oct,green,-56,39,35,13.8,.16,13.8);
+deckSurface(T,rig,-56,39.088,35,27.58,27.58,true);
 const ring=new T.Mesh(new T.RingGeometry(7.7,8.14,80),new T.MeshBasicMaterial({color:yellow}));
 ring.rotation.x=-PI/2;ring.position.copy(pad);ring.position.y+=.1;rig.add(ring);
 for(const s of signs)box(white,-56+s*1.65,39.12,35,1,.06,6);
@@ -207,8 +211,27 @@ for(let j=0;j<24;j++){
 box(steel,-39,38.85,34,11,.3,6);
 for(const x of [-42,-35]){
   bar(grey,[x,26,34],[x,39,34],.45);
-  rail([x,39,31],[x,39,37]);
+
 }
+// Landing and stairs from the H deck to the control-room vestibule.
+box(steel,-33,41.88,32.1,2.6,.24,2.2);
+deckSurface(T,rig,-33,42.014,31.8,2.5,2.78);
+for(const s of signs){
+  const x=-33+s*1.22;
+  rail([x,42,31],[x,42,33.2]);
+  bar(yellow,[x,43.15,33.2],[x,40.15,37.7],.067);
+  bar(yellow,[x,42.58,33.2],[x,39.58,37.7],.054);
+  bar(steel,[x,41.86,33.2],[x,38.86,37.7],.18,true);
+  for(let j=1;j<=3;j++)cyl(yellow,x,42.57-j,33.2+j*1.5,.037,1.15);
+}
+for(let i=0;i<16;i++){
+  const y=42-(i+1)*3/16,z=33.2+(i+.5)*4.5/16;
+  box(dark,-33,y-.04,z,2.44,.08,.29);
+  box(yellow,-33,y,z+.12,2.44,.016,.045);
+}
+box(steel,-38.5,38.87,37,13.8,.26,4);
+rail([-45,39,39],[-31.6,39,39]);
+rail([-31.6,39,39],[-31.6,39,34]);
 label(rig,'RIG 02',-56,38.41,48.28,8,1.05,'#162638');
 // Production modules, pipe racks, vertical separators and cooling banks.
 for(const [cx,cz,w,d,n] of [[-26,-23,34,24,2],[2,14,29,33,2],[30,-16,25,43,3],[31,19,22,17,2],[2,-23,19,28,3]]){
@@ -255,7 +278,8 @@ for(let i=0;i<8;i++){
 // Riser balcony vignette, viewed from the deck looking out towards +Z.
 function riserBalcony(){
   const stripe=new T.TorusGeometry(.318,.092,20,12,.34);
-  const ring=new T.TorusGeometry(.318,.086,20,96);
+  deckSurface(T,rig,-56,39.088,35,27.58,27.58,true);
+const ring=new T.TorusGeometry(.318,.086,20,96);
   const line=new T.TorusGeometry(.429,.011,8,80);
   const yaw=a=>new T.Quaternion().setFromAxisAngle(V(0,0,1),a);
   for(const x of [0,18,-18]){
