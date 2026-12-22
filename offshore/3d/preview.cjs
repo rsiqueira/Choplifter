@@ -11,7 +11,8 @@ const {pathToFileURL}=require('node:url');
  await p.goto(pathToFileURL(__dirname+'/index.html').href);
 
  for(const id of process.argv.length>2?process.argv.slice(2):['hull','rig','water']){
- await p.evaluate(id=>{const [mode,time]=id.split('-');document.getElementById(mode).click();
+ await p.evaluate(id=>{const [mode,time]=id.split('-');document.getElementById(mode==='route'?'tour':mode).click();
+ if(mode==='route')document.getElementById('route').click();
  if(time){const seek=document.getElementById('seek');seek.value=time;seek.dispatchEvent(new Event('input'))}
  window.frame(1200)},id);
  await p.screenshot({timeout:90000,path:'preview-'+id+'.png'});

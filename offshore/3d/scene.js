@@ -21,6 +21,7 @@ const steel=0x748999,dark=0x283743,black=0x121e27,rust=0x923a25,yellow=0xffb122,
 const grey=0xabbabe,orange=0xff591a,glass=0x16364b;
 const cube=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,16),fine=new T.CylinderGeometry(.5,.5,1,6);
 const material=new T.MeshStandardMaterial({roughness:.76,metalness:.09});
+const paint=marinePaint(T);
 const up=V(0,1,0),tmp=new T.Object3D(),batches=new Map();
 function prim(geo,c,x,y,z,w,h,d,q){
   tmp.position.set(x,y,z);tmp.scale.set(w,h,d);
@@ -29,9 +30,10 @@ function prim(geo,c,x,y,z,w,h,d,q){
   if(!batches.has(geo))batches.set(geo,[]);
   batches.get(geo).push([tmp.matrix.clone(),new T.Color(c)]);
 }
-function finish(group){
+function finish(group,exposed=group===rig||group===hull){
   for(const [geo,items] of batches){
-    const m=new T.InstancedMesh(geo,material,items.length);
+    const coating=geo===cube?(group===hull?paint.hull:paint.box):geo===round||geo===fine?paint.round:material;
+    const m=new T.InstancedMesh(geo,exposed?coating:material,items.length);
     items.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)});
     m.castShadow=m.receiveShadow=true;group.add(m);
   }
@@ -80,14 +82,6 @@ for(const s of signs){
       for(let i=0;i<18;i++)box(white,x+5,i*.4-3,Z,.32,.09,.13);
       for(const y of [-15,-9,-3])for(const k of [-6,-2,2,6]){
         box(grey,x+k,y,Z,.23,1,.2);box(grey,X,y,z+k,.2,1,.23);
-      }
-    }
-    // Thin tide stains and rust below the splash zone.
-    for(let n=0;n<56;n++){
-      const u=n*.28-7.72,h=.2+.62*Math.abs(sin(n*27));
-      for(const side of signs){
-        box(n%3?0x373830:0x5c3929,x+u,-h*.45,z+side*8.05,.29,h+.4,.045);
-        box(0x512f21,x+side*8.06,-2-h,z+u,.043,h*2,.14);
       }
     }
     box(dark,x,17.45,z,17,.9,17);
@@ -180,7 +174,7 @@ finish(rig);
 const updateRoom=controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer});
 const operator=crew({T,prim,ball:new T.SphereGeometry(.5,16,12),box,bar,cyl,label,finish,rig});
 operator.position.set(-34.62,42.06,22.26);operator.rotation.y=.7;
-const updateShips=shipping({T,sea,prim,box,cyl,bar,finish,label});
+const updateShips=shipping({T,sea,paint,prim,box,cyl,bar,finish,label});
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
   cyl(white,-37,43,z,1.5,2);
@@ -278,8 +272,7 @@ for(let i=0;i<8;i++){
 // Riser balcony vignette, viewed from the deck looking out towards +Z.
 function riserBalcony(){
   const stripe=new T.TorusGeometry(.318,.092,20,12,.34);
-  deckSurface(T,rig,-56,39.088,35,27.58,27.58,true);
-const ring=new T.TorusGeometry(.318,.086,20,96);
+  const ring=new T.TorusGeometry(.318,.086,20,96);
   const line=new T.TorusGeometry(.429,.011,8,80);
   const yaw=a=>new T.Quaternion().setFromAxisAngle(V(0,0,1),a);
   for(const x of [0,18,-18]){
@@ -675,14 +668,21 @@ canvas.onpointermove=e=>{
   const prev=pointers.size===2?span():0;
   pointers.set(e.pointerId,e);
   if(view==='tour'){
-    if(!prev)tour.look(e.clientX-p.clientX,e.clientY-p.clientY);
+    if(prev)tour.zoom(prev/Math.max(1,span()));
+    else tour.look(e.clientX-p.clientX,e.clientY-p.clientY);
     return;
   }
   if(prev)range=clamp(range*prev/Math.max(1,span()),craft?6:20,440);
   else{az-=(e.clientX-p.clientX)*.006;el=clamp(el+(e.clientY-p.clientY)*.006,sea.visible?.02:-1.5,1.54)}
   dirty=true;
 };
-canvas.onwheel=e=>{e.preventDefault();range=clamp(range*Math.exp(e.deltaY*.001),craft?6:20,440);dirty=true};
+canvas.onwheel=e=>{
+  e.preventDefault();
+  const factor=Math.exp(e.deltaY*.001);
+  if(view==='tour')tour.zoom(factor);
+  else range=clamp(range*factor,craft?6:20,440);
+  dirty=true;
+};
 const autoplay=document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
 choose(autoplay?'tour':'water');
 if(autoplay)document.body.classList.add('cinema');

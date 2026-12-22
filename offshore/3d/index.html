@@ -28,6 +28,8 @@ footer{text-align:center}
 @media(max-width:490px){#pad{width:96%;justify-content:center}#pad button{min-width:0;flex:1;padding:4px}nav{top:10vh;max-width:96vw}#data{bottom:20vh}}
 #tour{background:#ffbc57;color:#0b2435}
 .touring :is(header,nav,#tip,#data){display:none}
+#routeInfo{position:fixed;left:50%;transform:translateX(-50%);top:3vh;padding:9px 14px;background:#041b2bed;border-radius:8px;white-space:nowrap;font-size:13px}
+#routeInfo span{color:#ffc24a}#routeInfo em{color:#38faff;font-style:normal}#routeInfo time{font-variant-numeric:tabular-nums}
 #player{display:none}
 .touring #player{display:flex;position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);width:min(96vw,1070px);align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;background:#051928e6;padding:9px;border-radius:12px}
 #player{transition:opacity .45s}
@@ -48,6 +50,7 @@ footer{text-align:center}
 <button data-key="a">←</button><button data-key="w">↑</button><button data-key="s">↓</button><button data-key="d">→</button>
 <button data-key="q">Q −</button><button data-key="e">E +</button>
 <button id="action">Ação</button></div>
+<div id="routeInfo" hidden><b>Trajeto da câmera</b> · <span>Ar</span> · <em>Água</em> · <time></time></div>
 <section id="player" aria-label="Passeio automático">
 <span id="chapter"></span>
 <select id="instrument" hidden aria-label="Tela do monitor">
@@ -55,12 +58,13 @@ footer{text-align:center}
 <option value="0">Centro em terra</option><option value="1">Meio ambiente</option>
 <option value="2">Segurança</option><option value="3">Descomissionamento</option>
 </select>
-<button id="play">Pausar</button><button data-at="11">Pouso</button><button data-at="23">Corredor</button><button data-at="29">Sala</button><button data-at="38">Monitor</button><button data-at="60">AW139</button><button data-at="73">Boia</button><button data-at="83">Mergulho</button><button data-at="92">Peixe</button><button data-at="101">Superfície</button><button data-at="125">Mangote</button><button data-at="136">Navios</button><button data-at="170">Noite</button><button id="sound">Som ligado</button><button id="exit">Sair</button>
+<button id="play">Pausar</button><button data-at="11">Pouso</button><button data-at="23">Corredor</button><button data-at="29">Sala</button><button data-at="38">Monitor</button><button data-at="60">AW139</button><button data-at="73">Boia</button><button data-at="83">Mergulho</button><button data-at="92">Peixe</button><button data-at="101">Superfície</button><button data-at="125">Mangote</button><button data-at="136">Navios</button><button data-at="170">Noite</button><button id="route" aria-pressed="false" title="Alternar vista do trajeto (T)">Trajeto</button><button id="sound">Som ligado</button><button id="exit">Sair</button>
 <input id="seek" type="range" min="0" max="175" step=".05" value="0" aria-label="Tempo do passeio">
 </section>
 <div id="error">Preparando o modelo 3D…</div>
 <script src="vendor/three.min.js"></script>
 <script src="environment.js"></script>
+<script src="weathering.js"></script>
 <script src="aircraft.js"></script>
 <script src="traffic.js"></script>
 <script src="instruments.js"></script>

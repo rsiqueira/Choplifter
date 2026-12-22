@@ -1,5 +1,5 @@
 // Local bow points to -Z. The tanker receives oil in a fictional offloading scene.
-function shipping({T,sea,prim,box,cyl,bar,finish,label}){
+function shipping({T,sea,paint:coatings,prim,box,cyl,bar,finish,label}){
   const ivory=0xf4eee1,ink=0x142439,red=0xc5351a,orange=0xff651b,gold=0xffbb40,
     steel=0x89969d,glass=0x163447,green=0x186759,ships=[],sides=[-1,1];
   const glow=new T.MeshBasicMaterial({color:0xffdf9c,transparent:true,depthWrite:false});
@@ -35,7 +35,7 @@ function shipping({T,sea,prim,box,cyl,bar,finish,label}){
     const shell=new T.BufferGeometry();
     shell.setAttribute('position',new T.Float32BufferAttribute(points,3));
     shell.setAttribute('color',new T.Float32BufferAttribute(colors,3));shell.computeVertexNormals();
-    group.add(new T.Mesh(shell,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})));
+    group.add(new T.Mesh(shell,coatings.ship));
     const bridge=length*(big?.343:-.21),levels=big?5:3,depth=big?19:10,bw=width*.65;
     for(let j=0;j<levels;j++){
       const y=h+1.5+3*j;
@@ -169,7 +169,7 @@ function shipping({T,sea,prim,box,cyl,bar,finish,label}){
     const windows=new T.InstancedMesh(new T.BoxGeometry(),glow,lamps.length);
     lamps.forEach(([x,y,z,w,d],i)=>windows.setMatrixAt(i,new T.Matrix4().makeScale(w,.85,d).setPosition(x,y,z)));
     group.add(windows);
-    finish(group);
+    finish(group,true);
   }
   const nose=edge+gap;
   ship(nose+L/2,0,Math.PI/2,L,beam,freeboard,0xb42f19);
@@ -186,7 +186,7 @@ function shipping({T,sea,prim,box,cyl,bar,finish,label}){
   box(steel,49,25.8,0,6,.41,6);
   const coil=new T.TorusGeometry(2.35,.38,10,48);
   for(let j=-2;j<=2;j++)prim(coil,orange,49,29.4,j*.83,1,1,1);
-  finish(reel);
+  finish(reel,true);
   const hose=new T.Group();sea.add(hose);
   const N=96;
   for(let i=0;i<N;i++)bar(i%12===0?ink:orange,[0,0,0],[0,1,0],.92);

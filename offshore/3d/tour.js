@@ -81,12 +81,26 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
     ambience();
   }
   $('play').onclick=()=>{if(time>=end)time=0;play(!running)};
+  let map;
+  function showRoute(on){
+    if(on&&!map)map=tourMap(T,scene,pose,end);
+    if(map)map.group.visible=on;
+    $('routeInfo').hidden=!on;
+    $('route').setAttribute('aria-pressed',String(on));
+    $('route').classList.toggle('active',on);
+    $('route').textContent=on?'Voltar à câmera':'Trajeto';
+    changed=true;
+  }
+  $('route').onclick=()=>showRoute(!map?.group.visible);
   $('exit').onclick=()=>choose('water');
   $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Sem som':'Som ligado';ambience()};
   $('instrument').onchange=()=>{changed=true;$('instrument').blur()};
   seek.oninput=()=>{time=+seek.value;play(false)};
   for(const b of document.querySelectorAll('[data-at]'))b.onclick=()=>{seek.value=b.dataset.at;seek.oninput()};
   addEventListener('keydown',e=>{
+    if(active&&e.key.toLowerCase()==='t'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat){
+      $('route').click();return;
+    }
     if(!active||(e.target===$('instrument')&&e.key===' ')||![' ','p','P','Escape'].includes(e.key))return;
     e.preventDefault();if(!e.repeat)$(e.key==='Escape'?'exit':'play').click();
   });
@@ -96,7 +110,11 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
     [51,'Helideque'],[67,'Riser Balcony'],[76,'Linha d’água'],[84,'Estrutura submersa'],[100,'Superfície'],
     [112,'Bacia de Campos'],[117,'Transferência de óleo · 90 m'],[129,'Embarcações'],[149,'Entardecer'],[165,'Rig 02 à noite']];
   return {
+    zoom(factor){
+      if(map?.group.visible){map.zoom(factor);changed=true}
+    },
     look(dx,dy){
+      if(map?.group.visible){map.orbit(dx,dy);changed=true;return}
       const scale=camera.fov*Math.PI/180/renderer.domElement.clientHeight;
       pan=T.MathUtils.clamp(pan+dx*scale,-Math.PI,Math.PI);
       tilt=T.MathUtils.clamp(tilt+dy*scale,-1,1);
@@ -104,7 +122,7 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
     },
     start(){pan=tilt=0;active=true;time=0;$('instrument').value='motion';document.body.classList.add('touring');camera.near=.045;play(true)},
     stop(){
-      active=false;play(false);document.body.classList.remove('touring');
+      showRoute(false);active=false;play(false);document.body.classList.remove('touring');
       camera.near=.2;camera.fov=42;camera.updateProjectionMatrix();lens.clear();split.clear();updateSea(0);updateShips(0);
     },
     draw(now,dirty,held){
@@ -129,19 +147,25 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);
-      $('instrument').hidden=t<33||t>43;
+      const overview=map?.group.visible;
+      $('instrument').hidden=overview||t<33||t>43;
+      if(overview){
+        map.frame(camera,renderer.domElement);
+        $('routeInfo').querySelector('time').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+      }
       plankton.position.set(x,0,z-20);
       function render(wet){
-        camera.position.y=wet?Math.min(-.05,y):Math.max(.05,y);
+        if(!overview)camera.position.y=wet?Math.min(-.05,y):Math.max(.05,y);
         sea.visible=!wet;plankton.visible=wet;
         scene.fog=wet?fog:null;scene.background.set(wet?0x09536b:0x7799ab);
         hemi.intensity=wet?.88:1.75-1.52*night;sun.intensity=wet?.78:2.5-2.37*night;
-        if(t>=20&&t<52)updateRoom(t-7,$('instrument').value);
+        if(!overview&&t>=20&&t<52)updateRoom(t-7,$('instrument').value);
         renderer.render(scene, camera);
       }
-      if(Math.abs(y)<.75)split.show(t,y/.75,render);
+      if(overview)render(false);
+      else if(Math.abs(y)<.75)split.show(t,y/.75,render);
       else render(y<0);
-      if(t>=103&&t<113)lens.show(t-103,camera.aspect);
+      if(!overview&&t>=103&&t<113)lens.show(t-103,camera.aspect);
       ambience();
     }
   };
@@ -233,4 +257,70 @@ function waterline(T,renderer){
     }
     u.height.value=h;u.t.value=t;renderer.render(scene,cam);
   }};
+}
+// Draw the same Hermite curve used by the tour. A screen-space strip stays
+// readable at every zoom, even where the camera passes through the rig.
+function tourMap(T,scene,pose,end){
+  const group=new T.Group();
+  scene.add(group);
+  const xyz=[],next=[],side=[],colors=[],indices=[];
+  const air=new T.Color(0xffbd37),water=new T.Color(0x2afaff);
+  for(let i=0;i<=end*10;i++){
+    const a=pose(i/10),b=pose(Math.min(end,(i+1)/10));
+    if(i===end*10){
+      const prev=pose(end-.1);
+      for(let j=0;j<3;j++)b[j]=2*a[j]-prev[j];
+    }
+    for(const k of [-1,1]){
+      xyz.push(...a.slice(0,3));next.push(...b.slice(0,3));side.push(k);
+      colors.push(...(a[1]<0?water:air).toArray());
+    }
+    const n=2*i;
+    if(i)indices.push(n-2,n-1,n,n,n-1,n+1);
+  }
+  const geo=new T.BufferGeometry();
+  for(const [key,data,size] of [['position',xyz,3],['ahead',next,3],['offsetSide',side,1],['tint',colors,3]])
+    geo.setAttribute(key,new T.Float32BufferAttribute(data,size));
+  geo.setIndex(indices);
+  const mat=new T.ShaderMaterial({
+    uniforms:{size:{value:new T.Vector2()}},side:T.DoubleSide,transparent:true,depthTest:false,depthWrite:false,
+    vertexShader:`attribute vec3 ahead,tint;attribute float offsetSide;
+      uniform vec2 size; varying float border;varying vec3 paint;
+      void main(){
+        mat4 transform=projectionMatrix*modelViewMatrix;
+        vec4 a=transform*vec4(position,1.),b=transform*vec4(ahead,1.);
+        vec2 d=normalize((b.xy/b.w-a.xy/a.w)*size);
+        a.xy+=vec2(-d.y,d.x)*offsetSide*5./size*a.w;
+        gl_Position=a;border=offsetSide;paint=tint;
+      }`,
+    fragmentShader:`varying float border;varying vec3 paint;
+      void main(){
+        gl_FragColor=vec4(mix(paint,vec3(.003,.012,.03),smoothstep(.45,.84,abs(border))),1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  const ribbon=new T.Mesh(geo,mat);ribbon.renderOrder=20;group.add(ribbon);
+  const marker=new T.Group();group.add(marker);
+  for(const [i,color] of [0x051d31,0xffffff,0xe95214].entries()){
+    const disc=new T.Mesh(new T.CircleGeometry(8-i*2.5,32),new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false}));
+    disc.renderOrder=21+i;marker.add(disc);
+  }
+  let az=-.17,el=.95,zoom=1;
+  const center=new T.Vector3(72,25,83);
+  return {
+    group,
+    orbit(dx,dy){az-=dx*.006;el=T.MathUtils.clamp(el+dy*.006,.09,1.56)},
+    zoom(factor){zoom=T.MathUtils.clamp(zoom*factor,.22,2)},
+    frame(camera,canvas){
+      marker.position.copy(camera.position);
+      const r=zoom*Math.max(600,820/camera.aspect);
+      center.set(72,25,83).lerp(new T.Vector3(0,20,26),T.MathUtils.smoothstep(1-zoom,0,.78));
+      camera.position.set(r*Math.sin(az)*Math.cos(el),r*Math.sin(el),r*Math.cos(az)*Math.cos(el)).add(center);
+      camera.fov=47;camera.lookAt(center);camera.updateProjectionMatrix();
+      marker.quaternion.copy(camera.quaternion);
+      const depth=marker.position.clone().sub(camera.position).dot(camera.getWorldDirection(new T.Vector3()));
+      marker.scale.setScalar(depth*2*Math.tan(camera.fov*Math.PI/360)/canvas.clientHeight);
+      mat.uniforms.size.value.set(canvas.clientWidth,canvas.clientHeight);
+    }
+  };
 }

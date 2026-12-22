@@ -44,6 +44,15 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      await move('',2);
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
+     if(at===92){
+       await page.keyboard.press('t');await move();
+       assert.equal(await page.isVisible('#routeInfo'),true);
+       assert.equal(await page.textContent('#routeInfo time'),'1:32');
+       await page.mouse.wheel(0,-300);await move();
+       await page.click('#route');await move();
+       assert.equal(await page.isVisible('#routeInfo'),false);
+       assert.equal(+await page.inputValue('#seek'),at);
+     }
      if(at===38){
        for(const value of ['ballast','0','1','2','3','motion']){
          await page.selectOption('#instrument',value);await move();
