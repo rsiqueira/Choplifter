@@ -82,7 +82,7 @@ function soundscape(){
 function clearInput(){keys.clear();pointers.clear()}
 function change(next){
   stage=next;clearInput();until=0;
-  $('menu').hidden=$('back').hidden=!!names[stage];
+  $('menu').hidden=$('open3d').hidden=$('back').hidden=!!names[stage];
   $('hud').hidden=$('pause').hidden=!names[stage];
   $('stage').textContent=names[stage]||'';
   $('leave').hidden=!names[stage];$('operate').hidden=true;

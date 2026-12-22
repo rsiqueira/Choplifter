@@ -18,11 +18,23 @@ footer{left:50%;transform:translateX(-50%);bottom:3vh;width:max-content;max-widt
 #data{left:2vw;bottom:3vh;color:#85f4d5;font:600 13px monospace}#error{position:fixed;top:40%;width:100%;text-align:center}
 @media(max-width:1000px){#data{bottom:12vh}button,a{padding:7px;font-size:12px}footer{font-size:12px}}
 @media(max-width:650px){nav{top:12vh;left:2vw;justify-content:center;max-width:96vw}#data{bottom:16vh}}
+#pad{position:fixed;bottom:11vh;right:2vw;display:flex;gap:4px;touch-action:none}
+#pad[hidden]{display:none}
+#pad button{min-width:42px;min-height:40px;touch-action:none}
+#pad button:active,#action{color:#11262e;background:#ffbf65}
+#data{bottom:11vh}
+footer{text-align:center}
+@media(max-width:780px){#data{bottom:22vh;font-size:11px}#pad{bottom:13vh}nav{top:2vh;left:auto;max-width:66vw}button{font-size:11px}}
+@media(max-width:490px){#pad{width:96%;justify-content:center}#pad button{min-width:0;flex:1;padding:4px}nav{top:10vh;max-width:96vw}#data{bottom:20vh}}
 </style>
 <canvas></canvas>
 <header><small>BACIA DE CAMPOS &nbsp; / &nbsp; 3D</small><strong>Rig 02</strong></header>
-<nav><button id="hull">Casco</button><button id="rig">Plataforma</button><button id="water">Mar</button><a href="../index.html">Jogo 2D ↗</a></nav>
+<nav><button id="hull">Casco</button><button id="rig">Plataforma</button><button id="water">Mar</button><button id="heli">Helicóptero</button><button id="drone">Drone</button><button id="rov">ROV</button><a href="../index.html">Jogo 2D ↗</a></nav>
 <div id="data"></div><footer id="tip">Arraste para girar · Roda do mouse para aproximar · Clique na vista para redefinir</footer>
+<div id="pad" hidden>
+<button data-key="a">←</button><button data-key="w">↑</button><button data-key="s">↓</button><button data-key="d">→</button>
+<button data-key="q">Q −</button><button data-key="e">E +</button>
+<button id="action">Ação</button></div>
 <div id="error">Preparando o modelo 3D…</div>
 <script src="vendor/three.min.js"></script>
 <script src="environment.js"></script>

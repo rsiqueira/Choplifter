@@ -10,7 +10,7 @@ function buildSea(T,group){
   const common=`
     varying vec3 pos;
     uniform float t;
-    const vec3 solar=vec3(.669,.117,-.734);
+    const vec3 solar=vec3(.675,.067,-.735);
     float hash(vec2 uv){
       vec3 p=fract(vec3(uv.xyx)*.1031);
       p+=dot(p,p.yzx+33.33);

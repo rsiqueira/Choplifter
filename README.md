@@ -14,6 +14,22 @@ Fly right and descend onto the H. Use Space or the on-screen action button to di
 
 The platform opens on P2. Walk right for the dive room or left to return to the helideck. Use Up or Down at the central stairs to change decks. P3 has the sonar station and infirmary. P1 has the crew quarters and mess. A green dot on the map tracks your position. Use Space or the action button at each station. Exploration is optional, and the air timer starts only when you enter the water.
 
+### Rig 02 in 3D
+
+Choose **Rig 02 3D** in the Offshore menu or open `offshore/3d/index.html` in a WebGL browser. Run `node offshore/3d/portable.cjs` from the repository root to write `Rig-02-3D.html` alongside the repository. The separate portable 2D file remains self-contained. The viewer bundles Three.js 0.160.1 under its [MIT license](offshore/3d/vendor/LICENSE).
+
+Use Casco to inspect the hull, Plataforma to see the complete structure, and Mar for the ocean view. Drag to orbit, scroll or pinch to zoom. Select a view again to reset it. Each vehicle starts a short independent exercise.
+
+- **Helicóptero** — approach the helideck and confirm landing above the H.
+- **Drone** — visit the antenna, crane and lifeboat markers in order and return to the helideck.
+- **ROV** — descend to the missing vehicle, couple to it and bring it back to the recovery point.
+
+Use arrows or WASD to travel along fixed world axes, Q to descend, E to climb, Space to confirm, and P to pause. Touch controls provide the same movement and action buttons. The guidance numbers show the remaining displacement in metres along each axis. Selecting another view resets the current exercise.
+
+Geometry uses metres and mean water level at Y = 0. The 85 m ring, 27.5 m draft and 1,225 m seabed depth draw on the P-51 reference guide. Hull sections, module placement, flare, helideck elevation and line routes are artistic estimates. The exercises simplify vehicle handling and collision checks. They are silent and independent of the original 2D missions.
+
+Run `node offshore/3d/preview.cjs water hull rig heli drone rov` for WebGL screenshots and `node offshore/3d/missions.test.cjs` for the portable mission checks. Both scripts use the shared Playwright installation.
+
 ### Other Offshore missions
 
 - **Night Shift** starts on P2. Inspect both ends of each deck with Space or Action. The map checks off each location once. After six checks, go to Control on P3 to launch the night drone.

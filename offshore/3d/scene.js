@@ -155,6 +155,7 @@ for(let k=0;k<4;k++){
   }
   stairs(-15.8,y,19,k%2?1:-1);
   box(grey,-13,y+3.85,20.75,15,.28,2);
+  for(const x of [-19,-7])box(steel,x,y+2,21.6,.26,4,.26);
   rail([-20,y+4,21.75],[-6,y+4,21.75]);
 }
 level(-32,42,11,24,40,white);
@@ -277,16 +278,244 @@ glow.addColorStop(0,'#fff6a0');glow.addColorStop(.24,'#ff9120bd');glow.addColorS
 g.fillStyle=glow;g.fillRect(0,0,128,128);
 const light=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(flame),blending:T.AdditiveBlending,depthWrite:false}));
 light.position.copy(hot.position);light.scale.set(15,15,1);rig.add(light);
+// Three small simulator exercises. All vehicles share the rig coordinate frame.
+const fleet={heli:new T.Group(),drone:new T.Group(),rov:new T.Group()};
+for(const craft of Object.values(fleet))scene.add(craft);
+const ball=new T.SphereGeometry(.5,24,16);
+function rotor(parent,x,y,z,r){
+  const rotor=new T.Group();rotor.position.set(x,y,z);parent.add(rotor);
+  box(black,0,0,0,r*2,.05,r*.046);
+  box(black,0,0,0,r*.046,.05,r*2);
+  for(const s of signs){
+    box(yellow,s*r*.94,.005,0,r*.12,.06,r*.046);
+    box(yellow,0,.005,s*r*.94,r*.046,.06,r*.12);
+  }
+  finish(rotor);return rotor;
+}
+const rotors=[rotor(fleet.heli,0,2.6,0,7.2)];
+prim(ball,white,0,.12,-.6,3.15,3.1,7.5);
+prim(ball,glass,0,.46,-2.83,2.88,2.25,3.3);
+prim(ball,orange,0,-.66,-.52,3.2,1.73,7.18);
+prim(ball,orange,0,1.37,.15,2.25,1.35,4);
+bar(white,[0,.2,1],[0,1.35,8.4],.73);
+bar(orange,[0,1,8],[0,3,8.63],.69,true);
+bar(black,[0,1.5,0],[0,2.64,0],.19);
+for(const s of signs){
+  for(const z of [-1.45,-.06,1.25])box(glass,s*1.45,.53,z,.18,1.04,1.03);
+  for(const z of [-1.8,1.6])bar(dark,[s*.94,-1,z],[s*1.38,-1.94,z],.16);
+  bar(black,[s*1.38,-1.94,2.35],[s*1.38,-1.94,-2.86],.17);
+  bar(black,[s*1.38,-1.94,-2.86],[s*1.38,-1.65,-3.27],.16);
+}
+finish(fleet.heli);
+const tail=rotor(fleet.heli,.46,1.94,8.28,1.2);tail.rotation.z=PI/2;
+for(const x of signs)for(const z of signs)rotors.push(rotor(fleet.drone,x*1.14,.31,z*.88,.69));
+for(const x of signs)for(const z of signs){
+  bar(black,[0,0,0],[x*1.14,.16,z*.88],.16);
+  cyl(x>0?red:green,x*1.14,.22,z*.88,.14,.22);
+}
+prim(ball,white,0,0,0,1.5,.74,1.6);box(yellow,0,.31,0,.76,.21,.72);
+prim(ball,black,0,-.36,-.52,.59,.58,.55);finish(fleet.drone);
+function makeRov(group,c){
+  for(const s of signs){
+    for(const j of signs){
+      bar(c,[s*1.36,-.94,j*1.7],[s*1.36,.84,j*1.7],.15,true);
+      bar(steel,[s*1.36,j*.84,-1.7],[s*1.36,j*.84,1.7],.16,true);
+    }
+    bar(black,[s*.73,0,1.15],[s*.73,0,1.9],.98);
+    bar(grey,[s*.73,0,1.89],[s*.73,0,1.97],.84);
+    bar(black,[s*.73,0,1.98],[s*.73,0,2.04],.52);
+    bar(c,[s*.96,-.57,-1.32],[s*.65,-1.1,-2.55],.17);
+    box(white,s*1.13,.32,-1.73,.46,.32,.24);
+  }
+  box(c,0,.84,0,3.1,.58,3.8);box(dark,0,0,0,2.35,1.38,2.6);
+  box(c,0,-.84,0,3,.16,3.6);finish(group);
+}
+makeRov(fleet.rov,yellow);
+for(const v of Object.values(fleet))v.traverse(m=>{m.castShadow=false});
+const lost=new T.Group(),deep=new T.Group();
+makeRov(lost,orange);scene.add(lost,deep);
+const landingShadow=new T.Mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x041523,transparent:true,opacity:.32,depthWrite:false}));
+landingShadow.rotation.x=-PI/2;scene.add(landingShadow);
+const lamp=new T.SpotLight(0xc6f4ff,1600,82,.72,.63,1.6);
+lamp.position.set(0,.5,-2.2);lamp.target.position.set(0,-3,-12);
+fleet.rov.add(lamp,lamp.target);
+// A suspended particle field near the camera gives a sense of vertical motion.
+const particles=new T.BufferGeometry(),points=[];
+for(let i=1;i<2500;i++)points.push(48*sin(i*321),i%90-45,54*cos(i*50));
+particles.setAttribute('position',new T.Float32BufferAttribute(points,3));
+const plankton=new T.Points(particles,new T.PointsMaterial({color:0x9ee9e8,size:.085,transparent:true,opacity:.54}));
+scene.add(plankton);
+const floorY=-1225;
+box(0x506366,0,floorY-.7,0,550,1.4,550);
+for(let j=0;j<620;j++){
+  const r=.45+(j%16)*.18;
+  prim(ball,0x3a4a52,90*sin(j*53),floorY-.23,90*sin(j*71),r,r*.56,r);
+}
+for(let j=0;j<4;j++){
+  const x=6*j-7;
+  box(dark,x,floorY+1,-10,5,2,5);
+  cyl(yellow,x,floorY+3,-10,1.34,4);
+  for(const s of signs){
+    const u=x+s*1.2;
+    bar(steel,[u,floorY+3,-10],[u,floorY+3,5],.42);
+    bar(steel,[u,floorY+3,5],[u,floorY+.34,9],.42);
+    bar(steel,[u,floorY+.34,9],[u+s*80,floorY+.34,59],.42);
+    cyl(yellow,u,floorY+.7,9,.45,1.4);
+  }
+  for(let y=2;y<6;y++)cyl(black,x,floorY+y,-10,1.53,.17);
+}
+finish(deep);
+const lines=new T.Group();scene.add(lines);
+// Groups of flexible risers through the open centre, plus mooring lines at the corners.
+for(let i=0;i<5;i++)for(let j=0;j<17;j++){
+  const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
+  const points=[[x,18,z],[x,-34,z],[x*.76,-170,z-9],[x*.61,-870,z-14],[x*.65,floorY,z-22]];
+  for(let k=1;k<points.length;k++)bar(j%4?dark:rust,points[k-1],points[k],.32);
+  for(let k=0;k<6;k++)cyl(j%3?steel:yellow,x,-6-k*6,z,.25,.58);
+}
+for(const i of signs)for(const j of signs)for(let k=0;k<4;k++)
+  bar(black,[i*39,-16,j*(30+3*k)],[i*(590-k*72),floorY,j*(370+k*93)],.38);
+finish(lines);
+const tether=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:yellow}));
+scene.add(tether);
+const beacons=new T.Group();scene.add(beacons);
+const halo=new T.Mesh(new T.TorusGeometry(4,.13,6,48),new T.MeshBasicMaterial({color:0x5effde}));
+beacons.add(halo);
+const keyboard=new Set(),touch=new Map();
+const tasks={
+  heli:[[-56,41.2,35,'Pousar no H']],
+  drone:[[-26,68,13,'Antena'],[34,54,47,'Guindaste'],[16,21,53,'Baleeira'],[-56,40,35,'Retornar ao H']],
+  rov:[[0,-1221,31,'Acoplar ROV'],[0,-6,52,'Recolher']]
+};
+let index=0,completed=false,paused=false,aim,craft;
+const idleHint=$('tip').textContent;
+function resetMission(){
+  keyboard.clear();touch.clear();index=0;completed=paused=false;
+  landingShadow.visible=false;
+  craft=fleet[view];aim=craft?V():null;
+  for(const obj of Object.values(fleet))obj.visible=obj===craft;
+  $('pad').hidden=!craft;beacons.visible=!!craft;
+  plankton.visible=lost.visible=deep.visible=tether.visible=view==='rov';
+  $('action').textContent='Ação';
+  lines.visible=view==='water'||!!craft;
+  rig.visible=view!=='rov';
+  hull.visible=true;
+  hemi.intensity=1.75;sun.intensity=2.5;scene.fog=null;scene.background.set(0x7799ab);
+  $('tip').textContent=idleHint;
+  if(!craft)return;
+  if(view==='heli'){craft.position.set(-121,60,103);craft.rotation.y=-.72;range=58}
+  if(view==='drone'){craft.position.set(-56,44,35);range=21}
+  if(view==='rov'){
+    craft.position.set(0,-6,52);range=20;lost.position.set(0,floorY+1,31);
+    scene.fog=new T.FogExp2(0x073145,.014);
+  }
+  az=view==='heli'?-.32:view==='rov'?-.44:0;el=.32;setGoal();
+}
+function setGoal(){
+  const [x,y,z]=tasks[view][index];aim.set(x,y,z);halo.position.copy(aim);
+  if(view==='rov'&&!index)halo.position.y=floorY+.25;
+  if(view==='heli')halo.position.y=39.2;
+  halo.rotation.x=view==='drone'&&index<3?0:PI/2;
+  halo.scale.setScalar(view==='heli'?1.9:view==='rov'?1:1.3);
+}
+function ready(){
+  const p=craft.position;
+  return Math.hypot(p.x-aim.x,p.z-aim.z)<(view==='heli'?7:5)&&Math.abs(p.y-aim.y)<(view==='rov'?7:5);
+}
+function action(){
+  if(!craft||paused||completed||!ready())return;
+  if(++index===tasks[view].length){
+    completed=true;beacons.visible=false;craft.position.copy(aim);
+    $('data').textContent='✓ Operação concluída';
+    $('tip').textContent='Escolha uma vista ou outra operação acima.';
+  }else setGoal();
+  dirty=true;
+}
+function pause(){
+  if(!craft||completed)return;
+  paused=!paused;keyboard.clear();touch.clear();dirty=true;
+  $('action').textContent=paused?'Retomar':'Ação';
+  if(paused)$('tip').textContent='Pausa · Espaço para retomar';
+}
+$('action').onclick=()=>paused?pause():action();
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(!craft||!['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright',' ','p','escape'].includes(k))return;
+  e.preventDefault();if(e.repeat)return;
+  if(k===' ')paused?pause():action();
+  else if(k==='p'||k==='escape')pause();
+  else if(!paused)keyboard.add(k.replace('arrowup','w').replace('arrowdown','s').replace('arrowleft','a').replace('arrowright','d'));
+});
+addEventListener('keyup',e=>keyboard.delete(e.key.toLowerCase().replace('arrowup','w').replace('arrowdown','s').replace('arrowleft','a').replace('arrowright','d')));
+addEventListener('blur',()=>{if(craft&&!paused&&!completed)pause()});
+for(const b of document.querySelectorAll('[data-key]')){
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);touch.set(e.pointerId,b.dataset.key)};
+  b.onpointerup=b.onlostpointercapture=b.onpointercancel=e=>touch.delete(e.pointerId);
+}
+function drive(dt){
+  const p=craft.position,wet=view==='rov';
+  if(!completed&&!paused){
+    const held=k=>Number(keyboard.has(k)||Array.from(touch.values()).includes(k));
+    const dx=held('d')-held('a'),dz=held('s')-held('w'),dy=held('e')-held('q');
+    const v=view==='heli'?19:wet?8:12;
+    p.x=clamp(p.x+dx*v*dt,-175,175);p.z=clamp(p.z+dz*v*dt,-155,160);
+    let min=2,max=128;
+    if(wet){
+      min=floorY+4;max=-4;
+      if(p.y>-31 && Math.abs(p.x)<46)p.z=Math.max(p.z,48);
+
+    }else if(view==='heli'){
+      if(Math.abs(p.x)<54&&Math.abs(p.z)<51)min=61;
+      if(Math.hypot(p.x-pad.x,p.z-pad.z)<22)min=41.2;
+      if(dx||dz)craft.rotation.y=Math.atan2(-dx,-dz);
+    }else{
+      if(Math.abs(p.x)<50&&Math.abs(p.z)<44)min=52;
+      if(Math.hypot(p.x-pad.x,p.z-pad.z)<16)min=40;
+      if(Math.hypot(p.x+26,p.z-5)<5)min=73;
+    }
+    const vertical=wet?(p.y<-1180||p.y>-35?14:66):11;
+    if(wet && index && p.z<48 && Math.abs(p.x)<46)max=-31;
+    p.y=clamp(p.y+dy*dt*vertical,min,max);
+    const delta=aim.clone().sub(p);
+    const guide=(n,a,b)=>Math.abs(n)<3?'':(n>0?a:b)+Math.round(Math.abs(n))+' ';
+    $('data').textContent=wet?'Prof. '+Math.round(-p.y)+' m':'Altitude '+Math.round(p.y)+' m';
+    const goal=tasks[view][index][3];
+    $('tip').textContent=ready()?'Espaço · '+goal:goal+'  ·  '+guide(delta.x,'→','←')+guide(delta.z,'↓','↑')+guide(delta.y,'E +','Q −')+'m';
+    $('action').textContent=ready()?'Executar':'Ação';
+    for(const r of rotors)r.rotation.y+=dt*22;
+    tail.rotation.y+=dt*46;
+  }
+  if(wet){
+    const color=new T.Color(0x0c6175).lerp(new T.Color(0x010919),clamp(-p.y/330,0,1));
+    scene.background.copy(color);scene.fog.color.copy(color);
+    if(index)lost.position.copy(p).add(V(0,-2.45,0));
+    plankton.position.set(p.x,Math.round(p.y/90)*90,p.z-20);
+    const points=tether.geometry.attributes.position;
+    points.setXYZ(0,0,14,52);points.setXYZ(1,p.x,p.y+1,p.z);points.needsUpdate=true;tether.frustumCulled=false;
+  }
+  landingShadow.visible=!wet&&p.y>=39&&Math.hypot(p.x-pad.x,p.z-pad.z)<9;
+  if(landingShadow.visible){
+    const k=view==='heli'?1:.26;
+    landingShadow.scale.set(2.6*k,4*k,1);
+    landingShadow.position.set(p.x,39.17,p.z);
+    landingShadow.material.opacity=.4*clamp(1-(p.y-40)/22,0,1);
+  }
+  focus.copy(p);focus.y+=wet?-1:0;
+  if(wet){hemi.intensity=1.75-clamp(-p.y/400,0,1)*1.1;sun.intensity=.3}
+
+}
+
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 let lastFrame=-Infinity;
 let view,az,el,range,focus=V(),dirty=true;
 function choose(id){
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
-  sea.visible=id==='water';rig.visible=id!=='hull';
+  sea.visible=['water','heli','drone'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
   if(sea.visible){range=205;focus.y=39;el=.23;az=-.42}
   $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Escala 1:1';
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.id===id);
+  resetMission();
   renderer.shadowMap.needsUpdate=dirty=true;
 }
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>choose(b.id);
@@ -304,21 +533,23 @@ canvas.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const prev=pointers.size===2?span():0;
   pointers.set(e.pointerId,e);
-  if(prev)range=clamp(range*prev/Math.max(1,span()),20,440);
+  if(prev)range=clamp(range*prev/Math.max(1,span()),craft?6:20,440);
   else{az-=(e.clientX-p.clientX)*.006;el=clamp(el+(e.clientY-p.clientY)*.006,sea.visible?.02:-1.5,1.54)}
   dirty=true;
 };
-canvas.onwheel=e=>{e.preventDefault();range=clamp(range*Math.exp(e.deltaY*.001),20,440);dirty=true};
+canvas.onwheel=e=>{e.preventDefault();range=clamp(range*Math.exp(e.deltaY*.001),craft?6:20,440);dirty=true};
 choose('water');
 function draw(now){
   requestAnimationFrame(draw);
-  if(!dirty&&(!sea.visible||reduced.matches||now-lastFrame<50))return;
+  if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||now-lastFrame<50)))return;
+  if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   lastFrame=now;
   const t=now/1000;
   updateSea(t);hot.scale.x=1+.12*sin(t*11);hot.rotation.z=-.3+.15*sin(t*8);
 
   const r=range*Math.max(1,1.34/camera.aspect);
   camera.position.set(r*sin(az)*cos(el),r*sin(el),r*cos(az)*cos(el)).add(focus);
+  if(view==='rov')camera.position.y=clamp(camera.position.y,floorY+1,-.3);
   camera.lookAt(focus);
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
 }
