@@ -32,11 +32,21 @@ function tourEquipment({T,rig,scene,box,bar,cyl,prim,ball,label,finish}){
     crate(x,31.31,41.8,x===-13?0x196997:0xb34b36);
     label(rig,'RIG 02',x,31,44.85,1.07,.29,'#18374a');
   }
+  const rolledRim=new T.TorusGeometry(.387,.018,6,32);
+  const horizontal=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),PI/2);
   for(let i=0;i<6;i++){
     const x=-7.7+i%3*.83,z=42.6+Math.floor(i/3)*.86;
-    cyl(i%2?0x2066a4:red,x,30.58,z,.39,1.16);
-    for(let j=0;j<4;j++)cyl(steel,x,30.03+.37*j,z,.405,.04);
-    cyl(dark,x+.22,31.18,z,.064,.051);
+    // The shell ends inside both end caps, leaving a single exposed lid.
+    cyl(i%2?0x2066a4:red,x,30.58,z,.39,1.12);
+    cyl(steel,x,30.02,z,.405,.04);
+    for(const y of [30.4,30.77])cyl(steel,x,y,z,.405,.04);
+    cyl(steel,x,31.14,z,.397,.04);
+    prim(rolledRim,0xb9c4cb,x,31.17,z,1,1,1,horizontal);
+    for(const [dx,r] of [[.22,.064],[-.24,.033]]){
+      cyl(0x47535a,x+dx,31.168,z,r+.018,.022);
+      cyl(dark,x+dx,31.187,z,r,.032);
+      box(steel,x+dx,31.205,z,r*1.32,.008,.012);
+    }
   }
   for(let i=0;i<5;i++){
     const x=-8+i*.51;
