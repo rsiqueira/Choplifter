@@ -64,7 +64,7 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
     for(let i=0;i<3;i++)box(ivory,0,roof+3+i*2,bridge,7-i,.19,.31);
     box(ink,0,roof+8.6,bridge,3.7,.42,.48);
     const lamps=[];
-    const lamp=(x,y,z,w,d)=>lamps.push([x,y,z,w,d]);
+    const lamp=(x,y,z,w,d,height=.85)=>lamps.push([x,y,z,w,d,height]);
     for(const s of sides){
       for(let i=-3;i<=3;i++)lamp(s*(bw/2+1.16),roof-1.22,bridge+i*depth/7,.08,depth/8);
       for(let i=-6;i<=6;i++)lamp(i*bw/13,roof-1.22,bridge+s*(depth/2+1.16),bw/14.8,.08);
@@ -220,10 +220,10 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
         }
       }
     }
-    if(big){
-      // Pedestals between tank hatches. The two cranes share the hull's batches.
-      for(const z of [-41.5,38.5]){
-        const x=11,y=h+8,carbon=0x263440,chrome=0xc2cbd0;
+    // Both vessels use the same hydraulic deck crane, batched with their hull.
+    if(big||pad){
+      const x=big?11:0,y=h+8,carbon=0x263440,chrome=0xc2cbd0;
+      for(const z of big?[-41.5,38.5]:[length*.02]){
         cyl(gold,x,h+3.8,z,1.12,7.6);
         for(const [dy,r,d,c] of [[.24,1.68,.46,red],[.59,1.42,.26,gold],[7.18,1.36,.25,carbon],[7.48,1.58,.32,gold]])
           cyl(c,x,h+dy,z,r,d);
@@ -243,6 +243,11 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
         for(const dz of [-.5,.74,2])box(gold,x+2.39,y+1.84,z+dz,.09,1.48,.085);
         for(const s of sides)for(let j=0;j<5;j++)
           box(carbon,x-.36+s*1.35,y+.43+j*.23,z-1.51,.085,.103,1.38);
+        if(pad){
+          for(const dz of [.12,1.37])lamp(x+2.41,y+1.87,z+dz,.04,1.04,.96);
+          lamp(x+1.62,y+1.87,z+2.03,1.28,.04,.96);
+          lamp(x-4,y+6.56,z+14,.29,.29,.22);
+        }
         const root=[x-.5,y+1.67,z+1.1],end=[x-4,y+6,z+14];
         const point=(f,lift=0)=>root.map((v,i)=>v+(end[i]-v)*f+(i===1?lift:0));
         bar(gold,root,end,1.06,true);
@@ -267,16 +272,9 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
           bar(steel,pin(hook[j-1]),pin(hook[j]),.14);
         }
       }
-    }else if(pad){
-      const x=0,z=length*.02;
-      cyl(gold,x,h+4,z,1.35,8);box(gold,x,h+9,z,3,3,4);
-      box(glass,x-1.55,h+9,z,.2,1.4,3);
-      bar(gold,[x,h+9,z],[x-4,h+14,z+14],1.15,true);
-      bar(ink,[x,h+11,z-2],[x-4,h+14,z+14],.16);
-      bar(ink,[x-4,h+14,z+14],[x-4,h+8,z+14],.12);
     }
     const windows=new T.InstancedMesh(new T.BoxGeometry(),glow,lamps.length);
-    lamps.forEach(([x,y,z,w,d],i)=>windows.setMatrixAt(i,new T.Matrix4().makeScale(w,.85,d).setPosition(x,y,z)));
+    lamps.forEach(([x,y,z,w,d,height],i)=>windows.setMatrixAt(i,new T.Matrix4().makeScale(w,height,d).setPosition(x,y,z)));
     group.add(windows);
     finish(group,true);
   }
