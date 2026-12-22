@@ -61,7 +61,7 @@ code{font-size:13px;display:block;overflow-wrap:anywhere;margin-top:6px;user-sel
 <tr><td>FPSO monocoluna</td><td>Perfuração, produção e armazenamento</td><td>Casco cilíndrico sob os conveses.</td></tr>
 <tr><td>Semissubmersível</td><td>Perfuração e produção</td><td>Convés amplo elevado sobre colunas. <a href="#semi">Ler descrição da vista explodida</a>.</td></tr>
 <tr><td>Fixa</td><td>Perfuração e produção</td><td>Na ilustração, a torre se destaca sobre módulos compactos.</td></tr>
-<tr><td>Autoelevável (jack-up)</td><td>Perfuração</td><td>Pernas treliçadas que se projetam acima do convés.</td></tr>
+<tr><td>Autoelevável (jack-up)</td><td>Perfuração</td><td>Pernas treliçadas que se projetam acima do convés. <a href="#jackup">Ver operação e transporte</a>.</td></tr>
 </tbody></table></div>
 <section id="semi">
 <h3>Semissubmersível em vista explodida</h3>
@@ -72,6 +72,13 @@ code{font-size:13px;display:block;overflow-wrap:anywhere;margin-top:6px;user-sel
 <li><strong>Módulos superiores.</strong> O helideque avança além da borda. Três guindastes, vasos verticais amarelos, tubulações e uma torre treliçada completam a silhueta.</li>
 </ol>
 <p>A ficha destaca a mobilidade entre campos e descreve duas formas de manter a posição, por ancoragem ou por posicionamento dinâmico com propulsores. Além das funções do <a href="#TIP">infográfico geral</a>, a ficha exibe a etiqueta “Armazenamento”. A ilustração é genérica e não estabelece a capacidade de armazenamento da P-51.</p>
+</section>
+<section id="jackup">
+<h3>Plataforma autoelevável (jack-up)</h3>
+<p>A ficha “Plataforma Autoelevável”, fornecida em captura de tela, descreve uma unidade de perfuração com três ou mais pernas móveis. A lâmina d’água indicada é de até 150 m. Essa medida vai da superfície do mar ao fundo e não indica a profundidade do poço.</p>
+<p><strong>Perfuração.</strong> As pernas apoiam a unidade no fundo do mar e o casco fica elevado acima da água. A ficha destaca a estabilidade e a possibilidade de controlar os poços na superfície.</p>
+<p><strong>Transporte.</strong> Com o casco flutuando, as pernas ficam recolhidas para cima. A unidade pode seguir a reboque ou usar propulsão própria, conforme o projeto.</p>
+<p><strong>Referência visual.</strong> A ilustração mostra três pernas treliçadas escuras, um helideque em balanço à esquerda, dois guindastes amarelos e uma torre de perfuração à direita. Para mostrar a mudança de posição no simulador, manter a linha d’água visível nos dois estados.</p>
 </section>
 <h2 id="arte">Como aplicar ao jogo</h2>
 <div class="grid">
@@ -367,7 +374,7 @@ for(const s of sources){
   el.append(b,document.createElement('br'),s.note,code);get('refs').append(el);
 }
 get('export').onclick=()=>{
-  const doc={semisubmersivel:get('semi').textContent.trim(),unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
+  const doc={autoelevavel:get('jackup').textContent.trim(),semisubmersivel:get('semi').textContent.trim(),unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));
   a.download='rig-02-referencias.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
