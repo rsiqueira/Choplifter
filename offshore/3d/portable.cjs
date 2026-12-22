@@ -6,7 +6,11 @@ const page=read('index.html')
   .replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>\n'+read(file)+'\n</script>')
   .replace('</html>',()=>'<!--\n'+read('vendor/LICENSE')+'\n-->\n</html>');
 const tour=process.argv.includes('--tour');
-const output=process.argv.slice(2).find(arg=>arg!=='--tour');
-const filename=tour?'Passeio-Rig-02.html':'Rig-02-3D.html';
+const cover=process.argv.includes('--cover');
+const output=process.argv.slice(2).find(arg=>!arg.startsWith('--'));
+if(cover&&tour)throw Error('Choose either --cover or --tour');
+const filename=cover?'Plataforma.html':tour?'Passeio-Rig-02.html':'Rig-02-3D.html';
 fs.writeFileSync(output||path.join(__dirname,'../../..',filename),
-  tour?page.replace('<html ','<html data-tour '):page);
+  cover?page.replace('<html ','<html data-cover ')
+    .replace('Rig 02 · Rescue Flight Offshore 3D','Rig 02 · Passeio 3D pela plataforma')
+    .replace('▶ Passeio automático','Iniciar passeio'):tour?page.replace('<html ','<html data-tour '):page);

@@ -59,6 +59,15 @@ footer{text-align:center}
 #instrument{border:none;border-radius:6px;padding:6px;color:#062436;background:#a8f4e0}
 #player:has(select:not([hidden])){width:min(96vw,1240px)}
 @media(max-width:960px){#player:has(select:not([hidden])) [data-at]:not([data-at="29"]){display:none}}
+html[data-cover] body:not(.touring) :is(#tip,#data,nav > :not(#tour)){display:none}
+html[data-cover] header{left:4vw;top:5vh;pointer-events:none}
+html[data-cover] strong{font-size:clamp(36px,5vw,72px)}
+html[data-cover] small{letter-spacing:.18em;color:#fff2cc}
+html[data-cover] nav{inset:auto 0 max(7vh,24px);max-width:none;justify-content:center;pointer-events:none}
+html[data-cover] #tour{pointer-events:auto;display:flex;align-items:center;gap:13px;padding:16px 27px;font-size:16px;border:1px solid #ffe1a5;border-radius:40px;box-shadow:0 4px 24px #00132188}
+html[data-cover] #tour::before{content:"";border-left:14px solid currentColor;border-block:9px solid transparent}
+html[data-cover] #tour:hover{background:#ffd38a}
+html[data-cover] #tour:focus-visible{outline:3px solid white;outline-offset:4px}
 </style>
 <canvas></canvas>
 <header><small>BACIA DE CAMPOS &nbsp; / &nbsp; 3D</small><strong>Rig 02</strong></header>
