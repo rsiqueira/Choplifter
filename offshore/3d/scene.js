@@ -442,12 +442,55 @@ const lines=new T.Group();scene.add(lines);
 for(let i=0;i<5;i++)for(let j=0;j<17;j++){
   const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
   const points=[[x,18,z],[x,-34,z],[x*.76,-170,z-9],[x*.61,-870,z-14],[x*.65,floorY,z-22]];
-  for(let k=1;k<points.length;k++)bar(j%4?dark:rust,points[k-1],points[k],.32);
-  for(let k=0;k<6;k++)cyl(j%3?steel:yellow,x,-6-k*6,z,.25,.58);
+  const jacket=[0x995032,0x263c44,0x365260,0x1f303b][j%4];
+  for(let k=1;k<points.length;k++)bar(jacket,points[k-1],points[k],.32);
+  const angle=j*2.42+i;
+  bar(0xb2ae80,[x+.158*sin(angle),-34,z+.158*cos(angle)],[x+.158*sin(angle),0,z+.158*cos(angle)],.013);
+  for(let k=0;k<6;k++){
+    const y=-6-k*6+.075*sin(j*19),paint=j%3?0x8ca3ad:0xe6aa29;
+    cyl(paint,x,y,z,.201,.46);
+    cyl(0x314754,x,y,z,.205,.035);
+    for(const side of signs){
+      cyl(black,x,y+side*.264,z,.18,.095);
+      cyl(steel,x,y+side*.305,z,.184,.024);
+      cyl(paint,x,y+side*.20,z,.249,.068);
+      cyl(0xb4c3bf,x,y+side*.154,z,.216,.018);
+    }
+    if(k<4&&j>=10&&i>0&&i<4){
+      for(let n=0;n<8;n++){
+        const a=n*PI/4,px=x+.224*cos(a),pz=z+.224*sin(a);
+        prim(fine,0xb3b5a6,px,y,pz,.028,.54,.028);
+        for(const side of signs)prim(fine,dark,px,y+side*.249,pz,.044,.026,.044);
+      }
+      box(0xdcd9af,x,y+.071,z+.202,.125,.062,.006);
+      for(let b=0;b<5;b++)box(black,x-.041+b*.018,y+.071,z+.206,.009,.041,.003);
+    }
+  }
 }
 for(const i of signs)for(const j of signs)for(let k=0;k<4;k++)
   bar(black,[i*39,-16,j*(30+3*k)],[i*(590-k*72),floorY,j*(370+k*93)],.38);
 finish(lines);
+// Local water lighting only on the riser batches. Keep the remote moorings inexpensive.
+const waterTime={value:0},subsea=material.clone();
+subsea.onBeforeCompile=shader=>{
+  shader.uniforms.waterTime=waterTime;
+  shader.vertexShader='varying vec3 riserPos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    riserPos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+    #include <project_vertex>`);
+  shader.fragmentShader='varying vec3 riserPos; uniform float waterTime;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(riserPos.y<0. && riserPos.y>-40.){
+      vec3 p=riserPos;
+      float a=sin(p.x*3.+p.y*2.+sin(p.z*5.+waterTime)+waterTime*.69);
+      float b=cos(p.z*3.1-p.y*1.9+sin(p.x*4.-waterTime*.62));
+      float beam=pow(max(0.,1.-abs(a+b)*.85),5.);
+      float grain=fract(sin(dot(floor(p*175.),vec3(71.3,42.7,14.3)))*4287.);
+      float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+      outgoingLight=outgoingLight*(.9+.2*grain)+
+        diffuseColor.rgb*vec3(.29,.57,.65)*(.23+.24*a*b+.64*beam)+vec3(.012,.07,.087)*edge;
+    }
+    #include <opaque_fragment>`);
+};
+lines.children.forEach(mesh=>{mesh.material=subsea;mesh.castShadow=false});
 const tether=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:yellow}));
 scene.add(tether);
 const beacons=new T.Group();scene.add(beacons);
@@ -588,7 +631,7 @@ let lastFrame=-Infinity;
 let view,az,el,range,focus=V(),dirty=true;
 const updateFish=curiousFish(T,scene);
 function updateFlight(t){
-  updateFish(t,camera);
+  waterTime.value=t;updateFish(t,camera);
   const u=clamp(t/12,0,1),v=(1-u)**2;
   const heli=fleet.heli;
   heli.position.set(-56-82*v,41.16+22*v,35+95*v);
@@ -650,7 +693,7 @@ function draw(now){
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   lastFrame=now;
   const t=now/1000;
-  updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);
+  waterTime.value=t;updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);
 
   const r=range*Math.max(1,1.34/camera.aspect);
   camera.position.set(r*sin(az)*cos(el),r*sin(el),r*cos(az)*cos(el)).add(focus);

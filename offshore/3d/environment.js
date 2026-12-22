@@ -163,45 +163,109 @@ function buildFlare(T,rig){
   return t=>{time.value=t};
 }
 
-// A small reef fish, with a forked tail and flexible, striped flanks.
+// Angelfish flank painted in profile, mapped symmetrically to both sides.
+function reefPattern(T){
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=640;
+  const g=canvas.getContext('2d');
+  const base=g.createLinearGradient(0,0,0,640);
+  ['#133484','#19a7bd','#49c3b5','#f7d96e','#efb23c'].forEach((c,i)=>base.addColorStop(i/4,c));
+  g.fillStyle=base;g.fillRect(0,0,1024,640);
+  for(let j=0;j<36;j++)for(let i=0;i<42;i++){
+    const x=240+i*21+j%2*10+j*1.6,y=20+j*17+Math.sin(i*.15)*24;
+    g.beginPath();g.ellipse(x,y,13,11,-.35,-1.6,1.6);
+    g.lineWidth=4;g.strokeStyle='#07467391';g.stroke();
+    g.lineWidth=2;g.strokeStyle='#ffef76ce';g.stroke();
+    g.fillStyle='#ceffed77';g.fillRect(x+6,y-7,4,2);
+  }
+  function band(x,bend,width,c){
+    g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+bend,312,x+28,640);
+    g.strokeStyle=c;g.lineWidth=width;g.stroke();
+  }
+  const cheek=g.createRadialGradient(239,245,0,228,253,221);
+  cheek.addColorStop(0,'#fff392');cheek.addColorStop(.56,'#ffbc26');cheek.addColorStop(1,'#b86418');
+  band(-80,150,730,cheek);band(88,134,91,'#0dc4fc');band(88,134,74,'#11245a');
+  band(930,-60,230,'#ffca27');band(803,-47,13,'#166ba5');
+  for(const [width,c] of [[17,'#01476c'],[7,'#55f6ff']]){
+    g.beginPath();g.moveTo(264,200);g.bezierCurveTo(344,255,334,404,234,446);
+    g.strokeStyle=c;g.lineWidth=width;g.stroke();
+  }
+  for(let i=0;i<45;i++){
+    g.fillStyle=i%3?'#a9faff':'#004577';g.beginPath();
+    g.arc(210+78*Math.sin(i*51),334+41*Math.cos(i*13)+i*1.6,1+i%3,0,Math.PI*2);g.fill();
+  }
+  const sheen=g.createLinearGradient(0,50,0,580);
+  sheen.addColorStop(0,'#002951a6');sheen.addColorStop(.23,'#d4ffff46');
+  sheen.addColorStop(.54,'#50deff06');sheen.addColorStop(1,'#04275c83');
+  g.fillStyle=sheen;g.fillRect(0,0,1024,640);
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+  return tex;
+}
+
 function curiousFish(T,scene){
   const fish=new T.Group();scene.add(fish);fish.visible=false;
-  const gold=0xffb325,blue=0x126397,ink=0x092039;
-  function oval(c,x,y,z,w,h,d){
-    const obj=new T.Mesh(new T.SphereGeometry(1,20,14),new T.MeshStandardMaterial({color:c}));
-    obj.position.set(x,y,z);obj.scale.set(w,h,d);fish.add(obj);return obj;
+  const tracks=[];
+  // Interpolate the snout, forehead, belly and tail stock separately.
+  const outline=new T.CatmullRomCurve3([
+    [-.316,.009,.013],[-.277,.04,.026],[-.22,.105,.049],[-.135,.149,.072],
+    [-.025,.166,.079],[.09,.151,.06],[.19,.094,.034],[.244,.034,.014],[.27,.028,.009]
+  ].map(p=>new T.Vector3(...p)));
+  function surface(rows,cols,sample,material){
+    const vertices=[],uv=[],indices=[];
+    for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
+      const [x,y,z,u,v]=sample(i/rows,j/cols);
+      vertices.push(x,y,z);uv.push(u,v);
+      const k=i*(cols+1)+j,n=k-cols-1;
+      if(i&&j)indices.push(n-1,n,k-1,k-1,n,k);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geo.setIndex(indices);geo.computeVertexNormals();
+    const mesh=new T.Mesh(geo,material);fish.add(mesh);
+    if(vertices.some((n,i)=>i%3===0&&n>.15))tracks.push({geo,base:vertices});
+    return mesh;
   }
-  const sections=[[-.31,.013],[-.28,.046],[-.23,.092],[-.16,.133],[-.07,.155],[.02,.15],[.12,.118],[.21,.059],[.26,.031]];
-  const verts=[],colors=[],idx=[];
-  for(const [i,[x,r]] of sections.entries())for(let j=0;j<32;j++){
-    const a=j*Math.PI/16;
-    verts.push(x,r*Math.cos(a),.48*r*Math.sin(a));
-    const c=new T.Color([2,4,6].includes(i)?blue:i===3?0x59dcde:gold);
-    c.multiplyScalar(.83+.17*Math.cos(a));colors.push(...c.toArray());
-    const k=i*32+j,n=i*32+(j+1)%32;
-    if(i)idx.push(k-32,n-32,k,k,n-32,n);
+  surface(64,48,(u,v)=>{
+    const p=outline.getPoint(u),a=v*Math.PI*2,y=p.y*Math.cos(a);
+    return [p.x,y,p.z*Math.sin(a),(p.x+.316)/.586,.5+y/.364];
+  },new T.MeshStandardMaterial({map:reefPattern(T),side:T.DoubleSide,roughness:.41,emissive:0x072129}));
+  // Translucent membranes with radial fin rays and an electric blue margin.
+  const c=document.createElement('canvas');c.width=512;c.height=128;
+  const g=c.getContext('2d'),grad=g.createLinearGradient(0,0,0,128);
+  for(const [k,col] of [[0,'#73ffff'],[.055,'#1381c6'],[.11,'#ffda43'],[.7,'#eea321'],[1,'#28888d']])grad.addColorStop(k,col);
+  g.fillStyle=grad;g.fillRect(0,0,512,128);
+  for(let i=0;i<512;i+=20){
+    g.fillStyle='#72441088';g.fillRect(i,6,4,122);
+    g.fillStyle='#ffffc384';g.fillRect(i+4,6,2,122);
   }
-  const body=new T.BufferGeometry();
-  body.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-  body.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  body.setIndex(idx);body.computeVertexNormals();
-  fish.add(new T.Mesh(body,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})));
-  function fin(x,points){
-    const shape=new T.Shape(points.map(([a,b])=>new T.Vector2(a,b)));
-    const m=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({color:gold,side:T.DoubleSide}));
-    m.position.x=x;fish.add(m);return m;
-  }
-  const tail=fin(.24,[[0,.025],[.15,.127],[.11,0],[.15,-.127],[0,-.025]]);
-  fin(0,[[-.17,.11],[-.06,.201],[.12,.16],[.22,.05],[.05,.083]]);
-  fin(0,[[-.04,-.11],[.18,-.135],[.21,-.04]]);
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+  const membrane=new T.MeshStandardMaterial({side:T.DoubleSide,map:tex,transparent:true,opacity:.88,depthWrite:false,emissive:0x251708});
+  surface(52,8,(u,v)=>{
+    const a=2*u-1;
+    return [.246+v*(.133-.033*a*a),a*(.023+v*.085),0,u,v];
+  },membrane);
   const fins=[];
   for(const s of [-1,1]){
-    oval(0xffec91,-.217,.033,s*.044,.035,.034,.017);
-    oval(ink,-.22,.034,s*.056,.025,.026,.012);
-    oval(0xffffff,-.228,.044,s*.067,.007,.007,.004);
-    fins.push(oval(blue,-.057,-.037,s*.071,.086,.026,.01));
+    surface(60,6,(u,v)=>{
+      const p=outline.getPoint(.26+.62*u),rise=Math.sin(Math.PI*u);
+      return [p.x+.079*v*u,s*(p.y*.81+v*(.031+.046*rise+.004*Math.cos(u*50*Math.PI))),0,u,v];
+    },membrane);
+    const fin=surface(32,6,(u,v)=>[v*(.11+.023*Math.sin(Math.PI*u)),v*(u*.083-.064),s*.016*v*v,u,v],membrane);
+    fin.position.set(-.122,-.017,s*.074);fins.push(fin);
+    function oval(color,x,y,z,w,h,d,shine=0){
+      const m=new T.Mesh(new T.SphereGeometry(1,28,18),new T.MeshStandardMaterial({color,roughness:.26,emissive:shine}));
+      m.position.set(x,y,s*z);m.scale.set(w,h,d);fish.add(m);
+    }
+    oval(0x093250,-.217,.034,.048,.029,.029,.011);
+    oval(0xe9bd54,-.217,.034,.054,.024,.024,.009);
+    oval(0x061829,-.22,.035,.058,.016,.017,.009);
+    oval(0xe5ffff,-.225,.041,.066,.004,.004,.002,0x99cddd);
+    oval(0x834321,-.274,.015,.026,.004,.002,.002);
   }
-  oval(ink,-.309,-.005,0,.005,.003,.013);
+  for(const [i,y] of [.004,-.005].entries()){
+    const lip=new T.Mesh(new T.SphereGeometry(1,16,10),new T.MeshStandardMaterial({color:i?0xe79137:0xffc65b}));
+    lip.position.set(-.316,y,0);lip.scale.set(.008,.004,.016);fish.add(lip);
+  }
   const world=new T.Vector3();
   return (t,camera)=>{
     fish.visible=t>86&&t<97;
@@ -212,8 +276,15 @@ function curiousFish(T,scene){
     fish.position.copy(world.applyQuaternion(camera.quaternion).add(camera.position));
     fish.quaternion.copy(camera.quaternion);fish.rotateY(.44-.86*leave+.09*Math.sin(t*5));
     fish.rotateZ(.085*Math.sin(t*3));
-    tail.rotation.y=.58*Math.sin(t*13);
-    fins.forEach((f,i)=>f.rotation.y=(i?1:-1)*(.38+.32*Math.sin(t*8)));
+    for(const {geo,base} of tracks){
+      const pos=geo.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const x=base[i*3],bend=Math.max(0,x+.095);
+        pos.setZ(i,base[i*3+2]+.43*bend*bend*Math.sin(12*t-9*x));
+      }
+      pos.needsUpdate=true;
+    }
+    fins.forEach((f,i)=>f.rotation.y=(i?-1:1)*(.34+.28*Math.sin(t*8)));
   };
 }
 
