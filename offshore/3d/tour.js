@@ -91,7 +91,9 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
       low.frequency.value=165;chop.gain.value=depth.gain.value=0;
       src.connect(low).connect(chop).connect(master);
       pulse.connect(depth).connect(chop.gain);pulse.start();
-      audio={ctx,filter,gain,chop,pulse,depth,master,horn:shipHorn(ctx,master),reel:reelSound(ctx,master)};
+      audio={ctx,filter,gain,chop,pulse,depth,master,reel:reelSound(ctx,master),
+        supplyHorn:shipHorn(ctx,master,[123,124.1],1.55),
+        tankerHorn:shipHorn(ctx,master,[82.4,83.1],2.25)};
     }
     if(!audio)return;
     if(running&&audio.ctx.state==='suspended'&&navigator.userActivation?.isActive)audio.ctx.resume();
@@ -101,7 +103,9 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     volume.cancelScheduledValues(now);
     volume.setTargetAtTime(running&&!muted?1:0,now,.015);
     if(running&&!muted)volume.setTargetAtTime(0,now+.25,.035);
-    audio.horn(running&&!muted?time-130:-1);
+    const audible=running&&!muted;
+    audio.supplyHorn(audible?time-130:-1);
+    audio.tankerHorn(audible?time-183:-1);
     audio.reel(running&&!muted?toothRate:0);
     const rpm=1-T.MathUtils.smoothstep(t,12,24),rotor=running&&!muted ? .32*rpm : 0;
     audio.pulse.frequency.setTargetAtTime(17.5*rpm,ctx.currentTime,.12);
@@ -109,7 +113,10 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     audio.depth.gain.setTargetAtTime(rotor*.72,ctx.currentTime,.12);
     const splash=Math.exp(-Math.min(Math.abs(t-99),Math.abs(t-123))*3);
     filter.frequency.setTargetAtTime((inside?360:wet?170:880+130*Math.sin(t))+splash*1800,ctx.currentTime,.09);
-    gain.gain.setTargetAtTime(!running||muted?0:(inside?.055:wet?.22:.11)+.18*splash,ctx.currentTime,.08);
+    // Fade only the surface wash as the camera climbs above the decks.
+    const seaLevel=.11*(1-.43*T.MathUtils.smoothstep(camera.position.y,50,94));
+    const ambient=inside?.055:wet?.22:seaLevel;
+    gain.gain.setTargetAtTime(audible?ambient+.18*splash:0,ctx.currentTime,.08);
   }
   // Leave the frame clear during playback. Touch, mouse or keyboard brings controls back.
   let timer;
@@ -426,7 +433,7 @@ function reelSound(ctx,master){
 
 // Low brass tone with a slightly detuned second pipe. Drive the envelope
 // from the tour clock so pausing or seeking never leaves a horn playing.
-function shipHorn(ctx,master){
+function shipHorn(ctx,master,frequencies,hold){
   const wave=ctx.createPeriodicWave(new Float32Array(8),
     new Float32Array([0,1,.63,.43,.19,.12,.09,.05]));
   const gain=ctx.createGain();
@@ -434,7 +441,7 @@ function shipHorn(ctx,master){
   let pipes=[];
   return age=>{
     const now=ctx.currentTime;
-    if(age<0||age>=2.65){
+    if(age<0||age>=hold+1.1){
       if(pipes.length){
         gain.gain.setTargetAtTime(0,now,.012);
         for(const pipe of pipes)pipe.stop(now+.08);
@@ -443,13 +450,13 @@ function shipHorn(ctx,master){
       return;
     }
     const attack=1-Math.exp(-age*16);
-    if(!pipes.length)pipes=[123,124.1].map(hz=>{
+    if(!pipes.length)pipes=frequencies.map(hz=>{
       const pipe=ctx.createOscillator();pipe.setPeriodicWave(wave);
       pipe.frequency.value=hz-3*(1-attack);
       pipe.frequency.setTargetAtTime(hz,now,.085);
       pipe.connect(gain);pipe.start();return pipe;
     });
-    const release=Math.exp(-Math.max(0,age-1.55)*5.2);
+    const release=Math.exp(-Math.max(0,age-hold)*5.2);
     gain.gain.setTargetAtTime(.112*attack*release,now,.018);
   };
 }
