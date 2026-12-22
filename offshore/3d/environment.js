@@ -46,13 +46,16 @@ function buildSea(T,group){
     void main(){
       vec3 ray=normalize(pos-cameraPosition);
       float h=max(0.,ray.y),s=max(0.,dot(normalize(solar),ray));
-      vec3 c=sky(ray);
       vec2 uv=ray.xz/(h+.025)*.73;
       float n=cloud(uv+vec2(t*.009,0.));
-      c=mix(c,mix(mix(vec3(.96,.98,1.),vec3(1.,.79,.63),evening),vec3(.4,.44,.56),smoothstep(.46,.86,n)),
-            smoothstep(.42,.68,n)*smoothstep(.005,.13,h)*.81);
-      c+=vec3(.36,.19,.055)*pow(s,180.);
-      c=mix(c,vec3(1.,.98,.78),smoothstep(.99944,.99954,s));
+      vec3 c=vec3(0.);
+      if(dusk<1.){
+        c=sky(ray);
+        c=mix(c,mix(mix(vec3(.96,.98,1.),vec3(1.,.79,.63),evening),vec3(.4,.44,.56),smoothstep(.46,.86,n)),
+              smoothstep(.42,.68,n)*smoothstep(.005,.13,h)*.81);
+        c+=vec3(.36,.19,.055)*pow(s,180.);
+        c=mix(c,vec3(1.,.98,.78),smoothstep(.99944,.99954,s));
+      }
       if(dusk>0.){
         vec3 night=mix(vec3(.125,.214,.343),vec3(.008,.022,.092),smoothstep(0.,.35,h));
         night+=.035*n+vec3(.38,.12,.06)*exp(-h*11.)*(1.-dusk);
@@ -78,16 +81,19 @@ function buildSea(T,group){
       vec3 refl=reflect(-eye,normal);
       normal=normalize(mix(normal,vec3(0.,1.,0.),.84*smoothstep(175.,800.,d)));
       float fres=pow(1.-max(0.,dot(normal,eye)),3.);
-      vec3 c=mix(vec3(.015,.125,.182),vec3(.08,.335,.41),smoothstep(.38,1.5,w));
-      c=mix(c,sky(refl),.07+.55*fres);
       vec2 q=abs(abs(pos.xz)-34.5)-8.;
       float shore=max(q.x,q.y);
-      c*=.59+.41*smoothstep(-2.,30.,shore);
-      c*=.76+.24*smoothstep(20.,57.,length(pos.xz));
-      c+=vec3(.82,.95,1.)*(1.-smoothstep(.0,2.7,shore))*smoothstep(.64,1.19,w);
-      float spec=max(dot(refl,normalize(solar)),0.);
-      c+=vec3(1.,.64,.27)*(pow(spec,32.)*.57+pow(spec,450.)*2.);
-      c=mix(c,mix(vec3(.36,.62,.76),vec3(.9,.59,.39),evening),smoothstep(180.,1500.,d)*.92);
+      vec3 c=vec3(0.);
+      if(dusk<1.){
+        c=mix(vec3(.015,.125,.182),vec3(.08,.335,.41),smoothstep(.38,1.5,w));
+        c=mix(c,sky(refl),.07+.55*fres);
+        c*=.59+.41*smoothstep(-2.,30.,shore);
+        c*=.76+.24*smoothstep(20.,57.,length(pos.xz));
+        c+=vec3(.82,.95,1.)*(1.-smoothstep(.0,2.7,shore))*smoothstep(.64,1.19,w);
+        float spec=max(dot(refl,normalize(solar)),0.);
+        c+=vec3(1.,.64,.27)*(pow(spec,32.)*.57+pow(spec,450.)*2.);
+        c=mix(c,mix(vec3(.36,.62,.76),vec3(.9,.59,.39),evening),smoothstep(180.,1500.,d)*.92);
+      }
       if(dusk>0.){
         vec3 night=vec3(.012,.048,.103)+vec3(.065,.12,.19)*(.23*w+fres);
         night*=1.-.16*late;
@@ -102,6 +108,10 @@ function buildSea(T,group){
       }
       gl_FragColor=vec4(c,1.);
     }`,T.FrontSide);
+  // Populate depth with opaque models first. Hidden fragments can skip the
+  // procedural waves and clouds, including the sky behind the sea.
+  water.renderOrder=1;
+  sky.renderOrder=2;
   water.rotation.x=-Math.PI/2;
   const lights=nightLighting(T,group);
   return (seconds,night=0,sunset=1,deepening=0)=>{late.value=deepening;time.value=seconds;evening.value=sunset;dusk.value=night;lights(seconds,night)};
