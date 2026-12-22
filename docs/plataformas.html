@@ -56,13 +56,20 @@ code{font-size:13px;display:block;overflow-wrap:anywhere;margin-top:6px;user-sel
 <p>O <a href="#TIP">infográfico da Petrobras</a> ajuda a comparar a silhueta e a função de cada tipo. A P-51 orienta a estrutura semissubmersível da Rig 02. A <a href="#p77">P-77</a> é a referência para o FPSO com casco de navio.</p>
 <div class="scroll"><table><thead><tr><th>Tipo</th><th>Funções ilustradas</th><th>O que observar na imagem</th></tr></thead>
 <tbody>
-<tr><td>FPSO</td><td>Produção e armazenamento</td><td>Casco comprido com módulos industriais ao longo do convés.</td></tr>
+<tr><td>FPSO</td><td>Produção e armazenamento</td><td>Casco comprido com módulos industriais ao longo do convés. <a href="#fpso">Ver fluxo de produção</a>.</td></tr>
 <tr><td>Navio-sonda</td><td>Perfuração</td><td>Torre de perfuração no centro do navio.</td></tr>
 <tr><td>FPSO monocoluna</td><td>Perfuração, produção e armazenamento</td><td>Casco cilíndrico sob os conveses.</td></tr>
 <tr><td>Semissubmersível</td><td>Perfuração e produção</td><td>Convés amplo elevado sobre colunas. <a href="#semi">Ler descrição da vista explodida</a>.</td></tr>
 <tr><td>Fixa</td><td>Perfuração e produção</td><td>Na ilustração, a torre se destaca sobre módulos compactos.</td></tr>
 <tr><td>Autoelevável (jack-up)</td><td>Perfuração</td><td>Pernas treliçadas que se projetam acima do convés. <a href="#jackup">Ver operação e transporte</a>.</td></tr>
 </tbody></table></div>
+<section id="fpso">
+<h3>FPSO com casco de navio</h3>
+<p>FPSO significa <i lang="en">Floating Production, Storage and Offloading</i>. A sigla descreve as funções da unidade flutuante. A ficha da Petrobras fornecida em captura mostra uma versão com casco de navio, como a <a href="#p77">P-77</a>.</p>
+<p><strong>Vista explodida.</strong> Acima do casco alongado aparecem os módulos de processamento, as instalações de apoio e o helideque. Abaixo, as linhas submarinas se afastam umas das outras à medida que se aproximam do leito marinho. A ilustração separa as partes para facilitar a leitura.</p>
+<p><strong>Produção e transferência.</strong> A unidade recebe os fluidos dos poços e separa óleo, gás e água. No arranjo da ficha, o óleo fica armazenado no casco até a transferência para um navio aliviador. O gás segue por dutos.</p>
+<p><strong>Profundidade.</strong> A ficha descreve operações em mais de 2.000 m de água. Esse valor não é uma profundidade mínima para FPSOs. A <a href="#F77">ficha específica da P-77</a> informa 1.980 m.</p>
+</section>
 <section id="semi">
 <h3>Semissubmersível em vista explodida</h3>
 <p>A ficha “Plataforma Semissubmersível”, fornecida em captura de tela, mostra três conjuntos separados verticalmente. No modelo montado, as colunas sustentam o convés e os módulos ficam sobre ele.</p>
@@ -374,7 +381,7 @@ for(const s of sources){
   el.append(b,document.createElement('br'),s.note,code);get('refs').append(el);
 }
 get('export').onclick=()=>{
-  const doc={autoelevavel:get('jackup').textContent.trim(),semisubmersivel:get('semi').textContent.trim(),unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
+  const doc={fpso:get('fpso').textContent.trim(),autoelevavel:get('jackup').textContent.trim(),semisubmersivel:get('semi').textContent.trim(),unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));
   a.download='rig-02-referencias.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
