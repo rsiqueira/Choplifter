@@ -46,21 +46,25 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    assert.equal(await page.inputValue('#seek'),'0');
    await page.keyboard.press('Space');await move('',3);
    assert.ok(+await page.inputValue('#seek')>0);
-   for(const [at,name] of [[11,'Pouso'],[23,'Corredor'],[29,'Sala de controle'],[38,'Supervisório'],[60,'Helideque'],[73,'Riser Balcony'],[83,'Linha d’água'],[92,'Estrutura submersa'],[101,'Superfície'],[125,'Transferência de óleo · 90 m'],[136,'Embarcações'],[170,'Rig 02 à noite']]){
+   for(const [at,name] of [[11,'Pouso'],[23,'Corredor'],[29,'Sala de controle'],[30,'Supervisório'],
+     [41,'Helideque'],[49,'Comunicações'],[58,'Área de carga'],[64,'Casa de bombas'],[68,'Amostragem'],
+     [81,'Riser Balcony'],[89,'Baleeira'],[99,'Linha d’água'],[108,'Estrutura submersa'],
+     [115,'Inspeção com ROV'],[123,'Superfície'],[136,'Içamento'],[151,'Carretel de proa'],
+     [166,'Transferência de óleo · 90 m'],[181,'Embarcações'],[202,'Flare'],[218,'Rig 02 à noite']]){
      await page.evaluate(at=>document.querySelector('[data-at="'+at+'"]').click(),at);
      await move('',2);
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
-     if(at===92){
+     if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
-       assert.equal(await page.textContent('#routeInfo time'),'1:32');
+       assert.equal(await page.textContent('#routeInfo time'),'1:48');
        await page.mouse.wheel(0,-300);await move();
        await page.click('#route');await move();
        assert.equal(await page.isVisible('#routeInfo'),false);
        assert.equal(+await page.inputValue('#seek'),at);
      }
-     if(at===38){
+     if(at===30){
        for(const value of ['ballast','0','1','2','3','motion']){
          await page.selectOption('#instrument',value);await move();
          assert.equal(await page.inputValue('#instrument'),value);

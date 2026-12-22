@@ -6,23 +6,35 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
     [10,-65,46,60,17,-10,42],[14,-48,43.8,49,-26,-9,47],
     [16,-39,45,43,-23,-10,59],[18,-33.6,44.2,36,-2,-6,64],
     [20,-33,43.87,32,0,-5,62],[22,-33,43.65,29.86,0,-5,72],[24,-33,43.62,27.21,0,-5,70],[26,-33,43.67,24.48,0,-4,66],
-    [30,-33,43.7,20,0,-4,65],[33,-33,43.55,18.15,0,-5,54],
-    [36,-33,43.32,17.09,0,0,51],[41,-33,43.32,17.09,0,0,51],[44,-33,43.7,19,-4,-4,62],
-    [47,-36.6,43.6,19,-82,-3,70],[49,-38,43.6,19,-99,-5,74],[52,-42.9,43.7,19,-90,0,60],
-    [55,-57,47,21,-170,-19,65],[58,-70,45,36,-264,-14,58],[61,-56,43,52,-355,-7,50],
-    [64,-35,39,55,-366,-17,61],[67,-10,32,47,-305,-22,61],
-    [69,-2,28.6,41.25,-227,-19,66],[72,.62,27.58,41.28,-166,-19,62],
-    [74,-.8,27.35,42,-183,-19,62],[76,-4,29,49,-272,-31,67],
-    [79,-9,5,60,-349,-9,65],[81,-9,.75,58,-350,-3,66],[83,-9,0,56,-350,0,66],
-    [85,-8,-.75,53,-350,-4,66],[89,0,-12,36,-360,-12,62],[93,6,-16,23,-363,-8,60],
-    [97,19,-7,50,-357,5,68],[99,25,-.75,57,-371,5,68],[101,27,0,61,-380,0,68],
-    [103,30,.75,65,-385,5,68],[106,38,8,78,-388,20,63],
-    [112,46,48,147,-380,-5,55],[117,74,59,117,-337,-22,56],
-    [122,105,31,60,-320,-18,54],[126,128,21,46,-328,-10,49],
-    [131,181,27,62,-339,-12,50],[138,275,34,73,-326,-11,51],
-    [143,341,46,89,-374,-15,51],[150,252,72,174,-403,-13,51],
-    [156,113,57,202,-389,-9,48],[163,-44,48,182,-348,-4,49],
-    [170,-161,56,161,-314,-4,43],[175,-192,62,151,-308,-6,42]
+    [26.95,-33,43.64,23.16,-18,-9,72],[28,-33,43.62,21.45,-8,-5,72],[29.6,-33.32,43.63,19.65,-21,-6,74],
+    [31,-34.85,43.59,19.02,-46,-7,75],[33,-38,43.65,19,-82,-4,71],
+    [35,-41,43.59,19,-90,-2,64],[36,-42.9,43.7,19,-90,0,60],
+    [39,-57,47,21,-170,-19,65],[41,-69,49,33,-259,-30,58],[43,-62,54,40,-302,-28,62],
+    [46,-44,61,24,-313,3,52],[49,-31,66,17,-336,9,56],[52,-19,64,17,-389,-4,55],
+    [55,-9,51,43,-385,-28,63],[58,-8,35,51,-357,-22,62],
+    [61,3,32,49,-312,-7,63],[63,8,31.67,44.42,-317,-8,66],
+    [65,12.9,31.47,43.79,-332,-6,55],[68,14,31.42,42.94,-360,-1,45],
+    [70,14.22,31.42,42.97,-373,-2,46],[73,19,31.65,44.34,-400,-7,64],
+    [76,12,30,50,-435,-16,67],[79,1.4,27.8,41.15,-526,-18,66],
+    [81,-.8,27.35,42,-543,-19,62],[83,-4,27.8,46,-630,-32,67],
+    [86,-4,19.8,50,-692,-7,64],[89,0,19.78,49.12,-720,-3,65],
+    [92,4,19.8,50,-746,-6,61],[95,6,6,57,-730,-8,64],
+    [97,4,.75,58,-720,-3,66],[99,3,0,56,-720,0,66],
+    [101,2,-.75,53,-720,-4,66],[105,0,-12,36,-720,-12,62],[109,6,-16,24,-723,-8,60],
+    [112,10,-14,23,-742,-10,62],[115,12,-14.6,18.7,-784,-5,64],
+    [118,15,-11,31,-758,-6,64],[121,21,-.75,53,-718,4,68],[123,26,0,59,-697,0,68],
+    [125,32,.75,64,-680,6,68],[128,54,12,70,-703,-6,62],
+    [131,72,14,57,-754,-16,58],[135,75,23,48,-791,-10,58],
+    [140,71,35,38,-846,-9,62],[143,65,39,30,-898,-12,63],
+    [146,56,34,16,-791,-15,67],[149,50,30.3,10,-744,-9,61],
+    [151,49,29.4,8.6,-720,0,60],[154,54,31,7,-755,-9,64],
+    [158,66,44,14,-690,-59,73],[162,87,24,33,-666,-48,72],
+    [166,110,23,42,-676,-20,65],[170,128,21,46,-688,-10,49],
+    [175,181,27,62,-699,-12,50],[182,275,34,73,-686,-11,51],
+    [187,341,46,89,-734,-15,51],[192,237,75,9,-785,-7,54],
+    [197,129,92,-63,-819,3,53],[201,97,94,-71,-862,4,53],
+    [204,72,94,-76,-928,2,56],[208,11,91,-119,-958,-14,51],
+    [215,-150,70,-61,-1013,-11,48],[222,-192,62,151,-1028,-6,42]
   ];
   // Monotone Hermite interpolation keeps the eye within the doorway on each axis.
   function pose(t){
@@ -59,12 +71,12 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
     }
     if(!audio)return;
     if(running&&audio.ctx.state==='suspended'&&navigator.userActivation?.isActive)audio.ctx.resume();
-    const {ctx,filter,gain}=audio,inside=t>=20&&t<52,wet=t>=83&&t<101;
+    const {ctx,filter,gain}=audio,inside=t>=20&&t<36,wet=t>=99&&t<123;
     const rpm=1-T.MathUtils.smoothstep(t,12,24),rotor=running&&!muted ? .32*rpm : 0;
     audio.pulse.frequency.setTargetAtTime(17.5*rpm,ctx.currentTime,.12);
     audio.chop.gain.setTargetAtTime(rotor,ctx.currentTime,.12);
     audio.depth.gain.setTargetAtTime(rotor*.72,ctx.currentTime,.12);
-    const splash=Math.exp(-Math.min(Math.abs(t-83),Math.abs(t-101))*3);
+    const splash=Math.exp(-Math.min(Math.abs(t-99),Math.abs(t-123))*3);
     filter.frequency.setTargetAtTime((inside?360:wet?170:880+130*Math.sin(t))+splash*1800,ctx.currentTime,.09);
     gain.gain.setTargetAtTime(!running||muted?0:(inside?.055:wet?.22:.11)+.18*splash,ctx.currentTime,.08);
   }
@@ -103,19 +115,30 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
   };
   $('instrument').onchange=()=>{changed=true;$('instrument').blur()};
   seek.oninput=()=>{time=+seek.value;play(false)};
-  for(const b of document.querySelectorAll('[data-at]'))b.onclick=()=>{seek.value=b.dataset.at;seek.oninput()};
+  const jump=$('jump');
+  for(const b of document.querySelectorAll('[data-at]')){
+    jump.add(new Option(b.textContent,b.dataset.at));
+    b.onclick=()=>{seek.value=b.dataset.at;seek.oninput()};
+  }
+  jump.onchange=()=>{
+    if(jump.value){seek.value=jump.value;seek.oninput();jump.value=''}
+    jump.blur();
+  };
   addEventListener('keydown',e=>{
     if(active&&e.key.toLowerCase()==='t'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat){
       $('route').click();return;
     }
-    if(!active||(e.target===$('instrument')&&e.key===' ')||![' ','p','P','Escape'].includes(e.key))return;
+    if(!active||((e.target===$('instrument')||e.target===jump)&&e.key===' ')||![' ','p','P','Escape'].includes(e.key))return;
     e.preventDefault();if(!e.repeat)$(e.key==='Escape'?'exit':'play').click();
   });
   addEventListener('blur',()=>{if(active)play(false)});
   let pan=0,tilt=0;
-  const chapters=[[0,'Aproximação'],[9,'Pouso'],[20,'Corredor'],[26,'Sala de controle'],[33,'Supervisório'],[45,'Painel de vídeo'],
-    [51,'Helideque'],[67,'Riser Balcony'],[76,'Linha d’água'],[84,'Estrutura submersa'],[100,'Superfície'],
-    [112,'Bacia de Campos'],[117,'Transferência de óleo · 90 m'],[129,'Embarcações'],[149,'Entardecer'],[165,'Rig 02 à noite']];
+  const chapters=[[0,'Aproximação'],[9,'Pouso'],[20,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Saída'],
+    [36,'Helideque'],[45,'Comunicações'],[55,'Área de carga'],[61,'Casa de bombas'],
+    [65,'Amostragem'],[72,'Casa de bombas'],[76,'Riser Balcony'],[84,'Baleeira'],
+    [95,'Linha d’água'],[101,'Estrutura submersa'],[111,'Inspeção com ROV'],[120,'Superfície'],
+    [127,'Içamento'],[147,'Carretel de proa'],[157,'Transferência de óleo · 90 m'],
+    [173,'Embarcações'],[190,'Entardecer'],[196,'Flare'],[211,'Rig 02 à noite']];
   return {
     zoom(factor){
       if(map?.group.visible){map.zoom(factor);changed=true}
@@ -149,13 +172,13 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
       camera.position.set(x,y,z);camera.rotation.set(pitch*deg,-yaw*deg,0,'YXZ');
       camera.fov=Math.min(105,2*Math.atan(Math.tan(fov*deg/2)*Math.max(1,1.48/camera.aspect))/deg);
       camera.updateProjectionMatrix();
-      const night=T.MathUtils.smoothstep(t,148,169);
-      updateFlight(t);updateSea(t,night,T.MathUtils.smoothstep(t,100,142));updateShips(t,night);updateFlare(t);
+      const night=T.MathUtils.smoothstep(t,191,215);
+      updateFlight(t);updateSea(t,night,T.MathUtils.smoothstep(t,133,186));updateShips(t,night,true);updateFlare(t);
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);
       const overview=map?.group.visible;
-      $('instrument').hidden=overview||t<33||t>43;
+      $('instrument').hidden=overview||t<29||t>31;
       if(overview){
         map.frame(camera,renderer.domElement);
         $('routeInfo').querySelector('time').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -166,13 +189,13 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
         sea.visible=!wet;plankton.visible=wet;
         scene.fog=wet?fog:null;scene.background.set(wet?0x09536b:0x7799ab);
         hemi.intensity=wet?.88:1.75-1.52*night;sun.intensity=wet?.78:2.5-2.37*night;
-        if(!overview&&t>=20&&t<52)updateRoom(t-7,$('instrument').value);
+        if(!overview&&t>=20&&t<36)updateRoom(t,$('instrument').value);
         renderer.render(scene, camera);
       }
       if(overview)render(false);
       else if(Math.abs(y)<.75)split.show(t,y/.75,render);
       else render(y<0);
-      if(!overview&&t>=103&&t<113)lens.show(t-103,camera.aspect);
+      if(!overview&&t>=125&&t<135)lens.show(t-125,camera.aspect);
       ambience();
     }
   };

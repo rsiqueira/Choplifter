@@ -158,7 +158,7 @@ function shipping({T,sea,paint:coatings,prim,box,cyl,bar,finish,label}){
         box(ivory,0,y+.38,p,4,.16,1);
       }
     }
-    for(const z of big?[-38,36]:[length*.02]){
+    for(const z of big?[-38,36]:pad?[length*.02]:[]){
       const x=big?11:0;
       cyl(gold,x,h+4,z,1.35,8);box(gold,x,h+9,z,3,3,4);
       box(glass,x-1.55,h+9,z,.2,1.4,3);
@@ -174,35 +174,54 @@ function shipping({T,sea,paint:coatings,prim,box,cyl,bar,finish,label}){
   const nose=edge+gap;
   ship(nose+L/2,0,Math.PI/2,L,beam,freeboard,0xb42f19);
   ship(133,-114,-1.14,76,18,6,0x9d2722,true);
-  ship(344,125,-2.5,58,15,5,0x18537d);
+  ship(63,24,0,58,15,6,0x18537d);
   // Hose reel on the gallery. Its axis runs parallel to the deck edge.
   const reel=new T.Group();sea.add(reel);
   for(const s of sides){
     const z=s*2.55;
-    prim(new T.TorusGeometry(3,.18,8,48),ivory,49,29.4,z,1,1,1);
-    for(let j=0;j<8;j++)bar(ivory,[49,29.4,z],[49+3*Math.cos(j*.7854),29.4+3*Math.sin(j*.7854),z],.26,true);
+    bar(steel,[49,29.4,z],[49,29.4,z+s*.23],.77);
     for(const d of sides)bar(steel,[49,29.4,z],[49+2*d,26,z],.42,true);
   }
   box(steel,49,25.8,0,6,.41,6);
-  const coil=new T.TorusGeometry(2.35,.38,10,48);
-  for(let j=-2;j<=2;j++)prim(coil,orange,49,29.4,j*.83,1,1,1);
   finish(reel,true);
+  const spool=new T.Group();spool.position.set(49,29.4,0);reel.add(spool);
+  const teeth=new T.TorusGeometry(1.18,.135,8,48),rim=new T.TorusGeometry(3,.11,8,64);
+  for(const s of sides){
+    prim(rim,ivory,0,0,s*2.54,1,1,1);
+    prim(teeth,steel,0,0,s*2.79,1,1,1);
+    for(let n=0;n<40;n++){
+      const a=n*Math.PI/20;
+      box(ink,1.32*Math.cos(a),1.32*Math.sin(a),s*2.79,.155,.155,.23,new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),a));
+      if(n%5===0)bar(ivory,[0,0,s*2.68],[3*Math.cos(a),3*Math.sin(a),s*2.68],.21,true);
+    }
+    bar(gold,[0,0,s*2.69],[0,0,s*2.94],1.09);
+    bar(ink,[0,0,s*2.94],[0,0,s*3.03],.53);
+  }
+  const coil=new T.TorusGeometry(2.35,.38,10,48);
+  for(let j=-2;j<=2;j++)prim(coil,orange,0,0,j*.83,1,1,1);
+  finish(spool,true);
   const hose=new T.Group();sea.add(hose);
   const N=96;
   for(let i=0;i<N;i++)bar(i%12===0?ink:orange,[0,0,0],[0,1,0],.92);
   finish(hose);
   const tube=hose.children[0],tool=new T.Object3D(),up=new T.Vector3(0,1,0);
   tube.frustumCulled=false;tube.castShadow=false;
-  const path=new T.CatmullRomCurve3([[49,31.75,0],[53,30,0],[56,18,1],[58,3,4],[64,.35,12],
-    [89,.28,30],[114,.28,27],[130,.28,13],[136,2,3],[137,10,0],[nose,14.5,0]].map(v=>new T.Vector3(...v)));
+  const path=new T.CatmullRomCurve3([[49,31.75,0],[53,30,0],[55,18,-2],[60,3,-5],[72,.35,-7],
+    [89,.28,14],[114,.28,27],[130,.28,13],[136,2,3],[137,10,0],[nose,14.5,0]].map(v=>new T.Vector3(...v)));
+  const hoseLength=path.getLength();
   const base=path.getSpacedPoints(N),a=new T.Vector3(),b=new T.Vector3(),dir=new T.Vector3();
-  return (t,night=0)=>{
+  return (t,night=0,touring=false)=>{
+    const deployed=touring ? .29+.71*T.MathUtils.smoothstep(t,148,169):1;
+    tube.count=Math.ceil(3+deployed*(N-3));
+    spool.rotation.z=-deployed*hoseLength/2.35;
     glow.opacity=night;glow.visible=night>0;
     ships.forEach((m,i)=>{m.position.y=.27*Math.sin(t*.73+i);m.rotation.z=.009*Math.sin(t*.57+i)});
     a.copy(base[0]);
-    for(let i=1;i<=N;i++){
-      b.copy(base[i]);
-      const u=i/N,drift=Math.sin(Math.PI*u)*Math.sin(u*22+t*.91);
+    for(let i=1;i<=tube.count;i++){
+      const length=Math.min(i,3+deployed*(N-3));
+      const j=Math.floor(length);
+      b.copy(base[j]).lerp(base[Math.min(N,j+1)],length-j);
+      const u=length/N,drift=Math.sin(Math.PI*u)*Math.sin(u*22+t*.91);
       b.y+=.26*drift+ships[0].position.y*u;b.z+=.75*drift;
       dir.subVectors(b,a);tool.position.lerpVectors(a,b,.5);
       tool.scale.set(1,dir.length()+.1,1);

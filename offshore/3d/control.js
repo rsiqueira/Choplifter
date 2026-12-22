@@ -1,6 +1,6 @@
 'use strict';
 // The bridge sits on the roof at Y=42. Access from +Z and exit towards -X.
-function controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer}){
+function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}){
   const {sin,cos}=Math, dark=0x283743;
   const ivory=0xe1e0d6,steel=0x728998,ink=0x12232f,silver=0xbdcace,blue=0x175c93;
   const wall=(x,y,z,w,h,d)=>box(ivory,x,y,z,w,h,d);
@@ -74,22 +74,9 @@ function controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer}){
   for(const s of [-1,1]){
     box(cream,-33+s*1.06,43.36,27.48,.12,2.72,5.9);
     box(steel,-33+s*.99,42.09,27.48,.04,.15,5.9);
-    const doorZ=s>0?29:26.7;
-    for(const [a,b] of [[24.66,doorZ-.63],[doorZ+.63,30.29]]){
-      bar(silver,[-33+s*.925,42.91,a],[-33+s*.925,42.91,b],.041);
-      for(const end of [a,b])bar(steel,[-33+s*.925,42.91,end],[-33+s,42.91,end],.04);
-    }
-    for(const z of [25,27,29,30.2].filter(a=>Math.abs(a-doorZ)>.64))
-      bar(steel,[-33+s*.925,42.91,z],[-33+s*1,42.79,z],.027);
-    const z=doorZ;
-    box(dark,-33+s*.988,43.16,z,.044,2.32,1.19);
-    box(silver,-33+s*.944,42.25,z,.018,.32,1.03);
-    box(steel,-33+s*.936,43.04,z-.4,.04,.24,.09);
-    bar(silver,[-33+s*.948,43.03,z-.4],[-33+s*.888,43.03,z-.4],.035);
-    for(const h of [42.38,43.1,43.94])cyl(silver,-33+s*.95,h,z+.55,.021,.108);
-    box(0x866a50,-33+s*.985,43.13,z,.052,2.26,1.1);
-    bar(silver,[-33+s*.888,43.03,z-.4],[-33+s*.888,43.03,z-.21],.04);
-    label(rig,s>0?'P 04':'P 03',-33+s*.95,43.78,z,.4,.15,'#e5e3d5','#202833',-s*facing);
+    bar(silver,[-33+s*.925,42.91,24.66],[-33+s*.925,42.91,30.29],.041);
+    for(const z of [24.66,25.9,27.2,28.5,30.29])
+      bar(steel,[-33+s*.925,42.91,z],[-33+s,42.79,z],.027);
   }
   for(let j=0;j<6;j++){
     const z=24.97+j;
@@ -232,7 +219,15 @@ function controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer}){
       for(let k=0;k<5;k++)box(0x374653,u,42.955,z+.492+k*.033,.49,.018,.024);
       box(ink,u+.36,42.92,z+.55,.077,.06,.117);
     }
-    if(x===-33)continue;
+    box(dark,x,42.8,z+.89,4.65,.09,.04);
+    box(0x415466,x,42.46,z-.24,4.49,.68,.11);
+    for(const s of [-1,1]){
+      const u=x+1.8*s;
+      box(ink,u,43,z+.44,.232,.224,.29);
+      for(let k=0;k<4;k++)box(steel,u,43.05-k*.032,z+.59,.176,.009,.014);
+      cyl(ink,u+.068,43.25,z+.43,.012,.34);
+      cyl(0x84ff92,u-.047,43.118,z+.51,.013,.016);
+    }
     for(const s of [-1,1]){
       const u=x+s*1.04;
       box(blue,u,42.61,z+1.13,.55,.12,.53);
@@ -299,8 +294,50 @@ function controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer}){
     tex.needsUpdate=true;
   }
   finish(rig);
+  // Hinged port-side weather door, built around its aft jamb.
+  const door=new T.Group();door.position.set(-41.57,42.06,18.26);rig.add(door);
+  box(steel,0,1.14,.74,.11,2.28,1.48);
+  box(0xb5c9c7,.063,1.14,.74,.027,2.18,1.36);
+  for(const s of [-1,1]){
+    bar(dark,[.09,.14,.74+s*.54],[.09,2.14,.74+s*.54],.047);
+    bar(ink,[.1,1.16,.74],[.1,1.16+s*.48,.74+s*.54],.055);
+    for(const y of [.27,1.2,2.03])box(ink,0,y,.015,.21,.11,.13);
+  }
+  label(door,'ESTANQUE',.082,1.89,.74,.76,.17,'#173646','#fff',facing);
+  label(door,'ATENÇÃO',.082,.5,.74,.56,.16,'#ffd531','#121721',facing);
+  finish(door);
+  const wheel=new T.Group();door.add(wheel);wheel.position.set(.24,1.18,.74);
+  const ring=new T.TorusGeometry(.31,.023,10,48);
+  prim(ring,yellow,0,0,0,1,1,1,new T.Quaternion().setFromAxisAngle(V(0,1,0),facing));
+  for(let i=0;i<4;i++)bar(silver,[0,0,0],[0,.31*cos(i*facing),.31*sin(i*facing)],.035);
+  bar(dark,[-.17,0,0],[.045,0,0],.102);finish(wheel);
+  const dogs=[];
+  for(const s of [-1,1])for(const y of [.28,1.2,2.02]){
+    const dog=new T.Group();dog.position.set(.126,y,.74+s*.54);door.add(dog);
+    box(dark,0,0,s*.112,.048,.066,.29);
+    bar(silver,[0,0,0],[.049,0,0],.08);finish(dog);dogs.push(dog);
+  }
+  door.traverse(m=>{m.castShadow=false});
+  const shade=document.createElement('canvas');shade.width=shade.height=64;
+  const brush=shade.getContext('2d'),fade=brush.createRadialGradient(32,32,0,32,32,32);
+  fade.addColorStop(0,'#07121bc0');fade.addColorStop(1,'#07121b00');
+  brush.fillStyle=fade;brush.fillRect(0,0,64,64);
+  const shadow=new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false});
+  const team=[];
+  for(const [x,z,angle,seated] of [[-34.19,21.43,.52,false],[-36.96,17.33,3.1,true],[-39.04,17.33,3.25,true],[-36.96,22.78,3.06,true],[-29.04,17.33,3.18,true],[-29.04,22.78,3.14,true],[-34.1,17.34,3.14,true]]){
+    const operator=crew({T,prim,ball,box,bar,cyl,finish,rig},team.length+1,seated);
+    operator.position.set(x,42.06,z);operator.rotation.y=angle;team.push(operator);
+    const contact=new T.Mesh(new T.PlaneGeometry(.96,.68),shadow);
+    contact.rotation.x=-Math.PI/2;contact.position.set(x,42.065,z+.05);rig.add(contact);
+  }
   let last=-1,frame=0;
+  door.rotation.y=-1.76;
   return (t,mode)=>{
+    const unlocked=T.MathUtils.smoothstep(t,30.6,32.4);
+    wheel.rotation.x=unlocked*Math.PI*1.5;
+    dogs.forEach(dog=>dog.rotation.x=unlocked*facing);
+    door.rotation.y=-1.76*T.MathUtils.smoothstep(t,32.35,34.6);
+    for(const operator of team)operator.userData.look(t);
     detail.material.map=mode==='motion'?motion.tex:mode==='ballast'?tex:motion.topics[+mode];
     if(last>=0 && Math.abs(t-last)<.15)return;
     dashboard(t);motion.draw(t);
@@ -336,27 +373,12 @@ function briefingRoom({T,rig,box,bar,cyl,label,finish,prim,ball}){
   box(0xdc4109,-31.83,38.51,21.45,1.23,.94,3.18);
   prim(ball,0xf85913,-31.83,38.98,21.45,1.24,.4,3.14);
   label(rig,'COLETES',-31.2,38.75,21.45,1.38,.27,'#cb420c','#201910',Math.PI/2);
+  const audience=[];
   for(let j=0;j<4;j++)for(let i=0;i<8;i++){
     const x=-30.92+i*.93+(i>3?1.15:0),z=23.46+j*1.31;
     // Seated audience faces the induction screen. Keep the centre aisle clear.
     if(j<3 && (i+j*3)%5!==1){
-      const orange=0xf05a16,skin=[0xc28a68,0x905b43,0xb07b55][(i+j)%3];
-      const lean=(i-3)*.013;
-      prim(ball,orange,x,38.91,z,.54,.84,.35);
-      bar(orange,[x-.22,39.12,z],[x+.22,39.12,z],.162);
-      box(white,x,38.91,z+.165,.413,.052,.024);
-      for(const s of [-1,1]){
-        const u=x+s*.106;
-        bar(orange,[u,38.66,z],[u,38.65,z-.45],.19);
-        bar(orange,[u,38.65,z-.45],[u,38.15,z-.49],.17);
-        prim(ball,ink,u,38.124,z-.55,.2,.15,.32);
-        bar(orange,[x+.21*s,39.13,z],[x+.26*s,38.82,z-.05],.148);
-        bar(orange,[x+.26*s,38.82,z-.05],[u,38.79,z-.36],.125);
-        prim(ball,skin,u,38.785,z-.38,.107,.104,.144);
-      }
-      cyl(skin,x,39.29,z,.076,.19);
-      prim(ball,skin,x+lean,39.435,z,.269,.337,.29);
-      prim(ball,i%3?ink:0x564438,x+lean,39.492,z+.032,.284,.264,.299);
+      audience.push([x,z,i+j*8]);
     }
     box(green,x,38.5,z,.71,.14,.67);
     box(green,x,38.87,z+.31,.74,.77,.13);
@@ -366,7 +388,12 @@ function briefingRoom({T,rig,box,bar,cyl,label,finish,prim,ball}){
     }
   }
   finish(rig);
-  const presenter=crew({T,prim,ball,box,bar,cyl,label,finish,rig});
+  const tools={T,prim,ball,box,bar,cyl,finish,rig};
+  for(const [x,z,id] of audience){
+    const participant=crew(tools,id,true,true);
+    participant.position.set(x,38.04,z);participant.rotation.y=Math.PI+.06*Math.sin(id);
+  }
+  const presenter=crew(tools,0,false,true);
   presenter.position.set(-24.82,38.04,20.6);
 }
 // Painted non-skid panels with seams, scuffs and stencilled deck markings.

@@ -11,11 +11,12 @@ const {pathToFileURL}=require('node:url');
  await p.goto(pathToFileURL(__dirname+'/index.html').href);
 
  for(const id of process.argv.length>2?process.argv.slice(2):['hull','rig','water']){
- await p.evaluate(id=>{const [mode,time]=id.split('-');document.getElementById(mode==='route'?'tour':mode).click();
+ const png=await p.evaluate(id=>{const [mode,time]=id.split('-');document.getElementById(mode==='route'?'tour':mode).click();
  if(mode==='route')document.getElementById('route').click();
  if(time){const seek=document.getElementById('seek');seek.value=time;seek.dispatchEvent(new Event('input'))}
- window.frame(1200)},id);
- await p.screenshot({timeout:90000,path:'preview-'+id+'.png'});
+ window.frame(1200);if(mode==='tour')return document.querySelector('canvas').toDataURL().split(',')[1]},id);
+ if(id.startsWith('tour-'))require('node:fs').writeFileSync('preview-'+id+'.png',Buffer.from(png,'base64'));
+ else await p.screenshot({timeout:90000,path:'preview-'+id+'.png'});
  }
  if(errors.length)throw Error(errors.join('\n'));console.log('WebGL OK',process.argv.slice(2));
  }finally{await browser.close()}

@@ -171,9 +171,7 @@ for(let k=0;k<4;k++){
 }
 level(-32,42,11,24,40,white,true);
 finish(rig);
-const updateRoom=controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer});
-const operator=crew({T,prim,ball:new T.SphereGeometry(.5,16,12),box,bar,cyl,label,finish,rig});
-operator.position.set(-34.62,42.06,22.26);operator.rotation.y=.7;
+const updateRoom=controlRoom({T,rig,V,prim,ball:new T.SphereGeometry(.5,16,12),box,cyl,bar,label,finish,scene,renderer});
 const updateShips=shipping({T,sea,paint,prim,box,cyl,bar,finish,label});
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
@@ -328,6 +326,7 @@ for(const s of signs)for(const x of [-16,0,16,32]){
     bar(white,[x+k*4,22,s*43],[x+k*4,26,s*48],.45);
     bar(black,[x+k*4,26,s*48],[x+k*4,20,z],.105);
   }
+  if(s===1&&x===0)continue;
   prim(capsule,orange,x,19,z,1.72,2.45,1.7,new T.Quaternion().setFromAxisAngle(V(0,0,1),PI/2));
   box(orange,x,20.5,z,6,1.4,2.1);
   for(let j=-2;j<=2;j++)box(glass,x+j*1.08,20.6,z+s*1.08,.8,.62,.15);
@@ -342,8 +341,9 @@ function crane(x,z,dx,dz){
   for(const s of signs){
     bar(dark,[x+s*3,46,z],[x,53,z],.32);
     bar(black,[x,53,z],tip,.095);
-    bar(black,[x+dx+s*.24,65,z+dz],[x+dx+s*.24,40,z+dz],.085);
+    if(x!==34)bar(black,[x+dx+s*.24,65,z+dz],[x+dx+s*.24,40,z+dz],.085);
   }
+  if(x===34)return;
   box(yellow,x+dx,39.6,z+dz,1.1,1.6,.8);
   bar(black,[x+dx,39,z+dz],[x+dx,37.5,z+dz],.24);
 }
@@ -359,6 +359,8 @@ const updateFlare=buildFlare(T,rig);
 const fleet={heli:new T.Group(),drone:new T.Group(),rov:new T.Group()};
 for(const craft of Object.values(fleet))scene.add(craft);
 const ball=new T.SphereGeometry(.5,24,16);
+const animateEquipment=tourEquipment({T,rig,scene,box,bar,cyl,prim,ball,label,finish});animateEquipment(0,false);
+const updateOps=operations({T,rig,prim,ball,box,bar,cyl,label,finish});updateOps(0);
 function rotor(parent,x,y,z,r){
   const rotor=new T.Group();rotor.position.set(x,y,z);parent.add(rotor);
   box(black,0,0,0,r*2,.05,r*.046);
@@ -624,7 +626,7 @@ let lastFrame=-Infinity;
 let view,az,el,range,focus=V(),dirty=true;
 const updateFish=curiousFish(T,scene);
 function updateFlight(t){
-  waterTime.value=t;updateFish(t,camera);
+  waterTime.value=t;animateEquipment(t,true);updateOps(t);updateFish(t-16,camera);
   const u=clamp(t/12,0,1),v=(1-u)**2;
   const heli=fleet.heli;
   heli.position.set(-56-82*v,41.16+22*v,35+95*v);
@@ -637,7 +639,7 @@ function updateFlight(t){
 }
 const tour=createTour({T,updateFlight,renderer,camera,scene,sea,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 function choose(id){
-  if(view==='tour'){tour.stop();updateFish(0,camera)}
+  if(view==='tour'){tour.stop();updateOps(0);updateFish(0,camera)}
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
   sea.visible=['water','heli','drone'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
@@ -693,7 +695,7 @@ function draw(now){
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   lastFrame=now;
   const t=now/1000;
-  waterTime.value=t;updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);
+  waterTime.value=t;animateEquipment(t,false);updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);
 
   const r=range*Math.max(1,1.34/camera.aspect);
   camera.position.set(r*sin(az)*cos(el),r*sin(el),r*cos(az)*cos(el)).add(focus);

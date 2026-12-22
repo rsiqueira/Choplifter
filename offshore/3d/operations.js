@@ -1,0 +1,234 @@
+'use strict';
+// Lifeboat, open pump gallery and crude sampling point. Units: metres and absolute seconds.
+function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
+  const {PI,sin,cos,abs,sign,pow,min,max}=Math,V=(...a)=>new T.Vector3(...a);
+  const orange=0xff5a16,white=0xe9e8df,dark=0x25323a,steel=0x82929a,silver=0xc3cccf,red=0xb9281b,blue=0x1d56a5,yellow=0xffba26;
+  const group=(x=0,y=0,z=0,parent=rig)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
+  const canvasTexture=(w,h,draw)=>{
+    const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
+    const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m;
+  };
+  // A small studio reflection makes glass, oil and polished metal readable.
+  const env=canvasTexture(256,128,g=>{
+    const a=g.createLinearGradient(0,0,0,128);
+    a.addColorStop(0,'#dcebf2');a.addColorStop(.48,'#8fa5b0');a.addColorStop(.54,'#36434a');a.addColorStop(1,'#14191c');
+    g.fillStyle=a;g.fillRect(0,0,256,128);g.fillStyle='#fff';
+    for(const x of [22,104,190])g.fillRect(x,18,26,34);
+  });
+  env.mapping=T.EquirectangularReflectionMapping;
+  const mat=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.45,metalness:.05,side:T.DoubleSide,...o});
+  const clear=(opacity,color=0xbfe3ea)=>mat(color,{transparent:true,opacity,roughness:.06,envMap:env,depthWrite:false});
+  const mesh=(parent,geo,m,x=0,y=0,z=0,shadow=true)=>{
+    const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o;
+  };
+  const lamp=(parent,x,y,z,power,reach)=>{const l=new T.PointLight(0xfff0d8,power,reach,1.7);l.position.set(x,y,z);parent.add(l)};
+  function surface(parent,m,nu,nv,f){
+    const p=[],id=[];
+    for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){
+      p.push(...f(i/nu,j/nv));
+      if(i<nu&&j<nv){const a=i*(nv+1)+j,b=a+nv+1;id.push(a,b,a+1,b,b+1,a+1)}
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    g.setIndex(id);g.computeVertexNormals();return mesh(parent,g,m);
+  }
+  const torus=new T.TorusGeometry(.5,.055,10,36),qx=new T.Quaternion().setFromAxisAngle(V(0,0,1),PI/2),qz=new T.Quaternion().setFromAxisAngle(V(1,0,0),PI/2);
+  const drum=new T.CylinderGeometry(.5,.5,1,32);
+  const alongX=(c,x,y,z,d,l)=>prim(drum,c,x,y,z,d,l,d,qx),alongZ=(c,x,y,z,d,l)=>prim(drum,c,x,y,z,d,l,d,qz);
+  function wheel(c,x,y,z,d){
+    prim(torus,c,x,y,z,d,d,d);alongZ(silver,x,y,z,d*.2,.07);
+    for(let i=0;i<3;i++){const a=i*PI/3,r=d*.48;bar(c,[x-r*cos(a),y-r*sin(a),z],[x+r*cos(a),y+r*sin(a),z],d*.07)}
+  }
+
+  // ---- Lifeboat: +X bow, lofted hull and a cabin with real window openings.
+  const boat=group(0,0,46),paint=mat(orange,{roughness:.36});
+  const half=x=>1.68*pow(max(0,1-pow(abs(x)/5.5,3.2)),.6),sheer=x=>19.2+.3*pow(x/5.5,2);
+  surface(boat,paint,64,28,(u,v)=>{
+    const x=-5.5+11*u,a=PI*v,c=cos(a),depth=1.6-.85*pow(abs(x)/5.5,4);
+    return [x,sheer(x)-depth*pow(max(0,sin(a)),.8),half(x)*sign(c)*pow(abs(c),.7)];
+  });
+  for(const s of [-1,1]){
+    surface(boat,paint,24,18,(u,v)=>{const x=s*(3.25+2.25*u);return [x,sheer(x)+.32*sin(PI*v)*(1-u*u*.5),half(x)*cos(PI*v)]});
+    surface(boat,paint,36,2,(u,v)=>{const x=-3.3+6.6*u;return [x,sheer(x)+.02,s*(1.36+(half(x)-1.36)*v)]});
+    for(let i=0;i<44;i++){
+      const a=-5.45+i*10.9/44,b=a+10.9/44;
+      bar(dark,[a,sheer(a)-.05,s*(half(a)+.025)],[b,sheer(b)-.05,s*(half(b)+.025)],.11);
+      if(i>4&&i<39){
+        const drop=k=>18.95-.13*abs(sin(k*PI/4));
+        bar(white,[a,drop(i),s*(half(a)+.035)],[b,drop(i+1),s*(half(b)+.035)],.025);
+      }
+    }
+    // Side wall, pierced by five rounded windows.
+    const shape=new T.Shape();shape.moveTo(-3.3,19.15);shape.lineTo(3.3,19.15);shape.lineTo(3.3,20.8);shape.lineTo(-3.3,20.8);shape.closePath();
+    for(let i=-2;i<=2;i++){
+      const x=i*1.26,w=.53,y0=19.4,y1=20.57,r=.14,h=new T.Path();
+      h.moveTo(x-w+r,y0);h.lineTo(x+w-r,y0);h.quadraticCurveTo(x+w,y0,x+w,y0+r);h.lineTo(x+w,y1-r);h.quadraticCurveTo(x+w,y1,x+w-r,y1);
+      h.lineTo(x-w+r,y1);h.quadraticCurveTo(x-w,y1,x-w,y1-r);h.lineTo(x-w,y0+r);h.quadraticCurveTo(x-w,y0,x-w+r,y0);shape.holes.push(h);
+      const edge=h.getPoints(6);
+      for(let k=1;k<edge.length;k++)bar(dark,[edge[k-1].x,edge[k-1].y,s*1.43],[edge[k].x,edge[k].y,s*1.43],.045);
+      if(s<0||i%2)mesh(boat,new T.PlaneGeometry(1.06,1.17),clear(s<0?.22:.1),x,19.985,s*1.39,false);
+      else for(const k of [-1,1])box(silver,x+k*.4,20.6,1.45,.09,.05,.05);
+    }
+    mesh(boat,new T.ExtrudeGeometry(shape,{depth:.06,bevelEnabled:false,curveSegments:8}),paint,0,0,s*1.39-.03);
+    bar(silver,[-3,20.94,s*1.4],[3,20.94,s*1.4],.04);
+    for(let i=-3;i<=3;i++)bar(silver,[i,20.94,s*1.4],[i,20.84,s*1.32],.03);
+    // End bulkhead, release hook and hatch.
+    const end=new T.Shape();end.moveTo(-1.42,19.1);end.lineTo(1.42,19.1);end.lineTo(1.42,20.8);end.quadraticCurveTo(0,21.65,-1.42,20.8);
+    mesh(boat,new T.ShapeGeometry(end),paint,s*3.3).rotation.y=PI/2;
+    box(white,s*3.33,20.2,0,.05,.95,.85);box(dark,s*3.37,20.35,0,.03,.4,.6);
+    box(steel,s*4,19.63,0,.5,.1,.4);cyl(silver,s*4,19.78,0,.055,.32);prim(torus,silver,s*4,19.98,0,.2,.2,.2);
+    for(const x of [-2.4,2.4])box(white,x,18.45,s*(half(x)+.01),.14,.75,.1);
+    label(boat,'RIG 02 · 36 P',0,18.66,s*1.735,1.9,.27,'#ff5a16','#17242b',s>0?0:PI);
+  }
+  surface(boat,paint,2,18,(u,v)=>{const k=2*v-1;return [-3.4+6.8*u,20.79+.43*(1-k*k),1.48*k]});
+  cyl(white,1.6,21.32,0,.07,.25);prim(ball,0xfff4ba,1.6,21.47,0,.16,.16,.16);
+  // Propeller, nozzle and rudder at the stern.
+  bar(silver,[-4.2,18.05,0],[-5.2,17.95,0],.08);
+  for(let i=0;i<4;i++)prim(ball,0xb6863c,-5.18,17.95+.17*cos(i*PI/2),.17*sin(i*PI/2),.05,i%2?.16:.3,i%2?.3:.16);
+  box(dark,-5.48,18.1,0,.3,.75,.06);
+  // Cabin: slip-resistant sole, benches, harnesses, stores and steering position.
+  box(0x9aa6a5,0,18.28,0,7,.06,2.1);
+  for(let i=-16;i<=16;i++)box(0x6d7a7d,i*.2,18.32,0,.025,.015,1.1);
+  for(const s of [-1,1]){
+    box(white,-.6,18.52,s*.98,5.2,.42,.58);
+    for(let i=0;i<8;i++){
+      const x=-2.95+i*.65,z=s*.98,back=s*1.27,h=s<0?.72:.38;
+      box(blue,x,18.79,z,.59,.13,.58);box(0x2b69bd,x,18.86,z,.48,.03,.46);
+      box(blue,x,18.87+h/2,back,.59,h,.11);
+      for(const k of [-1,1]){
+        bar(orange,[x+k*.17,18.86+h,back-s*.07],[x+k*.05,18.9,back-s*.13],.045,true);
+        bar(dark,[x+k*.26,18.885,back-s*.1],[x+k*.04,18.9,z],.045,true);
+      }
+      box(silver,x,18.91,z,.09,.035,.065);
+      if(s<0)label(boat,String(i+1),x,20.68,-1.345,.16,.09,'#f2f0e5','#1a2830');
+    }
+  }
+  bar(yellow,[-3.1,20.72,-.55],[3.1,20.72,-.55],.04);
+  for(let i=-2;i<=2;i++){prim(torus,white,i*1.1,20.6,-.55,.17,.2,.17);box(0xfff5d8,i*1.26,20.98,0,.6,.04,.12)}
+  prim(torus,orange,-2.95,20.05,-1.25,.62,.62,1);cyl(red,-3.1,19.05,-.45,.09,.45);
+  box(blue,2.25,19.03,-.35,.52,.13,.55);box(blue,2,19.42,-.35,.12,.75,.55);cyl(steel,2.25,18.65,-.35,.07,.7);
+  box(white,3.03,18.85,-.35,.42,1.1,1.35);
+  const slope=new T.Quaternion().setFromAxisAngle(V(0,0,1),.5);
+  prim(new T.BoxGeometry(),dark,2.95,19.5,-.35,.1,.42,1.3,slope);
+  for(let i=0;i<4;i++){prim(ball,white,2.89,19.55,-.83+i*.3,.05,.16,.16);prim(ball,i%2?0x55f58b:red,2.93,19.37,-.83+i*.3,.05,.05,.05)}
+  bar(silver,[2.95,19.42,-.35],[2.68,19.58,-.35],.05);bar(red,[2.85,19.4,.15],[2.68,19.68,.15],.045);
+  finish(boat,false);
+  const helm=group(2.66,19.6,-.35,boat);helm.rotation.y=-PI/2+.45;wheel(dark,0,0,0,.46);finish(helm,false);
+  lamp(boat,-1.6,20.7,.2,5,5);lamp(boat,1.8,20.7,.3,5,5);
+
+  // ---- Pump gallery.
+  const room=group();
+  box(0x53636a,14,29.9,42.5,18,.2,5);box(0xd5d9d3,14,32,40.06,18,4,.12);box(0xbac3c2,14,34.05,42.5,18.2,.12,5.1);
+  for(let i=0;i<60;i++)box(0x77878c,5.15+i*.3,30.01,42.9,.035,.025,4.1);
+  box(yellow,14,30.03,43.25,17.8,.02,.08);
+  for(let i=0;i<=6;i++){
+    const x=5.1+i*2.967;
+    box(steel,x,32,40.18,.12,4,.14);box(steel,x,33.87,42.5,.14,.24,5);
+    bar(steel,[x,29.8,44.8],[x,27.8,40.3],.18);bar(yellow,[x,30,44.92],[x,31.1,44.92],.06);
+  }
+  for(const y of [30.55,31.1])bar(yellow,[5,y,44.92],[23,y,44.92],.055);
+  box(yellow,14,30.1,44.94,18,.16,.04);
+  for(const x of [5.1,22.9])box(steel,x,32,44.9,.16,4,.16);
+  for(const x of [7,11,17,21]){box(dark,x,33.68,42.3,1.5,.13,.3);box(0xffffff,x,33.6,42.3,1.4,.04,.22)}
+  lamp(room,9,33.3,43,22,9);lamp(room,19,33.3,43,22,9);
+  const redPaint=mat(red,{roughness:.32,metalness:.2,envMap:env,envMapIntensity:.45});
+  function pipe(points,r,m=redPaint){
+    const p=points.map(a=>V(...a)),path=new T.CurvePath();let from=p[0];
+    for(let i=1;i<p.length-1;i++){
+      const cut=min(r*2.6,p[i].distanceTo(p[i-1])*.45,p[i].distanceTo(p[i+1])*.45);
+      const a=p[i].clone().lerp(p[i-1],cut/p[i].distanceTo(p[i-1])),b=p[i].clone().lerp(p[i+1],cut/p[i].distanceTo(p[i+1]));
+      path.add(new T.LineCurve3(from,a));path.add(new T.QuadraticBezierCurve3(a,p[i],b));from=b;
+    }
+    path.add(new T.LineCurve3(from,p[p.length-1]));mesh(room,new T.TubeGeometry(path,points.length*22,r,16),m);
+  }
+  pipe([[5.1,33.15,40.65],[22.9,33.15,40.65]],.19);pipe([[5.1,30.38,40.5],[22.9,30.38,40.5]],.15);
+  pipe([[5.1,32.7,40.4],[22.9,32.7,40.4]],.06,mat(0x2b7e6d));
+  const dial=new T.MeshBasicMaterial({map:canvasTexture(128,128,g=>{
+    g.fillStyle='#f5f4eb';g.fillRect(0,0,128,128);g.translate(64,64);g.strokeStyle='#17242b';g.lineWidth=3;
+    for(let i=0;i<=10;i++){const a=(-225+27*i)*PI/180;g.beginPath();g.moveTo(44*cos(a),44*sin(a));g.lineTo(55*cos(a),55*sin(a));g.stroke()}
+    g.strokeStyle='#d52b1d';g.lineWidth=6;g.beginPath();g.arc(0,0,50,-.2,PI/4);g.stroke();
+    g.fillStyle='#17242b';g.font='bold 17px sans-serif';g.textAlign='center';g.fillText('bar',0,34);
+  })}),disc=new T.CircleGeometry(.5,32),needleGeo=new T.PlaneGeometry(),needleMat=new T.MeshBasicMaterial({color:red}),needles=[],pumps=[];
+  function gauge(x,y,z,d){
+    alongZ(silver,x,y,z,d*1.16,.07);bar(silver,[x,y-d*.5,z],[x,y-d,z],.03);
+    mesh(room,disc,dial,x,y,z+.037,false).scale.setScalar(d);
+    const n=group(x,y,z+.044,room);mesh(n,needleGeo,needleMat,0,d*.15,0,false).scale.set(d*.045,d*.44,1);needles.push(n);
+  }
+  [7.4,10.7,17.4,20.7].forEach((x,n)=>{
+    box(0x76858a,x,30.14,41.45,2.5,.28,1.2);
+    finish(room,false); // The moving groups below flush their own batches.
+    const p=group(x,31,41.5,room),spin=group(.28,0,0,p),body=n%2?0x246b8b:0x2b7e6d;
+    box(dark,0,-.67,0,2.3,.13,.9);
+    for(const a of [-.95,-.4])for(const z of [-.27,.27])box(body,a,-.5,z,.2,.3,.16);
+    alongX(body,-.65,0,0,.78,1.15);
+    for(let i=0;i<26;i++){const a=i*PI/13;bar(body,[-1.15,.41*cos(a),.41*sin(a)],[-.15,.41*cos(a),.41*sin(a)],.045,true)}
+    alongX(dark,-1.27,0,0,.86,.14);alongX(steel,-.06,0,0,.84,.07);box(body,-.65,.47,.1,.36,.23,.34);
+    box(silver,-.65,.1,.435,.32,.16,.02);
+    alongX(red,.83,0,0,.95,.42);alongX(red,.56,0,0,.5,.2);alongX(steel,1.07,0,0,.62,.08);
+    for(let i=0;i<10;i++){const a=i*PI/5;alongX(silver,1.13,.25*cos(a),.25*sin(a),.055,.06)}
+    box(red,.83,-.5,0,.3,.35,.5);cyl(red,.83,.58,0,.15,.35);cyl(steel,.83,.74,0,.25,.07);
+    finish(p,false);
+    alongX(silver,0,0,0,.12,.55);alongX(yellow,0,0,0,.33,.14);
+    for(let i=0;i<6;i++)alongX(dark,0,.13*cos(i*PI/3),.13*sin(i*PI/3),.05,.18);
+    finish(spin,false);pumps.push([p,spin]);
+    pipe([[x+.83,31.78,41.5],[x+.83,32.6,41.5],[x+.83,33.15,41.1],[x+.83,33.15,40.65]],.12);
+    pipe([[x+1.1,31,41.5],[x+1.42,31,41.5],[x+1.42,30.4,41.2],[x+1.42,30.38,40.5]],.12);
+    for(const y of [31.82,32.02,32.36])cyl(steel,x+.83,y,41.5,.21,.055);
+    cyl(red,x+.83,32.19,41.5,.18,.28);bar(silver,[x+.83,32.19,41.6],[x+.83,32.19,41.97],.05);wheel(yellow,x+.83,32.19,41.95,.42);
+    gauge(x-.2,32.15,41.2,.24);gauge(x+.22,32.15,41.2,.24);
+    bar(steel,[x-.45,31.9,41.17],[x+.7,31.9,41.17],.05);bar(steel,[x-.45,31.9,41.17],[x-.45,30.2,41.17],.05);
+    label(room,'P-20'+(n+1),x-.3,32.62,40.14,.75,.22,'#12313d');
+  });
+
+  // ---- Sampling cabinet, needle valve and beaker, at x=14, z=42.
+  box(silver,14,31.1,41.9,1.3,.06,.75);box(0x687980,14,30.54,41.85,1.15,1.05,.6);box(dark,14,31.14,41.98,.5,.025,.42);
+  for(let i=-7;i<=7;i++)box(steel,14+i*.031,31.165,41.98,.012,.025,.4);
+  box(0xcbd2d0,14,31.65,41.56,1.3,1.05,.05);
+  label(room,'AMOSTRA · PETRÓLEO',14,31.98,41.595,.75,.13,'#b9281b');
+  const chrome=mat(0xcbd2d4,{metalness:.8,roughness:.2,envMap:env});
+  pipe([[14,33.15,40.65],[14,32.35,40.8],[14,32.35,41.7],[14,31.86,41.7],[14,31.86,42],[14,31.66,42]],.026,chrome);
+  cyl(steel,14,31.76,42,.044,.075);cyl(silver,14,31.665,42,.034,.04);
+  bar(silver,[14.03,31.76,42],[14.13,31.76,42],.022);box(red,14.15,31.76,42,.025,.15,.03);
+  gauge(14.32,31.7,41.62,.15);finish(room,false);
+  lamp(room,14.4,31.95,42.5,1.6,2.5);
+  const base=31.18,R=.105,H=.29,floor=base+.012,exit=31.645;
+  const profile=[[0,0],[R-.008,0],[R,.01],[R,H-.008],[R+.008,H],[R-.004,H],[R-.004,.012],[0,.012]].map(a=>new T.Vector2(...a));
+  mesh(room,new T.LatheGeometry(profile,64),clear(.23,0xdff3f5),14,base,42,false).renderOrder=3;
+  const marks=canvasTexture(256,512,g=>{
+    g.fillStyle=g.strokeStyle='#f4fbfa';g.lineWidth=4;g.font='bold 30px sans-serif';
+    for(let i=1;i<=10;i++){const y=500-i*44;g.beginPath();g.moveTo(40,y);g.lineTo(i%2?85:120,y);g.stroke();if(i%2===0)g.fillText(i*50+(i===10?' mL':''),132,y+10)}
+  });
+  mesh(room,new T.CylinderGeometry(R+.001,R+.001,H-.02,24,1,true,-.65,1.3),
+    new T.MeshBasicMaterial({map:marks,transparent:true,depthWrite:false}),14,base+H/2,42,false).renderOrder=4;
+  const crude=new T.MeshPhysicalMaterial({color:0x170b04,roughness:.13,clearcoat:1,clearcoatRoughness:.05,envMap:env,envMapIntensity:.8,side:T.DoubleSide});
+  const oil=mesh(room,new T.CylinderGeometry(R-.006,R-.006,1,48),crude,14,floor,42,false);
+  const mound=mesh(room,ball,crude,14,floor,42,false);
+  const rows=40,cols=12,stream=mesh(room,new T.CylinderGeometry(1,1,1,cols,rows,true),crude,14,0,42,false);
+  stream.frustumCulled=false;
+  const drip=mesh(room,ball,crude,14,exit,42,false),pos=stream.geometry.attributes.position;
+
+  return t=>{
+    pumps.forEach(([p,spin],i)=>{
+      p.position.y=31+.0025*sin(t*91+i);p.position.z=41.5+.002*sin(t*113+i*2);spin.rotation.x=t*(19+i);
+    });
+    needles.forEach((n,i)=>{n.rotation.z=.75-(i%4)*.38+.035*sin(t*8+i*2)+.02*sin(t*23+i)});
+    const fill=T.MathUtils.clamp((t-65.4)/5.6,0,1),level=.003+.215*fill,top=floor+level;
+    oil.visible=fill>0;oil.scale.y=level;oil.position.y=floor+level/2;
+    // The thread falls from the nozzle, thins and coils where it meets the surface.
+    const head=T.MathUtils.clamp((t-65)/.4,0,1),tail=T.MathUtils.clamp((t-71)/.45,0,1);
+    const a=exit-(exit-top)*tail*tail,b=exit-(exit-top)*head*head;
+    stream.visible=head>0&&tail<1;
+    if(stream.visible){
+      for(let i=0;i<=rows;i++){
+        const k=i/rows,y=a+(b-a)*k,q=(exit-y)/(exit-top),coil=.009*pow(q,7)*head;
+        const r=(.0135-.0075*pow(q,.55))*(1+.07*sin(q*24-t*17))*(1-.45*tail);
+        const cx=coil*cos(t*13+q*9),cz=coil*sin(t*13+q*9);
+        for(let j=0;j<=cols;j++){const u=j/cols*2*PI;pos.setXYZ(i*(cols+1)+j,cx+r*sin(u),y,cz+r*cos(u))}
+      }
+      pos.needsUpdate=true;stream.geometry.computeVertexNormals();
+    }
+    const flow=fill>0?1-T.MathUtils.clamp((t-71.3)/1.2,0,1):0;
+    mound.visible=flow>0;mound.position.y=top;mound.scale.set(.065+.006*sin(t*13),.018*flow+.001,.065+.006*cos(t*13));
+    const swell=t>71.4?min(1,(t-71.4)/3):0;
+    drip.visible=swell>0;drip.position.y=exit-.006*swell;drip.scale.set(.02,.012+.018*swell,.02);
+  };
+}

@@ -334,36 +334,84 @@ function offshoreHeli({T,heli,prim,box,bar,cyl,ball,finish}){
 }
 
 // Crew member beside the entrance, facing the approaching camera.
-function crew({T,prim,ball,box,bar,cyl,label,finish,rig}){
-  const person=new T.Group();rig.add(person);person.position.set(-31.64,42,25.61);
-  person.rotation.y=-.39;
-  const suit=0xf4550a,boot=0x17202a,white=0xfffbee,skin=0xa06645;
+// Local +Z is forward. Seated and standing figures share a uniform and face.
+function crew({T,prim,ball,box,bar,cyl,finish,rig},id=0,seated=false,briefing=false){
+  const person=new T.Group(),head=new T.Group();rig.add(person);person.add(head);
+  const shade=[0x995538,0xd8986c,0x6c3b2b,0xbe7048,0xf1b889][id%5];
+  const hair=[0x261d1c,0x46261a,0x16181e,0x2a1b17,0x68452e][id%5];
+  const suit=id%2?0xe54c0a:0xf36714,ink=0x14232f,tape=0xd8e0d9,white=0xfff5e8;
+  const base=seated?.62:.91;
+  const oval=(c,...a)=>prim(ball,c,...a);
+  const tablet=!briefing&&!seated;
+  oval(suit,0,base+.024,0,.424,.25,.31);
+  oval(suit,0,base+.23,0,.435,.635,.29);
+  oval(suit,0,base+.427,0,.498,.231,.293);
+  oval(tape,0,base+.155,0,.436,.068,.30);
+  cyl(suit,0,base+.528,0,.117,.073);
+  cyl(shade,0,base+.59,0,.074,.14);
+  box(0xad370b,0,base+.32,.146,.016,.4,.012);
   for(const s of [-1,1]){
-    const x=s*.118;
-    bar(suit,[x,.88,0],[x*1.32,.12,0],.2);
-    bar(white,[x*1.25,.3,0],[x*1.22,.36,0],.205);
-    prim(ball,boot,x*1.32,.077,.051,.203,.16,.34);
-    bar(suit,[x*1.8,1.39,0],[x*2.42,1.11,.01],.15);
-    prim(ball,suit,x*1.8,1.39,0,.156,.156,.156);
-    bar(white,[x*2.34,1.15,.01],[x*2.23,1.20,.01],.159);
-    bar(suit,[x*2.42,1.12,.01],[x*2.27,.91,.14],.134);
-    prim(ball,boot,x*2.27,.869,.15,.105,.169,.115);
-    box(0xce4109,x,1.242,.146,.164,.14,.028);
-    box(white,x,1.193,.164,.164,.044,.009);
+    const hip=s*.106,knee=[hip*1.2,seated?.596:.5,seated?.406:.026],foot=[hip*1.32,.11,seated?.465:s*.046];
+    bar(suit,[hip,base,0],knee,.192);oval(suit,...knee,.196,.196,.197);
+    bar(suit,knee,foot,.168);
+    const point=u=>knee.map((v,i)=>v+(foot[i]-v)*u);
+    bar(tape,point(.52),point(.65),.175);
+    oval(ink,foot[0],.085,foot[2]+.064,.186,.159,.31);
+    const shoulder=[s*.21,base+.425,0],elbow=[s*.267,base+.15,.07];
+    const hand=tablet?[s*.162,base+.233,.315]:seated?(briefing?[hip,.731,.36]:[s*.164,.903,.535]):[s*.24,base-.075,.172];
+    oval(suit,...shoulder,.16,.17,.184);bar(suit,shoulder,elbow,.147);
+    bar(tape,[s*.24,base+.298,.031],[s*.252,base+.242,.047],.154);
+    oval(suit,...elbow,.146,.145,.145);bar(suit,elbow,hand,.118);
+    oval(shade,...hand,.096,.09,.143);
+    oval(shade,hand[0]-s*.038,hand[1]+.036,hand[2]+.025,.043,.044,.079);
+    for(let i=0;i<4;i++)oval(shade,hand[0]+(i-1.5)*.019,hand[1]-.009,hand[2]+.063,.018,.025,.063);
+    box(0xcf460c,hip,base+.326,.135,.144,.116,.023);
+    box(tape,hip,base+.355,.149,.141,.03,.009);
+    for(const side of [-1,1])bar(tape,[hip,base+.547,0],[hip,base+.415,side*.136],.038,true);
   }
-  prim(ball,suit,0,1.136,0,.538,.849,.349);
-  prim(ball,white,0,1.088,0,.54,.098,.35);
-  cyl(boot,0,1.009,0,.202,.054);
-  box(suit,0,1.288,0,.425,.286,.288);
-  label(person,'FR',-.118,1.193,.17,.09,.036,'white','#aa230d');
-  box(0x177446,.116,1.38,.15,.126,.078,.008);
-  box(0xffde3f,.116,1.38,.156,.047,.047,.005,new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),.785));
-  prim(ball,0x1a4683,.116,1.38,.16,.033,.033,.006);
-  cyl(skin,0,1.503,0,.083,.134);
-  prim(ball,skin,0,1.65,0,.267,.335,.281);
-  prim(ball,boot,0,1.672,.082,.276,.093,.149);
-  prim(ball,skin,0,1.617,.137,.043,.047,.041);
-  prim(ball,white,0,1.747,0,.327,.242,.346);
-  prim(ball,white,0,1.729,.032,.373,.034,.418);
-  finish(person);return person;
+  if(tablet){
+    const tilt=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.52);
+    box(ink,0,base+.278,.324,.321,.205,.022,tilt);
+    oval(0x98abb7,0,base+.278,.338,.047,.046,.012);
+    oval(0x61778a,.132,base+.346,.38,.017,.017,.01);
+  }
+  box(0x106448,-.108,base+.425,.149,.094,.056,.008);
+  oval(0xffd341,-.108,base+.425,.154,.06,.043,.006);
+  oval(0x205392,-.108,base+.425,.158,.029,.029,.006);
+  finish(person);
+  head.position.set(0,base+.735,.026);
+  oval(shade,0,.008,0,.259,.319,.273);oval(shade,0,-.064,.037,.204,.195,.202);
+  oval(hair,0,.035,-.044,.273,.294,.239);
+  oval(hair,0,.116,.014,.269,.135,.257);
+  if(id%3===1)oval(hair,0,.03,-.16,.163,.167,.147);
+  if(id%3===2)for(let i=0;i<13;i++)oval(hair,.11*Math.cos(i*.49),.116,.099*Math.sin(i*.49),.077,.087,.078);
+  for(const s of [-1,1]){
+    oval(shade,s*.123,-.013,0,.042,.077,.05);
+    oval(white,s*.05,.009,.126,.054,.032,.018);
+    oval(hair,s*.05,.009,.135,.026,.028,.011);
+    oval(white,s*.046,.015,.141,.007,.007,.004);
+    bar(hair,[s*.025,.043,.13],[s*.079,.04,.106],.011);
+    bar(0x833e32,[0,-.084,.136],[s*.035,-.076,.124],.007);
+    if(!briefing){
+      oval(ink,s*.137,0,0,.05,.111,.09);
+      oval(0x405060,s*.159,0,0,.017,.078,.059);
+      bar(ink,[s*.14,.012,0],[s*.115,.14,0],.02);
+    }
+  }
+  oval(shade,0,-.03,.136,.037,.045,.038);
+  if(!briefing){
+    oval(ink,0,.151,0,.243,.076,.035);
+    bar(ink,[.15,-.017,0],[.062,-.083,.16],.008);
+    oval(ink,.06,-.083,.16,.037,.019,.021);
+  }else if(!seated){
+    oval(white,0,.13,0,.311,.178,.317);oval(white,0,.098,.03,.351,.025,.392);
+  }
+  finish(head);
+  head.rotation.y=.18*Math.sin(id*4);
+  person.userData.look=t=>{
+    head.rotation.y=.31*Math.sin(.83*t+id*3.1);
+    head.rotation.x=tablet?.39-.42*T.MathUtils.smoothstep(t,25.5,26.95):.13+.09*Math.sin(1.24*t+id);
+    if(tablet)head.rotation.y=.09*Math.sin(t);
+  };
+  return person;
 }
