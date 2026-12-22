@@ -45,7 +45,12 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [248,225,109,-65,-1155,-41,40],[252,207,70,-132,-1190,-38,43],
     [256,184,32,-138,-1210,-24,47],[260,182,24,-139,-1205,-9,53],
     [264,186,23,-138,-1201,4,63],
-    [270,194,24,-134,-1205,4,63]
+    [270,201,26,-126,-1202,4,63],
+    [280,248,30,-91,-1190,3,59],[290,283,35,-75,-1185,2,55],
+    [300,258,58,-17,-1174,-3,49],[310,222,74,64,-1154,-8,45],
+    [320,157,81,141,-1128,-11,48],[330,72,83,176,-1103,-13,48],
+    [340,-21,79,174,-1075,-14,48],[350,-98,75,127,-1044,-15,54],
+    [360,-130,72,89,-1026,-15,55]
   ];
   // Monotone Hermite interpolation keeps the eye within the doorway on each axis.
   function pose(t){
@@ -190,7 +195,8 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [95,'Linha d’água'],[101,'Estrutura submersa'],[111,'Inspeção com ROV'],[120,'Superfície'],
     [127,'Içamento'],[147,'Carretel de proa'],[157,'Transferência de óleo · 90 m'],
     [173,'Embarcações'],[190,'Entardecer'],[196,'Flare'],[211,'Rig 02 à noite'],[224,'Decolagem'],[232,'Voo noturno'],
-    [250,'Pouso no navio'],[260,'Rig 02 ao fundo']];
+    [250,'Pouso no navio'],[260,'Rig 02 ao fundo'],
+    [290,'Entre os navios'],[314,'Guindaste à noite'],[345,'Vista do heliponto']];
   return {
     zoom(factor){
       if(map?.group.visible){map.zoom(factor);changed=true}
@@ -241,7 +247,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
         camera.rotation.y-=Math.atan2(Math.sin(delta),Math.cos(delta))*follow;
         camera.rotation.x=T.MathUtils.lerp(pitch*deg,Math.atan2(dy,Math.hypot(dx,dz)),follow);
       }
-      updateSea(t,night,T.MathUtils.smoothstep(t,133,186),T.MathUtils.smoothstep(t,routeEnd,end));updateFlare(t);
+      updateSea(t,night,T.MathUtils.smoothstep(t,133,186),T.MathUtils.smoothstep(t,270,300));updateFlare(t);
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);

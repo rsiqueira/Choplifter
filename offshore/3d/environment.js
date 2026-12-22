@@ -59,13 +59,20 @@ function buildSea(T,group){
       if(dusk>0.){
         vec3 night=mix(vec3(.125,.214,.343),vec3(.008,.022,.092),smoothstep(0.,.35,h));
         night+=.035*n+vec3(.38,.12,.06)*exp(-h*11.)*(1.-dusk);
-        night*=1.-.20*late;
-        vec2 star=ray.xy/(abs(ray.z)+.1)*250.;
-        night+=smoothstep(.994,1.,hash(floor(star)))*(1.-smoothstep(.04,.26,length(fract(star)-.5)))*smoothstep(.05,.27,h);
+        night*=1.-.42*late;
+        // Project from the nadir so density is independent of compass heading.
+        // Filter subpixel stars over the pixel footprint as the camera turns.
+        vec2 star=ray.xz*(118./(1.+h));
+        vec2 delta=fract(star)-.5;
+        float pixel=max(length(dFdx(star)),length(dFdy(star)));
+        float variance=.0144+.36*pixel*pixel;
+        float profile=exp(-.5*dot(delta,delta)/variance)*.0144/variance;
+        night+=.8*smoothstep(.976,1.,hash(floor(star)))*profile*smoothstep(.05,.27,h);
         c=mix(c,night,pow(dusk,.74));
       }
       gl_FragColor=vec4(c,1.);
     }`,T.BackSide);
+  sky.material.extensions.derivatives=true;
   const water=surface(new T.PlaneGeometry(5100,5100),`
     float wave(vec2 p){
       float a=noise(p*.26+vec2(t*.32,t*.09));
@@ -96,7 +103,7 @@ function buildSea(T,group){
       }
       if(dusk>0.){
         vec3 night=vec3(.012,.048,.103)+vec3(.065,.12,.19)*(.23*w+fres);
-        night*=1.-.16*late;
+        night*=1.-.33*late;
         // Reflected rows of work lights, broken up by the wave normals.
         vec2 foot=pos.xz+refl.xz*26./max(.085,refl.y);
         vec2 distanceToEdge=abs(abs(foot)-vec2(49.,44.));

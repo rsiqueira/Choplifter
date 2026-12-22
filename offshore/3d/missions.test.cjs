@@ -57,7 +57,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
      assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
-     assert.equal(await page.textContent('#duration'),'4:40');
+     assert.equal(await page.textContent('#duration'),'6:10');
      if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
@@ -84,14 +84,14 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    assert.equal(await heading(),initial);
    // Check the exact final frame and replay after the night lighting has ramped up.
    const seekTo=seconds=>page.evaluate(s=>{const seek=document.getElementById('seek');seek.value=s;seek.oninput()},seconds);
-   await seekTo(270);await move();
+   await seekTo(360);await move();
    const panorama=await page.evaluate(()=>window.eye);
-   for(const seconds of [275,280]){
+   for(const seconds of [365,370]){
      await seekTo(seconds);await move();
      assert.deepEqual(await page.evaluate(()=>window.eye),panorama);
    }
    assert.equal(await page.textContent('#play'),'Repetir');
-   assert.equal(await page.textContent('#chapter'),'Rig 02 ao fundo');
+   assert.equal(await page.textContent('#chapter'),'Vista do heliponto');
    const [x,y,z]=await page.evaluate(()=>window.onDeck);
    assert.ok(Math.hypot(x,y-2.065,z)<.001,'Helicóptero centralizado no helideque móvel');
    await page.keyboard.press('Space');await move();
