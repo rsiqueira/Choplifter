@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rig 02 · Rescue Flight Offshore 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081d2d;color:white;font:14px system-ui;overflow:hidden}
+canvas{position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer,nav,#data{position:fixed;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+header{left:2vw;top:3vh;display:block;text-shadow:0 2px 8px #021423}
+strong{font-size:clamp(20px,3vw,36px);letter-spacing:-.04em}
+small,#data{font:bold 12px monospace;letter-spacing:.11em}
+small{display:block;color:#fce7b6}
+button,a,#data,footer{font:600 13px system-ui;color:#effcff;background:#041b2bd9;border:1px solid #89cddb59;border-radius:7px;padding:10px 13px;text-decoration:none}
+button,a{cursor:pointer}button:hover,a:hover{background:#12425a}button.active{background:#ffbe63;color:#092032}
+nav{right:2vw;top:3vh;justify-content:flex-end;max-width:65vw}
+footer{left:50%;transform:translateX(-50%);bottom:3vh;width:max-content;max-width:96vw;font-weight:500}
+#data{left:2vw;bottom:3vh;color:#85f4d5;font:600 13px monospace}#error{position:fixed;top:40%;width:100%;text-align:center}
+@media(max-width:1000px){#data{bottom:12vh}button,a{padding:7px;font-size:12px}footer{font-size:12px}}
+@media(max-width:650px){nav{top:12vh;left:2vw;justify-content:center;max-width:96vw}#data{bottom:16vh}}
+</style>
+<canvas></canvas>
+<header><small>BACIA DE CAMPOS &nbsp; / &nbsp; 3D</small><strong>Rig 02</strong></header>
+<nav><button id="hull">Casco</button><button id="rig">Plataforma</button><button id="water">Mar</button><a href="../index.html">Jogo 2D ↗</a></nav>
+<div id="data"></div><footer id="tip">Arraste para girar · Roda do mouse para aproximar · Clique na vista para redefinir</footer>
+<div id="error">Preparando o modelo 3D…</div>
+<script src="vendor/three.min.js"></script>
+<script src="scene.js"></script>
+</html>
