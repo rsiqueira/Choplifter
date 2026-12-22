@@ -335,7 +335,7 @@ function offshoreHeli({T,heli,prim,box,bar,cyl,ball,finish}){
 
 // Crew member beside the entrance, facing the approaching camera.
 // Local +Z is forward. Seated and standing figures share a uniform and face.
-function crew({T,prim,ball,box,bar,cyl,finish,rig},id=0,seated=false,briefing=false,mouse=false){
+function crew({T,prim,ball,box,bar,cyl,finish,rig},id=0,seated=false,briefing=false){
   const person=new T.Group(),head=new T.Group();rig.add(person);person.add(head);
   const shade=[0x995538,0xd8986c,0x6c3b2b,0xbe7048,0xf1b889][id%5];
   const hair=[0x261d1c,0x46261a,0x16181e,0x2a1b17,0x68452e][id%5];
@@ -343,7 +343,6 @@ function crew({T,prim,ball,box,bar,cyl,finish,rig},id=0,seated=false,briefing=fa
   const base=seated?.62:.91;
   const oval=(c,...a)=>prim(ball,c,...a);
   const tablet=!briefing&&!seated;
-  let forearm;
   oval(suit,0,base+.024,0,.424,.25,.31);
   oval(suit,0,base+.23,0,.435,.635,.29);
   oval(suit,0,base+.427,0,.498,.231,.293);
@@ -359,18 +358,12 @@ function crew({T,prim,ball,box,bar,cyl,finish,rig},id=0,seated=false,briefing=fa
     bar(tape,point(.52),point(.65),.175);
     oval(ink,foot[0],.085,foot[2]+.064,.186,.159,.31);
     const shoulder=[s*.21,base+.425,0],elbow=[s*.267,base+.15,.07];
-    const working=mouse&&s===-1;
-    if(working)elbow[1]=.848;
-    const hand=working?[-.412,.906,.558]:tablet?[s*.185,base+.235,.269]:seated?(briefing?[hip,.731,.36]:[s*.164,.903,.535]):[s*.24,base-.075,.172];
+    const hand=tablet?[s*.185,base+.235,.269]:seated?[hip,.731,.36]:[s*.24,base-.075,.172];
     oval(suit,...shoulder,.16,.17,.184);bar(suit,shoulder,elbow,.147);
     bar(tape,[s*.24,base+.298,.031],[s*.252,base+.242,.047],.154);
     oval(suit,...elbow,.146,.145,.145);
-    if(working){
-      finish(person);
-      forearm=new T.Group();forearm.position.fromArray(elbow);person.add(forearm);
-    }
     const wrist=hand.slice();
-    if(tablet||working)wrist[2]-=.048;
+    if(tablet)wrist[2]-=.048;
     bar(suit,elbow,wrist,.118);
     if(tablet){
       // Grip the side bezels, with thumbs on the screen and fingers wrapping around the back.
@@ -387,14 +380,9 @@ function crew({T,prim,ball,box,bar,cyl,finish,rig},id=0,seated=false,briefing=fa
         digit(knuckle,tip,d);
       }
     }else{
-      oval(shade,...hand,.096,working?.064:.09,.143);
-      oval(shade,hand[0]-s*.038,hand[1]+(working?-.008:.036),hand[2]+.025,.043,.044,.079);
+      oval(shade,...hand,.096,.09,.143);
+      oval(shade,hand[0]-s*.038,hand[1]+.036,hand[2]+.025,.043,.044,.079);
       for(let i=0;i<4;i++)oval(shade,hand[0]+(i-1.5)*.019,hand[1]-.009,hand[2]+.063,.018,.025,.063);
-    }
-    if(working){
-      oval(ink,hand[0],.855,hand[2]+.023,.091,.062,.15);
-      const parts=new T.Group();parts.position.copy(forearm.position).negate();
-      finish(parts);forearm.add(parts);
     }
     box(0xcf460c,hip,base+.326,.135,.144,.116,.023);
     box(tape,hip,base+.355,.149,.141,.03,.009);
@@ -452,10 +440,6 @@ function crew({T,prim,ball,box,bar,cyl,finish,rig},id=0,seated=false,briefing=fa
       const glance=ease(t,25.3,26.7)*(1-ease(t,28.35,29.6));
       head.rotation.y=glance*(-.16+.91*ease(t,26.35,28.15));
       head.rotation.x=.39-.42*glance;
-    }
-    if(forearm){
-      forearm.rotation.y=.12*ease(t,28.8,29.37)-.24*ease(t,29.81,30.48)
-        +.23*ease(t,30.81,31.4)-.11*ease(t,31.65,32.05);
     }
   };
   return person;

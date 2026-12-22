@@ -15,7 +15,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     const step=()=>p.evaluate(()=>window.frame(window.testTime=(window.testTime||0)+80));
     await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
     assert.ok(await p.isEnabled('#tour'));assert.ok(!await p.isVisible('#error'));
-    for(const [width,height,size] of [[1040,640,800],[390,844,360]]){
+    for(const [width,height,size] of [[1040,640,1920],[390,844,828]]){
       await p.setViewportSize({width,height});
       await p.waitForFunction(size=>document.querySelector('#poster img').naturalWidth===size,size,{polling:50});
       if(process.env.PREVIEW)await p.screenshot({path:'carregando-'+width+'.png'});
