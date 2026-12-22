@@ -57,7 +57,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
      assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
-     assert.equal(await page.textContent('#duration'),'6:10');
+     assert.equal(await page.textContent('#duration'),'6:30');
      if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
@@ -85,8 +85,11 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    // Check the exact final frame and replay after the night lighting has ramped up.
    const seekTo=seconds=>page.evaluate(s=>{const seek=document.getElementById('seek');seek.value=s;seek.oninput()},seconds);
    await seekTo(360);await move();
+   const helipadView=await page.evaluate(()=>window.eye);
+   await seekTo(380);await move();
    const panorama=await page.evaluate(()=>window.eye);
-   for(const seconds of [365,370]){
+   assert.notDeepEqual(panorama,helipadView);
+   for(const seconds of [385,390]){
      await seekTo(seconds);await move();
      assert.deepEqual(await page.evaluate(()=>window.eye),panorama);
    }

@@ -118,7 +118,7 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
         bar(ink,a,[s*12.1,8,bow+8],1.6);
         bar(steel,[s*12.1,8.6,bow+8],[s*12.5,5,bow+8],.51);
         for(const d of sides)bar(ink,[s*12.5,5,bow+8],[s*12.5,6,bow+8+d*1.5],.61,true);
-        label(group,'MAR AZUL',s*(width/2+.08),h*.74,bow+64,15,2.7,'#b42f19','#fff4d4',s*Math.PI/2);
+        label(group,'MAR AZUL',s*(width/2+.08),h*.74,bow+64,15,2.7,'#b42f19','#fff4d4',s*Math.PI/2,true);
         for(let j=0;j<7;j++)box(ivory,s*(width/2+.05),3+j*.74,bow+53,.12,.18,j%2?.55:1);
       }
       box(gold,0,h+11,p,11,.62,.6);
@@ -220,8 +220,55 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
         }
       }
     }
-    for(const z of big?[-38,36]:pad?[length*.02]:[]){
-      const x=big?11:0;
+    if(big){
+      // Pedestals between tank hatches. The two cranes share the hull's batches.
+      for(const z of [-41.5,38.5]){
+        const x=11,y=h+8,carbon=0x263440,chrome=0xc2cbd0;
+        cyl(gold,x,h+3.8,z,1.12,7.6);
+        for(const [dy,r,d,c] of [[.24,1.68,.46,red],[.59,1.42,.26,gold],[7.18,1.36,.25,carbon],[7.48,1.58,.32,gold]])
+          cyl(c,x,h+dy,z,r,d);
+        box(gold,x,y-.24,z,4.7,.3,5.2);
+        box(gold,x-.36,y+1,z-.55,2.7,2.22,3.85);
+        for(const s of sides){
+          cyl(ivory,x+s*.34,h+3.84,z-1.19,.054,7.63);
+          for(const dz of [-2.52,-1.28,0,1.4,2.52])
+            cyl(ivory,x+s*2.28,y+.45,z+dz,.048,1.12);
+          for(const dy of [.5,1.02])box(ivory,x+s*2.28,y+dy,z,.084,.084,5.1);
+        }
+        for(let k=1;k<=20;k++)box(steel,x,h+k*.35,z-1.19,.69,.052,.065);
+        // Outboard cab, sun visor and window mullions.
+        box(gold,x+1.62,y+.51,z+.75,1.58,1.22,2.56);
+        box(glass,x+1.62,y+1.84,z+.75,1.56,1.46,2.52);
+        box(ivory,x+1.62,y+2.66,z+.8,1.86,.18,2.94);
+        for(const dz of [-.5,.74,2])box(gold,x+2.39,y+1.84,z+dz,.09,1.48,.085);
+        for(const s of sides)for(let j=0;j<5;j++)
+          box(carbon,x-.36+s*1.35,y+.43+j*.23,z-1.51,.085,.103,1.38);
+        const root=[x-.5,y+1.67,z+1.1],end=[x-4,y+6,z+14];
+        const point=(f,lift=0)=>root.map((v,i)=>v+(end[i]-v)*f+(i===1?lift:0));
+        bar(gold,root,end,1.06,true);
+        bar(gold,point(0,-.47),point(.48,-.47),.74,true);
+        bar(gold,point(.54),point(.95),1.12,true);
+        bar(carbon,point(.51),point(.54),1.16,true);
+        bar(gold,[x-.5,y,z+2.16],point(.25,-1.38),.56);
+        bar(chrome,point(.25,-1.38),point(.43,-.58),.31);
+        const mast=[x-.46,y+4.1,z-1.95];
+        for(const s of sides)bar(gold,[x-.46+s,y+2,z-1.95],mast,.26);
+        bar(carbon,mast,point(1,.53),.085);
+        for(const [u,v,w] of [root,mast,end]){
+          bar(carbon,[u-.66,v,w],[u+.66,v,w],.85);
+          bar(gold,[u-.71,v,w],[u+.71,v,w],.57);
+        }
+        for(const s of sides)bar(carbon,[x-4+s*.24,y+6,z+14],[x-4+s*.16,y+.54,z+14],.064);
+        box(gold,x-4,y+.26,z+14,.6,.78,.45);
+        box(carbon,x-4,y+.24,z+14,.62,.17,.47);
+        const hook=[[0,-.11],[0,-.46],[.22,-.69],[.54,-.61],[.6,-.39]];
+        for(let j=1;j<hook.length;j++){
+          const pin=([u,v])=>[x-4+u,y+v,z+14];
+          bar(steel,pin(hook[j-1]),pin(hook[j]),.14);
+        }
+      }
+    }else if(pad){
+      const x=0,z=length*.02;
       cyl(gold,x,h+4,z,1.35,8);box(gold,x,h+9,z,3,3,4);
       box(glass,x-1.55,h+9,z,.2,1.4,3);
       bar(gold,[x,h+9,z],[x-4,h+14,z+14],1.15,true);

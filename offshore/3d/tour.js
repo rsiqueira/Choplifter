@@ -50,7 +50,8 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [300,258,58,-17,-1174,-3,49],[310,222,74,64,-1154,-8,45],
     [320,157,81,141,-1128,-11,48],[330,72,83,176,-1103,-13,48],
     [340,-21,79,174,-1075,-14,48],[350,-98,75,127,-1044,-15,54],
-    [360,-130,72,89,-1026,-15,55]
+    [360,-130,72,89,-1026,-15,55],
+    [370,-147,68,36,-1004,-13,54],[380,-151,64,-17,-984,-11,53]
   ];
   // Monotone Hermite interpolation keeps the eye within the doorway on each axis.
   function pose(t){

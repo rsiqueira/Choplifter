@@ -64,10 +64,14 @@ function buildSea(T,group){
         // Filter subpixel stars over the pixel footprint as the camera turns.
         vec2 star=ray.xz*(118./(1.+h));
         vec2 delta=fract(star)-.5;
-        float pixel=max(length(dFdx(star)),length(dFdy(star)));
-        float variance=.0144+.36*pixel*pixel;
-        float profile=exp(-.5*dot(delta,delta)/variance)*.0144/variance;
-        night+=.8*smoothstep(.976,1.,hash(floor(star)))*profile*smoothstep(.05,.27,h);
+        // Express the offset in screen pixels. The four neighbouring pixels
+        // share one point of light, without a Gaussian halo or a brightness jump.
+        vec2 dx=dFdx(star),dy=dFdy(star);
+        float area=max(abs(dx.x*dy.y-dx.y*dy.x),1e-8);
+        vec2 offset=abs(vec2(delta.x*dy.y-delta.y*dy.x,
+                             delta.y*dx.x-delta.x*dx.y))/area;
+        vec2 weight=1.-smoothstep(vec2(0.),vec2(1.),offset);
+        night+=.76*weight.x*weight.y*smoothstep(.976,1.,hash(floor(star)))*smoothstep(.05,.27,h);
         c=mix(c,night,pow(dusk,.74));
       }
       gl_FragColor=vec4(c,1.);

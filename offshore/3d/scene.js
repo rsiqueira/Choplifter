@@ -45,12 +45,13 @@ function bar(c,a,b,d,square=false){
   const A=V(...a),B=V(...b),dir=B.clone().sub(A),p=A.lerp(B,.5);
   prim(square?cube:d<.24?fine:round,c,p.x,p.y,p.z,d,dir.length(),d,new T.Quaternion().setFromUnitVectors(up,dir.normalize()));
 }
-function label(group,s,x,y,z,w,h,bg,fg='#fff',angle=0){
+function label(group,s,x,y,z,w,h,bg,fg='#fff',angle=0,painted=false){
   const el=document.createElement('canvas');el.width=512;el.height=128;
   const g=el.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);
   g.fillStyle=fg;g.font='bold 98px sans-serif';g.textAlign='center';g.fillText(s,256,99,490);
   const tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));
+  const face=painted?new T.MeshStandardMaterial({map:tex,roughness:.8}):new T.MeshBasicMaterial({map:tex});
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),face);
   m.position.set(x,y,z);m.rotation.y=angle;group.add(m);
 }
 const signs=[-1,1];
