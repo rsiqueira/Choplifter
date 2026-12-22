@@ -83,3 +83,61 @@ function buildSea(T,group){
   water.rotation.x=-Math.PI/2;
   return seconds=>{time.value=seconds};
 }
+
+// Integrate a wind-driven gas jet from the burner lip, without a billboard.
+function buildFlare(T,rig){
+  const time={value:0};
+  const mat=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{time},
+    vertexShader:`
+      varying vec3 p;
+      void main(){
+        p=position+vec3(3.,5.,0.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 p;
+      uniform float time;
+      float hash(vec3 v){
+        v=fract(v*.1031);v+=dot(v,v.zyx+33.33);
+        return fract((v.x+v.y)*v.z);
+      }
+      float noise(vec3 q){
+        vec3 i=floor(q),f=fract(q); f=f*f*(3.-2.*f);
+        vec4 n;
+        for(int k=0;k<4;k++){
+          vec3 b=i+vec3(0.,float(k/2),mod(float(k),2.));
+          n[k]=mix(hash(b),hash(b+vec3(1.,0.,0.)),f.x);
+        }
+        return mix(mix(n.x,n.y,f.z),mix(n.z,n.w,f.z),f.y);
+      }
+      void main(){
+        vec3 ray=normalize(p-(cameraPosition-vec3(83.,92.,-54.)));
+        vec3 col=vec3(0.);
+        float opacity=0.;
+        for(int i=0;i<32;i++){
+          vec3 q=p+ray*(.2+.43*float(i));
+          float y=q.y;
+          if(y<0.||y>9.8)continue;
+          float t=time-y*.16;
+          q.x-=y*(.26+.062*y+.13*sin(t*3.1));
+          q.z-=.10*y*sin(t*4.);
+          float radius=length(q.xz);
+          if(radius>2.6)continue;
+          q.y=q.y*.72-time*4.5;
+          float n=noise(q*.97)*.72+noise(q*2.4)*.28;
+          float heat=1.15-y*.155-radius*(.67+.38*exp(-y))+(n-.5)*1.52;
+          float a=smoothstep(-.08,.4,heat)*.66;
+          vec3 rgb=mix(vec3(.99,.23,.025),vec3(1.,.63,.055),smoothstep(.05,.51,heat));
+          rgb=mix(rgb,vec3(1.,.97,.67),smoothstep(.38,1.,heat));
+          col+=rgb*a*(1.-opacity);opacity+=a*(1.-opacity);
+          if(opacity>.99)break;
+        }
+        if(opacity<.01)discard;
+        gl_FragColor=vec4(col/opacity,opacity);
+      }`
+  });
+  const plume=new T.Mesh(new T.BoxGeometry(14,10,8),mat);
+  plume.position.set(86,97,-54);rig.add(plume);
+  return t=>{time.value=t};
+}

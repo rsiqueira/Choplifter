@@ -270,14 +270,7 @@ cyl(black,83,91,-54,1.17,2);
 finish(rig);
 
 const updateSea=buildSea(T,sea);
-const hot=new T.Mesh(new T.ConeGeometry(1.35,6,12),new T.MeshBasicMaterial({color:0xff922b}));
-hot.position.set(84,94,-54);hot.rotation.z=-.34;rig.add(hot);
-const flame=document.createElement('canvas');flame.width=flame.height=128;
-const g=flame.getContext('2d'),glow=g.createRadialGradient(64,64,0,64,64,64);
-glow.addColorStop(0,'#fff6a0');glow.addColorStop(.24,'#ff9120bd');glow.addColorStop(1,'#ff4c0000');
-g.fillStyle=glow;g.fillRect(0,0,128,128);
-const light=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(flame),blending:T.AdditiveBlending,depthWrite:false}));
-light.position.copy(hot.position);light.scale.set(15,15,1);rig.add(light);
+const updateFlare=buildFlare(T,rig);
 // Three small simulator exercises. All vehicles share the rig coordinate frame.
 const fleet={heli:new T.Group(),drone:new T.Group(),rov:new T.Group()};
 for(const craft of Object.values(fleet))scene.add(craft);
@@ -513,7 +506,7 @@ function choose(id){
   sea.visible=['water','heli','drone'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
   if(sea.visible){range=205;focus.y=39;el=.23;az=-.42}
-  $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Escala 1:1';
+  $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.id===id);
   resetMission();
   renderer.shadowMap.needsUpdate=dirty=true;
@@ -545,7 +538,7 @@ function draw(now){
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   lastFrame=now;
   const t=now/1000;
-  updateSea(t);hot.scale.x=1+.12*sin(t*11);hot.rotation.z=-.3+.15*sin(t*8);
+  updateSea(t);updateFlare(reduced.matches?0:t);
 
   const r=range*Math.max(1,1.34/camera.aspect);
   camera.position.set(r*sin(az)*cos(el),r*sin(el),r*cos(az)*cos(el)).add(focus);
