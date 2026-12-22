@@ -82,6 +82,14 @@ for(const s of signs){
         box(grey,x+k,y,Z,.23,1,.2);box(grey,X,y,z+k,.2,1,.23);
       }
     }
+    // Thin tide stains and rust below the splash zone.
+    for(let n=0;n<56;n++){
+      const u=n*.28-7.72,h=.2+.62*Math.abs(sin(n*27));
+      for(const side of signs){
+        box(n%3?0x373830:0x5c3929,x+u,-h*.45,z+side*8.05,.29,h+.4,.045);
+        box(0x512f21,x+side*8.06,-2-h,z+u,.043,h*2,.14);
+      }
+    }
     box(dark,x,17.45,z,17,.9,17);
     label(hull,'RIG 02',x,12,z+8.11,10,2.5,'#15252e');
   }
@@ -143,7 +151,13 @@ for(const s of signs){
   }
 }
 // Habitability block and bridges, galley windows and egress.
-box(white,-32,34,11,21,16,36);
+box(white,-32,32,11,21,12,36);
+box(white,-32,40,6,21,4,26);
+box(white,-37.5,40,24,10,4,10);
+box(white,-27,40,28.9,11,4,.2);
+box(white,-21.6,40,24,.2,4,10);
+finish(rig);
+briefingRoom({T,rig,box,bar,cyl,label,finish,prim,ball:new T.SphereGeometry(.5,16,12)});
 for(let k=0;k<4;k++){
   const y=26+k*4;
   level(-32,y,11,24,40,grey);
@@ -159,9 +173,11 @@ for(let k=0;k<4;k++){
   rail([-20,y+4,21.75],[-6,y+4,21.75]);
 }
 level(-32,42,11,24,40,white);
-box(white,-33,44,19,17,4,11);
-for(let j=0;j<8;j++)box(glass,-40+j*2,44.5,24.54,1.8,1.9,.12);
-for(let j=0;j<5;j++)box(glass,-41.56,44.5,15+j*2,.12,1.9,1.75);
+finish(rig);
+const updateRoom=controlRoom({T,rig,V,box,cyl,bar,label,finish,scene,renderer});
+const operator=crew({T,prim,ball:new T.SphereGeometry(.5,16,12),box,bar,cyl,label,finish,rig});
+operator.position.set(-34.62,42.06,22.26);operator.rotation.y=.7;
+const updateShips=shipping({T,sea,box,cyl,bar,finish,label});
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
   cyl(white,-37,43,z,1.5,2);
@@ -285,22 +301,8 @@ function rotor(parent,x,y,z,r){
   }
   finish(rotor);return rotor;
 }
-const rotors=[rotor(fleet.heli,0,2.6,0,7.2)];
-prim(ball,white,0,.12,-.6,3.15,3.1,7.5);
-prim(ball,glass,0,.46,-2.83,2.88,2.25,3.3);
-prim(ball,orange,0,-.66,-.52,3.2,1.73,7.18);
-prim(ball,orange,0,1.37,.15,2.25,1.35,4);
-bar(white,[0,.2,1],[0,1.35,8.4],.73);
-bar(orange,[0,1,8],[0,3,8.63],.69,true);
-bar(black,[0,1.5,0],[0,2.64,0],.19);
-for(const s of signs){
-  for(const z of [-1.45,-.06,1.25])box(glass,s*1.45,.53,z,.18,1.04,1.03);
-  for(const z of [-1.8,1.6])bar(dark,[s*.94,-1,z],[s*1.38,-1.94,z],.16);
-  bar(black,[s*1.38,-1.94,2.35],[s*1.38,-1.94,-2.86],.17);
-  bar(black,[s*1.38,-1.94,-2.86],[s*1.38,-1.65,-3.27],.16);
-}
-finish(fleet.heli);
-const tail=rotor(fleet.heli,.46,1.94,8.28,1.2);tail.rotation.z=PI/2;
+const {main,tail}=offshoreHeli({T,heli:fleet.heli,prim,box,bar,cyl,ball,finish,label,rotor});
+const rotors=[main];
 for(const x of signs)for(const z of signs)rotors.push(rotor(fleet.drone,x*1.14,.31,z*.88,.69));
 for(const x of signs)for(const z of signs){
   bar(black,[0,0,0],[x*1.14,.16,z*.88],.16);
@@ -501,7 +503,9 @@ function drive(dt){
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 let lastFrame=-Infinity;
 let view,az,el,range,focus=V(),dirty=true;
+const tour=createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 function choose(id){
+  if(view==='tour')tour.stop();
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
   sea.visible=['water','heli','drone'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
@@ -509,6 +513,11 @@ function choose(id){
   $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.id===id);
   resetMission();
+  if(id==='tour'){
+    lines.visible=sea.visible=fleet.heli.visible=true;
+    fleet.heli.position.set(-56,41.18,35);fleet.heli.rotation.set(0,-Math.PI/2,0);
+    tour.start();
+  }
   renderer.shadowMap.needsUpdate=dirty=true;
 }
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>choose(b.id);
@@ -534,11 +543,12 @@ canvas.onwheel=e=>{e.preventDefault();range=clamp(range*Math.exp(e.deltaY*.001),
 choose('water');
 function draw(now){
   requestAnimationFrame(draw);
+  if(view==='tour'){tour.draw(now,dirty);dirty=false;$('error').hidden=true;return}
   if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||now-lastFrame<50)))return;
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   lastFrame=now;
   const t=now/1000;
-  updateSea(t);updateFlare(reduced.matches?0:t);
+  updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);
 
   const r=range*Math.max(1,1.34/camera.aspect);
   camera.position.set(r*sin(az)*cos(el),r*sin(el),r*cos(az)*cos(el)).add(focus);

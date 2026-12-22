@@ -26,17 +26,43 @@ footer{left:50%;transform:translateX(-50%);bottom:3vh;width:max-content;max-widt
 footer{text-align:center}
 @media(max-width:780px){#data{bottom:22vh;font-size:11px}#pad{bottom:13vh}nav{top:2vh;left:auto;max-width:66vw}button{font-size:11px}}
 @media(max-width:490px){#pad{width:96%;justify-content:center}#pad button{min-width:0;flex:1;padding:4px}nav{top:10vh;max-width:96vw}#data{bottom:20vh}}
+#tour{background:#ffbc57;color:#0b2435}
+.touring :is(header,nav,#tip,#data){display:none}
+#player{display:none}
+.touring #player{display:flex;position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);width:min(96vw,1070px);align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;background:#051928e6;padding:9px;border-radius:12px}
+#seek{width:100%;accent-color:#ffc569;cursor:pointer}
+#player button{padding:6px 7px;font-size:12px}
+#chapter{margin-right:auto;padding:0 8px;color:#9de6dc;font:600 13px monospace}
+@media(max-width:680px){#chapter{width:100%;text-align:center}#player button{font-size:11px;padding:5px}}
+#instrument{border:none;border-radius:6px;padding:6px;color:#062436;background:#a8f4e0}
+#player:has(select:not([hidden])){width:min(96vw,1240px)}
+@media(max-width:960px){#player:has(select:not([hidden])) [data-at]:not([data-at="29"]){display:none}}
 </style>
 <canvas></canvas>
 <header><small>BACIA DE CAMPOS &nbsp; / &nbsp; 3D</small><strong>Rig 02</strong></header>
-<nav><button id="hull">Casco</button><button id="rig">Plataforma</button><button id="water">Mar</button><button id="heli">Helicóptero</button><button id="drone">Drone</button><button id="rov">ROV</button><a href="../index.html">Jogo 2D ↗</a></nav>
+<nav><button id="tour">▶ Passeio automático</button><button id="hull">Casco</button><button id="rig">Plataforma</button><button id="water">Mar</button><button id="heli">Helicóptero</button><button id="drone">Drone</button><button id="rov">ROV</button><a href="../index.html">Jogo 2D ↗</a></nav>
 <div id="data"></div><footer id="tip">Arraste para girar · Roda do mouse para aproximar · Clique na vista para redefinir</footer>
 <div id="pad" hidden>
 <button data-key="a">←</button><button data-key="w">↑</button><button data-key="s">↓</button><button data-key="d">→</button>
 <button data-key="q">Q −</button><button data-key="e">E +</button>
 <button id="action">Ação</button></div>
+<section id="player" aria-label="Passeio automático">
+<span id="chapter"></span>
+<select id="instrument" hidden aria-label="Tela do monitor">
+<option value="motion">Movimento</option><option value="ballast">Lastro</option>
+<option value="0">Centro em terra</option><option value="1">Meio ambiente</option>
+<option value="2">Segurança</option><option value="3">Descomissionamento</option>
+</select>
+<button id="play">Pausar</button><button data-at="15">Integração</button><button data-at="23">Corredor</button><button data-at="29">Sala</button><button data-at="38">Monitor</button><button data-at="58">AW139</button><button data-at="73">Mergulho</button><button data-at="85">Gotas</button><button data-at="104">Navios</button><button id="sound">Som ligado</button><button id="exit">Sair</button>
+<input id="seek" type="range" min="0" max="108" step=".05" value="0" aria-label="Tempo do passeio">
+</section>
 <div id="error">Preparando o modelo 3D…</div>
 <script src="vendor/three.min.js"></script>
 <script src="environment.js"></script>
+<script src="aircraft.js"></script>
+<script src="traffic.js"></script>
+<script src="instruments.js"></script>
+<script src="control.js"></script>
+<script src="tour.js"></script>
 <script src="scene.js"></script>
 </html>

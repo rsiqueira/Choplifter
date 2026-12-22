@@ -18,6 +18,8 @@ The platform opens on P2. Walk right for the dive room or left to return to the 
 
 Choose **Rig 02 3D** in the Offshore menu or open `offshore/3d/index.html` in a WebGL browser. Run `node offshore/3d/portable.cjs` from the repository root to write `Rig-02-3D.html` alongside the repository. The separate portable 2D file remains self-contained. The viewer bundles Three.js 0.160.1 under its [MIT license](offshore/3d/vendor/LICENSE).
 
+**Passeio automático** runs a 108-second tour with two cuts for the safety briefing and nearby vessels. Select a chapter or scrub to pause, press Space to resume and Escape to exit. Choose **Monitor** to switch between simulated attitude, ballast, onshore monitoring, environmental, safety and decommissioning screens. The external feeds use two virtual cameras. The interiors, ship positions and readings are illustrative. The [reference catalog](docs/plataformas.html) records the visual sources and includes them in its JSON export.
+
 Use Casco to inspect the hull, Plataforma to see the complete structure, and Mar for the ocean view. Drag to orbit, scroll or pinch to zoom. Select a view again to reset it. Each vehicle starts a short independent exercise.
 
 - **Helicóptero** — approach the helideck and confirm landing above the H.

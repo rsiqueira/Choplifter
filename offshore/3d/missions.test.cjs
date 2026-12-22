@@ -32,6 +32,26 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      await page.evaluate(()=>{window.skip=false;frame(window.time+=80)});
      if(process.env.PREVIEW)await page.screenshot({path:'preview-'+id+'.png'});
    };
+   await mode('tour');
+   await page.keyboard.press('Space');
+   await move('',3);
+   assert.equal(await page.inputValue('#seek'),'0');
+   await page.keyboard.press('Space');await move('',3);
+   assert.ok(+await page.inputValue('#seek')>0);
+   for(const [at,name] of [[15,'Integração'],[23,'Corredor'],[29,'Sala de controle'],[38,'Supervisório'],[58,'Helideque'],[73,'Estrutura submersa'],[85,'Superfície'],[104,'Embarcações']]){
+     await page.evaluate(at=>document.querySelector('[data-at="'+at+'"]').click(),at);
+     await move('',2);
+     assert.equal(await page.textContent('#chapter'),name);
+     assert.equal(+await page.inputValue('#seek'),at);
+     if(at===38){
+       for(const value of ['ballast','0','1','2','3','motion']){
+         await page.selectOption('#instrument',value);await move();
+         assert.equal(await page.inputValue('#instrument'),value);
+       }
+     }
+   }
+   await page.keyboard.press('Escape');
+   assert.equal(await page.isVisible('#player'),false);
    await mode('heli');await move('d',43);await move('w',45);await move('q',24);
    await snap('landing');await act();await done();
    await mode('drone');await move('e',27);await move('d',31);await move('w',23);await act();
@@ -41,6 +61,6 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    await mode('rov');await page.keyboard.press('p');assert.match(await move('q',40),/Pausa/);
    await page.keyboard.press('Space');await move('q',310);await move('w',33);await snap('bottom');await act();
    await move('s',33);await move('e',310);await act();await done();
-   assert.deepEqual(errors,[]);console.log('Portable flight, drone, ROV, pause and recovery OK');
+   assert.deepEqual(errors,[]);console.log('Portable tour, flight, drone, ROV, pause and recovery OK');
  }finally{await browser.close();fs.unlinkSync(html);fs.rmdirSync(dir)}
 })();
