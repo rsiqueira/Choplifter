@@ -76,8 +76,8 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateShips,u
       if(running&&last!==null)time=Math.min(end,time+Math.min(.25,(now-last)/1000));
       if(time>=end)play(false);
       last=now;changed=false;seek.value=time;
-      const briefing=time>=13&&time<20,ships=time>=100;
-      t=time<13?time:briefing?13:time-7;
+      const briefing=time>=13&&time<20,balcony=time>=60&&time<65,ships=time>=105;
+      t=time<13?time:briefing?13:time-7-Math.min(5,Math.max(0,time-60));
       $('chapter').textContent=chapters.filter(([start])=>start<=t).pop()[1];
       const deg=Math.PI/180;
       let [x,y,z,yaw,pitch,fov]=pose(Math.min(t,93));
@@ -86,9 +86,14 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateShips,u
         const u=(time-13)/7;
         [x,y,z,yaw,pitch,fov]=[-27.1,40.05,27.85-4.65*u,-10+12*u,-8,66-9*u];
       }
+      if(balcony){
+        $('chapter').textContent='Riser Balcony';
+        const u=(time-60)/5;
+        [x,y,z,yaw,pitch,fov]=[.62-1.42*u,27.58-.36*u,41.28+.91*u,199-22*u,-19,62];
+      }
       if(ships){
         $('chapter').textContent='Embarcações';
-        const u=(time-100)/8;
+        const u=(time-105)/8;
         [x,y,z,yaw,pitch,fov]=[199+111*u,148-30*u,322,28-25*u,-29,48];
       }
       camera.position.set(x,y,z);camera.rotation.set(pitch*deg,-yaw*deg,0,'YXZ');

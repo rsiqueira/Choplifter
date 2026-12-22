@@ -38,7 +38,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    assert.equal(await page.inputValue('#seek'),'0');
    await page.keyboard.press('Space');await move('',3);
    assert.ok(+await page.inputValue('#seek')>0);
-   for(const [at,name] of [[15,'Integração'],[23,'Corredor'],[29,'Sala de controle'],[38,'Supervisório'],[58,'Helideque'],[73,'Estrutura submersa'],[85,'Superfície'],[104,'Embarcações']]){
+   for(const [at,name] of [[15,'Integração'],[23,'Corredor'],[29,'Sala de controle'],[38,'Supervisório'],[58,'Helideque'],[62,'Riser Balcony'],[78,'Estrutura submersa'],[90,'Superfície'],[109,'Embarcações']]){
      await page.evaluate(at=>document.querySelector('[data-at="'+at+'"]').click(),at);
      await move('',2);
      assert.equal(await page.textContent('#chapter'),name);

@@ -252,6 +252,57 @@ for(let i=0;i<8;i++){
   for(const x of [-14,24])cyl(steel,x,27.55,z,.31,2.9);
   for(let j=0;j<5;j++)cyl(steel,-13+j*9,27.55,z,.13,2.9);
 }
+// Riser balcony vignette, viewed from the deck looking out towards +Z.
+function riserBalcony(){
+  const stripe=new T.TorusGeometry(.318,.092,20,12,.34);
+  const ring=new T.TorusGeometry(.318,.086,20,96);
+  const line=new T.TorusGeometry(.429,.011,8,80);
+  const yaw=a=>new T.Quaternion().setFromAxisAngle(V(0,0,1),a);
+  for(const x of [0,18,-18]){
+    const y=26.706,z=43.81;
+    box(steel,x,y,43.935,.074,.81,.079);
+    for(const s of signs){
+      box(dark,x+s*.18,y-.365,z,.053,.044,.32);
+      box(steel,x+s*.18,y-.32,z-.118,.053,.115,.044);
+      box(steel,x+s*.18,y-.19,43.969,.053,.39,.045);
+    }
+    prim(ring,0xff5010,x,y,z,1,1,1);
+    prim(line,0xe9dcc0,x,y,z,1,1,1);
+    for(let i=0;i<4;i++){
+      const a=i*PI/2;
+      prim(stripe,0xfffbee,x,y,z,1,1,1,yaw(a-.17));
+      for(const s of signs){
+        const b=a+s*.148;
+        bar(white,[x+.38*cos(b),y+.38*sin(b),z-.058],[x+.436*cos(b),y+.436*sin(b),z],.017);
+      }
+    }
+  }
+  label(rig,'RISER BALCONY',.96,26.86,43.946,.88,.24,'#075b4c','#fff',PI);
+  // A short fan of separate flexible lines from the flange to the panel.
+  const x=-1.18,z=43.42;
+  box(steel,x-.3,26.62,z,.61,1.24,.16);
+  box(grey,x-.3,26.91,z-.09,.56,.52,.04);
+  label(rig,'UMBILICAL',x-.3,27.08,z-.115,.46,.102,'#e9e3d0','#142a32',PI);
+  cyl(steel,x+.13,26.23,z-.26,.19,.46);
+  cyl(grey,x+.13,26.46,z-.26,.24,.065);
+  cyl(black,x+.13,26.5,z-.26,.108,.03);
+  for(let i=0;i<10;i++){
+    const a=i*PI/5;
+    cyl(dark,x+.13+.195*cos(a),26.504,z-.26+.195*sin(a),.018,.035);
+  }
+  for(let i=0;i<6;i++){
+    const u=x-.09-i*.085,y=26.932-.034*i;
+    const p=V(u,y,z-.21);
+    bar(dark,[u,y,z-.11],p.toArray(),.057);
+    bar(grey,[u,y,z-.16],[u,y,z-.2],.064);
+    bar(orange,p.toArray(),[u,y,z-.275],.036);
+    const curve=new T.CubicBezierCurve3(V(u,y,z-.275),V(u,y,z-.55),
+      V(x+.19-i*.024,26.89,z-.44),V(x+.19-i*.024,26.49,z-.26));
+    const pipe=new T.TubeGeometry(curve,18,.014,8,false);
+    prim(pipe,black,0,0,0,1,1,1);
+  }
+}
+riserBalcony();
 // Davits and enclosed rescue craft hang outside the gallery.
 const capsule=new T.CapsuleGeometry(1,3,5,12);
 for(const s of signs)for(const x of [-16,0,16,32]){
