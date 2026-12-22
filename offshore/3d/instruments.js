@@ -127,16 +127,23 @@ function instruments(T){
     return {tex,refresh};
   });
   const topics=pages.map(p=>p.tex);
-  let previous=-1;
+  const ticks=pages.map(()=>null);
+  let attitudeTick=-1;
   const signals=[
     ['PITCH','Longitudinal','°',t=>.71*Math.sin(t*.74)+.13*Math.cos(t*1.57)],
     ['ROLL','Lateral','°',t=>1.32*Math.sin(t*.63+2)+.23*Math.cos(1.34*t)],
     ['HEAVE','Vertical',' m',t=>.48*Math.cos(t*.78-.8)]
   ];
   function draw(t){
-    if(Math.floor(t*4)!==previous){
-      previous=Math.floor(t*4);pages.forEach(p=>p.refresh(previous/4));
-    }
+    // Offset the uploads instead of replacing five large textures in one frame.
+    pages.forEach((page,i)=>{
+      const tick=Math.floor(t*4-i/pages.length);
+      if(ticks[i]===tick)return;
+      ticks[i]=tick;page.refresh((tick+i/pages.length)/4);
+    });
+    const tick=Math.floor(t*6);
+    if(tick===attitudeTick)return;
+    attitudeTick=tick;
     const text=(s,x,y,size,color='#e3f6fa')=>{
       g.font='bold '+size+'px monospace';g.fillStyle=color;g.fillText(s,x,y);
     };

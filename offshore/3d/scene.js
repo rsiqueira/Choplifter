@@ -173,7 +173,11 @@ for(let k=0;k<4;k++){
 }
 level(-32,42,11,24,40,white,true);
 finish(rig);
+const bridgeStart=rig.children.length;
 const updateRoom=controlRoom({T,rig,V,prim,ball:new T.SphereGeometry(.5,16,12),box,cyl,bar,label,finish,scene,renderer});
+// Also expose the enclosed bridge on its own camera layer. Preserve the
+// normal rig parent so its painted materials and shadows stay unchanged.
+for(const obj of rig.children.slice(bridgeStart))obj.traverse(m=>m.layers.enable(1));
 const updateShips=shipping({T,sea,paint,prim,box,cyl,bar,finish,label});
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
@@ -649,6 +653,8 @@ function updateFlight(t){
   landingShadow.position.set(heli.position.x,39.17,heli.position.z);
   landingShadow.scale.set(4,2.4,1);landingShadow.material.opacity=.42*clamp(1-v*10,0,1);
 }
+// Keep the lighting and shader variants identical across the threshold.
+scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
 const tour=createTour({T,updateFlight,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 function choose(id){
   if(view==='tour'){tour.stop();updateOps(0);updateFish(0,camera)}

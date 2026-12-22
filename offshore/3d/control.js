@@ -377,20 +377,19 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   const viewport=new T.Vector4(),origin=new T.Vector2();
   let last=-1,lastFeed=-1,frame=0;
   door.rotation.y=-1.76;
-  return (t,mode)=>{
+  return (t,mode,prime=false)=>{
     const unlocked=T.MathUtils.smoothstep(t,30.6,32.4);
     wheel.rotation.x=unlocked*Math.PI*1.5;
     dogs.forEach(dog=>dog.rotation.x=unlocked*facing);
     door.rotation.y=-1.76*T.MathUtils.smoothstep(t,32.35,34.6);
     for(const operator of team)operator.userData.look(t);
     detail.material.map=mode==='ballast'?tex:motion.topics[+mode];
-    if(last>=0 && Math.abs(t-last)<.15)return;
-    dashboard(t);motion.draw(t);
-    const jump=lastFeed<0||Math.abs(t-lastFeed)>1;
-    last=t;
-    if(!jump&&Math.abs(t-lastFeed)<.36)return;
+    motion.draw(t);
+    if(last<0||Math.abs(t-last)>=.2){dashboard(t);last=t}
+    // Reuse the landed view until the feed screens are large enough to see.
+    if(!prime&&(t<26.5||t>31.5||Math.abs(t-lastFeed)<.45))return;
     for(const f of feeds)f.panel.visible=false;
-    const count=jump&&t>=24?2:1;
+    const count=prime?feeds.length:1;
     // Render into a small viewport before the main frame. Using the same
     // framebuffer avoids recompiling scene materials for linear render targets.
     renderer.getViewport(viewport);

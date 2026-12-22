@@ -74,7 +74,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     hover.hidden=false;
   };
   seek.onpointerleave=seek.onpointercancel=()=>{hover.hidden=true};
-  let toothRate=0;
+  let toothRate=0,feedsReady=false;
   let active=false,running=false,time=0,t=0,last=null,changed=true,audio,muted=false;
   function ambience(){
     if(!audio&&!muted&&running&&window.AudioContext){
@@ -202,6 +202,13 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
       camera.fov=Math.min(105,2*Math.atan(Math.tan(fov*deg/2)*Math.max(1,1.48/camera.aspect))/deg);
       camera.updateProjectionMatrix();
       const night=T.MathUtils.smoothstep(t,191,215);
+      // Initialise the two CCTV textures before starting the playback clock.
+      if(!feedsReady){
+        scene.fog=fog;fog.density=0;
+        updateFlight(24);updateSea(24,0,0);updateShips(24,0,true);
+        updateRoom(24,'4',true);
+        feedsReady=true;last=null;
+      }
       updateFlight(t);updateSea(t,night,T.MathUtils.smoothstep(t,133,186));toothRate=updateShips(t,night,true);updateFlare(t);
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
@@ -219,7 +226,12 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
         collars.visible=wet;fog.density=wet?.031:0;scene.fog=fog;scene.background.set(wet?0x09536b:0x7799ab);
         hemi.intensity=wet?.88:1.75-1.52*night;sun.intensity=wet?.78:2.5-2.37*night;
         if(!overview&&t>=20&&t<36)updateRoom(t,$('instrument').value);
+        // The entrance is behind the eye and the exit is still shut. Restore
+        // the exterior for free look, route overview and the opening door.
+        const enclosed=!overview&&t>=22.8&&t<32.3&&Math.abs(pan)+Math.abs(tilt)<.01;
+        if(enclosed)camera.layers.set(1);
         renderer.render(scene, camera);
+        if(enclosed)camera.layers.set(0);
         // Wet only the air exposure before compositing the two sides of the wave.
         if(!overview&&!wet&&t>=121&&t<129)lens.show(t-121,camera.aspect);
       }
