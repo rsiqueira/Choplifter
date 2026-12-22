@@ -191,17 +191,18 @@ function createTour({T,renderer,camera,scene,sea,sun,hemi,plankton,updateFlight,
         hemi.intensity=wet?.88:1.75-1.52*night;sun.intensity=wet?.78:2.5-2.37*night;
         if(!overview&&t>=20&&t<36)updateRoom(t,$('instrument').value);
         renderer.render(scene, camera);
+        // Wet only the air exposure before compositing the two sides of the wave.
+        if(!overview&&!wet&&t>=121&&t<129)lens.show(t-121,camera.aspect);
       }
       if(overview)render(false);
       else if(Math.abs(y)<.75)split.show(t,y/.75,render);
       else render(y<0);
-      if(!overview&&t>=125&&t<135)lens.show(t-125,camera.aspect);
       ambience();
     }
   };
 }
 
-// Refract the actual rendered frame through sliding beads, only after surfacing.
+// Refract the actual rendered frame through sliding beads, as the lens emerges.
 function wetLens(T,renderer){
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,2);
   const uniforms={frame:{value:null},age:{value:0},aspect:{value:1}};
@@ -222,7 +223,7 @@ function wetLens(T,renderer){
       q.x+=(r-.5)*.54+.034*sin(uv.y*5.);
       q.y+=(hash(cell+3.)-.5)*.46;
       q.y*=.86;
-      float radius=(.048+.136*r)*(1.-smoothstep(1.+r*3.,6.+4.*r,age));
+      float radius=(.048+.136*r)*(1.-smoothstep(3.+r,5.+3.*r,age));
       float d=length(q)/max(radius,.0001);
       float mask=(1.-smoothstep(.86,1.,d))*smoothstep(.0,.03,radius);
       vec2 n=q/max(.001,radius);
@@ -233,7 +234,8 @@ function wetLens(T,renderer){
     void main(){
       vec2 ratio=vec2(aspect,1.),p=v*ratio;
       vec3 bead=drops(p,5.,.83)+drops(p+.24,11.,.56)+drops(p+.76,23.,.19);
-      float wash=1.-smoothstep(.0,1.15,age);
+      // Water drains down the lens as the exposed area grows.
+      float wash=1.-smoothstep(0.,1.25,age-(3.4-2.8*v.y));
       vec2 wave=.018*wash*sin(p.yx*48.+age*16.);
       vec3 c=texture2D(frame,clamp(v-bead.xy/ratio+wave,.001,.999)).rgb;
       gl_FragColor=vec4(mix(c,vec3(.34,.71,.78),wash*.38)+bead.z,1.);
