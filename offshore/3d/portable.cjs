@@ -1,6 +1,7 @@
 // Build the standalone viewer, including the Three.js license and all geometry.
 const fs=require('node:fs'),path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+const asset=name=>'data:image/'+path.extname(name).slice(1)+';base64,'+fs.readFileSync(path.join(__dirname,name)).toString('base64');
 const page=read('index.html')
   .replace(/<a href="\.\.\/index\.html">.*?<\/a>/,'')
   .replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>\n'+read(file)+'\n</script>')
@@ -14,4 +15,18 @@ fs.writeFileSync(output||path.join(__dirname,'../../..',filename),
   cover?page.replace('<html ','<html data-cover ')
     .replace('Rig 02 · Rescue Flight Offshore 3D','Rig 02 · Passeio 3D pela plataforma')
     .replace('</nav>', '</nav><a id="credit" href="https://www.linkedin.com/in/rodrigosiqueira/" target="_blank" rel="noopener noreferrer" aria-label="Criado por Rodrigo Siqueira · LinkedIn">Criado por <b>Rodrigo Siqueira</b> ↗</a>')
-    .replace('▶ Passeio automático','Iniciar passeio'):tour?page.replace('<html ','<html data-tour '):page);
+    .replace('<canvas></canvas>',()=>`<canvas></canvas>
+<picture id="poster" aria-hidden="true">
+  <source media="(max-aspect-ratio: 3/4)" srcset="${asset('sunset-mobile.webp')}">
+  <img alt="" fetchpriority="high" src="${asset('sunset.webp')}">
+</picture>`)
+    .replace('<script>',()=>['cctv-0.webp','cctv-1.webp']
+      .map(name=>`<img hidden alt="" data-baked="${path.parse(name).name}" src="${asset(name)}">`).join('')+'<script>')
+    .replace('<div id="error">Preparando o modelo 3D…</div>', '<div id="error" role="alert" hidden></div>')
+    .replace('▶ Passeio automático','Iniciar passeio')
+    .replace('</nav>', `</nav><script>
+      document.getElementById('tour').onclick=function(){
+        this.disabled=true;
+        this.textContent='Carregando 3D…';
+      };
+    </script>`):tour?page.replace('<html ','<html data-tour '):page);

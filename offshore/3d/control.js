@@ -1,6 +1,6 @@
 'use strict';
 // The bridge sits on the roof at Y=42. Access from +Z and exit towards -X.
-function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}){
+function controlRoom({T,monitors,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}){
   const {sin,cos}=Math, dark=0x283743;
   const ivory=0xe1e0d6,steel=0x728998,ink=0x12232f,silver=0xbdcace,blue=0x175c93;
   const wall=(x,y,z,w,h,d)=>box(ivory,x,y,z,w,h,d);
@@ -453,7 +453,7 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   ]){
     const camera=new T.PerspectiveCamera(53,16/9,.25,2600);
     camera.position.set(...pos);camera.lookAt(...look);
-    const panel=display(null,x,44.16,13.7,3.7,2.08);
+    const panel=display(monitors?.[feeds.length]??null,x,44.16,13.7,3.7,2.08);
     label(rig,tag,x,42.94,13.72,2,.26,'#102435','#72e8c7');
     // Framebuffer pixels are already encoded for the display.
     panel.material.onBeforeCompile=shader=>{

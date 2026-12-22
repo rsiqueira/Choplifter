@@ -60,10 +60,19 @@ footer{text-align:center}
 #player:has(select:not([hidden])){width:min(96vw,1240px)}
 @media(max-width:960px){#player:has(select:not([hidden])) [data-at]:not([data-at="29"]){display:none}}
 html[data-cover] body:not(.touring) :is(#tip,#data,nav > :not(#tour)){display:none}
+#poster{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#ffbd81 23%,#c68c5e 24%,#19445a 60%,#092532);transition:opacity .45s}
+#poster img{width:100%;height:100%;object-fit:cover}
+#poster.ready{opacity:0}
+html[data-cover] #error{background:#041b2be6;padding:14px}
+html[data-cover] #tour:disabled{cursor:wait;color:white;background:#041b2be6;border-color:#ffffff70}
+html[data-cover] #tour:disabled::before{width:14px;height:14px;border:2px solid #ffffff50;border-top-color:#ffbc57;border-radius:50%;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#poster{transition:none}html[data-cover] #tour:disabled::before{animation:none}}
 html[data-cover] header{left:4vw;top:5vh;pointer-events:none}
 html[data-cover] strong{font-size:clamp(36px,5vw,72px)}
 html[data-cover] small{letter-spacing:.18em;color:#fff2cc}
 html[data-cover] nav{inset:auto 0 max(7vh,54px);max-width:none;justify-content:center;pointer-events:none}
+html[data-cover] #tour[hidden]{display:none}
 html[data-cover] #tour{pointer-events:auto;display:flex;align-items:center;gap:13px;padding:16px 27px;font-size:16px;border:1px solid #ffe1a5;border-radius:40px;box-shadow:0 4px 24px #00132188}
 #credit{position:fixed;bottom:max(1.3vh,8px);left:50%;transform:translateX(-50%);white-space:nowrap;border:0;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:400;color:#e6f3fb}
 #credit b{text-decoration:underline;text-underline-offset:3px;color:white}

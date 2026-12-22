@@ -1,5 +1,5 @@
 'use strict';
-function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateFlight,updateShips,updateRoom,updateSea,updateFlare,choose,$}){
+function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateFlight,updateShips,updateRoom,updateSea,updateFlare,choose,$}){
   // Seconds, eye (metres), unwrapped heading, pitch and vertical field of view.
   const keys=[
     [0,-161,70,142,52,-12,44],[5,-106,55,90,38,-11,44],
@@ -93,7 +93,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     hover.hidden=false;
   };
   seek.onpointerleave=seek.onpointercancel=()=>{hover.hidden=true};
-  let toothRate=0,feedsReady=false;
+  let toothRate=0,feedsReady=!!monitors;
   let active=false,running=false,time=0,t=0,last=null,changed=true,audio,muted=false;
   const tankerHold=2.25;
   function ambience(){

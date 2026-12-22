@@ -1,10 +1,23 @@
 'use strict';
-(()=>{
+(async()=>{
+const poster=document.getElementById('poster');
+const baked=[];
+if(poster){
+  // Let the browser paint the decoded cover before synchronous WebGL setup.
+  const previews=document.querySelectorAll('[data-baked]');
+  await Promise.all([poster.querySelector('img'),...previews].map(img=>img.decode().catch(()=>{})));
+  for(const img of previews)if(img.naturalWidth){
+    const texture=new THREE.Texture(img);
+    texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;
+    texture.needsUpdate=true;baked.push(texture);
+  }
+  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+}
 const T=THREE,$=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const V=(...a)=>new T.Vector3(...a),{PI,sin,cos}=Math,clamp=T.MathUtils.clamp;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})}
-catch(e){$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
+catch(e){$('error').hidden=false;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,4500);
 const hull=new T.Group(),rig=new T.Group(),sea=new T.Group();
 scene.add(hull,rig,sea);
@@ -175,7 +188,8 @@ for(let k=0;k<4;k++){
 level(-32,42,11,24,40,white,true);
 finish(rig);
 const bridgeStart=rig.children.length;
-const updateRoom=controlRoom({T,rig,V,prim,ball:new T.SphereGeometry(.5,16,12),box,cyl,bar,label,finish,scene,renderer});
+const monitors=baked.length===2?baked:null;
+const updateRoom=controlRoom({T,monitors,rig,V,prim,ball:new T.SphereGeometry(.5,16,12),box,cyl,bar,label,finish,scene,renderer});
 // Also expose the enclosed bridge on its own camera layer. Preserve the
 // normal rig parent so its painted materials and shadows stay unchanged.
 for(const obj of rig.children.slice(bridgeStart))obj.traverse(m=>m.layers.enable(1));
@@ -691,7 +705,7 @@ function updateFlight(t){
 }
 // Keep the lighting and shader variants identical across the threshold.
 scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
-const tour=createTour({T,updateFlight,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
+const tour=createTour({T,monitors,updateFlight,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 function choose(id){
   if(view==='tour'){tour.stop();updateOps(0);updateFish(0,camera)}
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
@@ -700,7 +714,7 @@ function choose(id){
   if(sea.visible){range=205;focus.y=39;el=.23;az=-.42}
   $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.id===id);
-  classroom.visible=id!=='tour';
+  classroom.visible=!poster&&id!=='tour';
   collars.visible=true;
   resetMission();
   if(id==='tour'){
@@ -708,7 +722,10 @@ function choose(id){
     fleet.heli.position.set(-56,41.18,35);fleet.heli.rotation.set(0,-Math.PI/2,0);
     tour.start();
   }
-  renderer.shadowMap.needsUpdate=dirty=true;
+  // Cover and tour share the same static lights and shadow casters.
+  if(!poster||!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
+  if(poster)scene.fog=new T.FogExp2(0x09536b,0);
+  dirty=true;
 }
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>choose(b.id);
 function resize(){
@@ -741,7 +758,7 @@ canvas.onwheel=e=>{
   else range=clamp(range*factor,craft?6:20,440);
   dirty=true;
 };
-const autoplay=document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
+const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
 choose(autoplay?'tour':'water');
 if(autoplay)document.body.classList.add('cinema');
 function draw(now){
@@ -759,5 +776,13 @@ function draw(now){
   camera.lookAt(focus);
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
 }
-requestAnimationFrame(draw);
+if(poster){
+  $('tour').textContent='Iniciar passeio';
+  $('tour').disabled=false;
+  requestAnimationFrame(now=>{
+    draw(now);
+    poster.classList.add('ready');
+    setTimeout(()=>poster.remove(),500);
+  });
+}else requestAnimationFrame(draw);
 })();
