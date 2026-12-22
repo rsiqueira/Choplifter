@@ -102,6 +102,17 @@ code{font-size:13px;display:block;overflow-wrap:anywhere;margin-top:6px;user-sel
 <p>A capacidade publicada para a P-51 é de 200 pessoas. Tratar os três andares jogáveis como um recorte do módulo habitável. Conservar as seis áreas de inspeção e representar a continuidade do edifício com corredores, outras portas de camarotes e escadas entre níveis.</p>
 <p>Nos enquadramentos noturnos, diferenciar a luz de trabalho nos módulos, a luz das janelas e a sinalização do helideque. As cores e posições finais precisam de referências próprias. <a href="#IE">IE</a> · <a href="#DP">DP</a></p></section>
 </div>
+<section id="cabine">
+<h3>Helicóptero offshore · Vista da cabine</h3>
+<p>Na captura fornecida, a câmera olha por cima do ombro do piloto. O mar ocupa o para-brisa acima do painel escuro. Instrumentos analógicos e uma bússola ficam acima das três telas visíveis.</p>
+<ul>
+<li>À esquerda, indicadores verdes mostram pressão hidráulica, parâmetros dos motores e combustível. Há avisos de rampa aberta, porta aberta e freio de estacionamento.</li>
+<li>No centro, a câmera mostra duas pessoas de macacão laranja junto à rampa, no helideque.</li>
+<li>À direita, o horizonte artificial azul e marrom fica acima do indicador de navegação.</li>
+</ul>
+<p><strong>Identificação provisória.</strong> A placa RADIO CALL parece indicar PR-CGE, matrícula associada a um <a href="#CGE">Sikorsky S-92A</a>. A resolução impede confirmar a última letra. Manter esta referência separada do <a href="#AM">AW139 azul</a>.</p>
+<p><strong>Ideia para a missão.</strong> Mostrar a movimentação da equipe na tela central por meio de uma câmera virtual voltada para a rampa durante o embarque.</p>
+</section>
 <h2 id="p77">P-77 · Tour 360° da Petrobras</h2>
 <section>
 <small>REFERÊNCIA VISUAL COMPLEMENTAR · BÚZIOS / BACIA DE SANTOS</small>
@@ -137,6 +148,12 @@ code{font-size:13px;display:block;overflow-wrap:anywhere;margin-top:6px;user-sel
 <div id="refs"></div>
 <script>
 const sources=[
+  {
+    "id": "CGE",
+    "title": "Flightradar24 · PR-CGE · Sikorsky S-92A",
+    "note": "Referência para conferir a matrícula. A foto da cabine foi fornecida separadamente e a leitura da placa é incerta.",
+    "url": "https://www.flightradar24.com/data/aircraft/pr-cge"
+  },
   {
     "id": "TIP",
     "title": "Petrobras · Tipos de plataforma",
@@ -381,7 +398,7 @@ for(const s of sources){
   el.append(b,document.createElement('br'),s.note,code);get('refs').append(el);
 }
 get('export').onclick=()=>{
-  const doc={fpso:get('fpso').textContent.trim(),autoelevavel:get('jackup').textContent.trim(),semisubmersivel:get('semi').textContent.trim(),unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
+  const doc={cabine:get('cabine').textContent.trim(),fpso:get('fpso').textContent.trim(),autoelevavel:get('jackup').textContent.trim(),semisubmersivel:get('semi').textContent.trim(),unitsOfLength:'m',description:'Dados publicados para referência visual. scope indica o objeto dimensionado. helideck é altitude cadastral. water é profundidade de água ou ancoragem. Ausência de campo significa dado não adotado.',units,sources};
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));
   a.download='rig-02-referencias.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
