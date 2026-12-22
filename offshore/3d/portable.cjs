@@ -13,4 +13,5 @@ const filename=cover?'Plataforma.html':tour?'Passeio-Rig-02.html':'Rig-02-3D.htm
 fs.writeFileSync(output||path.join(__dirname,'../../..',filename),
   cover?page.replace('<html ','<html data-cover ')
     .replace('Rig 02 · Rescue Flight Offshore 3D','Rig 02 · Passeio 3D pela plataforma')
+    .replace('</nav>', '</nav><a id="credit" href="https://www.linkedin.com/in/rodrigosiqueira/" target="_blank" rel="noopener noreferrer" aria-label="Criado por Rodrigo Siqueira · LinkedIn">Criado por <b>Rodrigo Siqueira</b> ↗</a>')
     .replace('▶ Passeio automático','Iniciar passeio'):tour?page.replace('<html ','<html data-tour '):page);
