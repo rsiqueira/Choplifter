@@ -10,9 +10,10 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [21.1,-33,43.65,33.2,0,-13,71],[22,-33,43.69,31.65,0,-7,69],
     [24,-33,43.62,28,0,-5,70],[26,-33,43.67,24.48,0,-4,66],
     [26.95,-33,43.64,23.16,-18,-9,72],[28,-33,43.62,21.45,-8,-5,72],[29.6,-33.32,43.63,19.65,-21,-6,74],
-    [31,-34.85,43.59,19.02,-46,-7,75],[33,-38,43.65,19,-82,-4,71],
-    [35,-41,43.59,19,-90,-2,64],[36,-42.9,43.7,19,-90,0,60],
-    [39,-57,47,21,-170,-19,65],[41,-69,49,33,-259,-30,58],[43,-62,54,40,-302,-28,62],
+    [31,-35.51,43.59,19.02,-58,-7,75],[32.2,-37.54,43.54,19.45,-106,-3,69],
+    [33,-38.12,43.49,20.05,-105,-1,70],[33.85,-38.43,43.46,20.18,-103,0,78],
+    [35,-39.14,43.56,19.1,-88,-5,69],[36.9,-41,43.59,19,-90,-2,64],
+    [37.65,-42.9,43.7,19,-90,0,60],[39.6,-57,47,21,-170,-19,65],[41,-69,49,33,-259,-30,58],[43,-62,54,40,-302,-28,62],
     [46,-44,61,24,-313,3,52],[49,-31,66,18,-336,9,59],[51,-23,65,18,-373,9,61],[52,-19,64,19,-389,5,60],
     [55,-9,51,43,-385,-28,63],[58,-8,35,51,-357,-22,62],
     [61,3,32,49,-312,-7,63],[63,8,31.67,44.42,-317,-8,66],
@@ -94,7 +95,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     }
     if(!audio)return;
     if(running&&audio.ctx.state==='suspended'&&navigator.userActivation?.isActive)audio.ctx.resume();
-    const {ctx,filter,gain}=audio,inside=t>=22&&t<36,wet=t>=99&&t<123;
+    const {ctx,filter,gain}=audio,inside=t>=22&&t<38,wet=t>=99&&t<123;
     // Renew after each frame. Web Audio can fade independently if rendering stalls.
     const now=ctx.currentTime,volume=audio.master.gain;
     volume.cancelScheduledValues(now);
@@ -162,8 +163,8 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
   });
   addEventListener('blur',()=>{if(active)play(false)});
   let pan=0,tilt=0;
-  const chapters=[[0,'Aproximação'],[9,'Pouso'],[14,'Helideque'],[18,'Escada'],[22,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Saída'],
-    [36,'Helideque'],[45,'Comunicações'],[55,'Área de carga'],[61,'Casa de bombas'],
+  const chapters=[[0,'Aproximação'],[9,'Pouso'],[14,'Helideque'],[18,'Escada'],[22,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Painel de vídeo'],[34.5,'Saída'],
+    [37.65,'Helideque'],[45,'Comunicações'],[55,'Área de carga'],[61,'Casa de bombas'],
     [65,'Amostragem'],[72,'Casa de bombas'],[76,'Riser Balcony'],[84,'Baleeira'],
     [95,'Linha d’água'],[101,'Estrutura submersa'],[111,'Inspeção com ROV'],[120,'Superfície'],
     [127,'Içamento'],[147,'Carretel de proa'],[157,'Transferência de óleo · 90 m'],
@@ -225,10 +226,10 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
         sea.visible=!wet;plankton.visible=wet;
         collars.visible=wet;fog.density=wet?.031:0;scene.fog=fog;scene.background.set(wet?0x09536b:0x7799ab);
         hemi.intensity=wet?.88:1.75-1.52*night;sun.intensity=wet?.78:2.5-2.37*night;
-        if(!overview&&t>=20&&t<36)updateRoom(t,$('instrument').value);
+        if(!overview&&t>=20&&t<38)updateRoom(t,$('instrument').value);
         // The entrance is behind the eye and the exit is still shut. Restore
         // the exterior for free look, route overview and the opening door.
-        const enclosed=!overview&&t>=22.8&&t<32.3&&Math.abs(pan)+Math.abs(tilt)<.01;
+        const enclosed=!overview&&t>=22.8&&t<35.1&&Math.abs(pan)+Math.abs(tilt)<.01;
         if(enclosed)camera.layers.set(1);
         renderer.render(scene, camera);
         if(enclosed)camera.layers.set(0);

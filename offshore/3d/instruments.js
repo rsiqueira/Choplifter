@@ -177,5 +177,5 @@ function instruments(T){
     text('Histórico de 30 s   •   Sensores virtuais',290,583,22,'#9abacf');
     tex.needsUpdate=true;
   }
-  draw(0);return {tex,topics,draw};
+  draw(30);return {tex,topics,draw};
 }

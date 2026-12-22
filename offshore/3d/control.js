@@ -200,19 +200,69 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
     prim(new T.TubeGeometry(patch,15,.012,6,false),c,0,0,0,1,1,1);
   }
   for(let i=0;i<6;i++)box(ink,-40.566,42.24+i*.049,16.83,.06,.029,.78);
-  box(steel,-41,43.46,21,.8,2.8,1.45);
+  // Four channel modules. The displays share one transparent canvas and one upload.
+  const cabinetZ=20.64;
+  box(dark,-41,43.46,cabinetZ,.8,2.8,1.24);
+  box(ink,-40.59,43.49,cabinetZ,.06,2.62,1.19);
+  box(steel,-40.53,44.59,cabinetZ,.14,.34,1.17);
+  label(rig,'VÍDEO  /  01–04',-40.453,44.59,cabinetZ,1.03,.195,'#102939','#f3f8ee',facing);
+  for(const s of [-1,1]){
+    box(steel,-40.54,43.46,cabinetZ+s*.586,.17,2.75,.065);
+    box(silver,-40.45,43.46,cabinetZ+s*.582,.013,2.68,.015);
+  }
+  box(steel,-40.54,42.25,cabinetZ,.16,.21,1.13);
+  for(let i=0;i<19;i++)box(ink,-40.452,42.285,cabinetZ+(i-9)*.051,.022,.065,.025);
+  const patchLead=new T.TubeGeometry(new T.CatmullRomCurve3([
+    V(0,0,0),V(.066,-.04,0),V(.095,-.22,-.04),V(.06,-.37,-.095),V(-.04,-.39,-.095)
+  ]),18,.012,7,false);
   for(let j=0;j<4;j++){
-    const y=42.98+j*.35;
-    box(ivory,-40.51,y,21,.18,.33,1.25);
-    box(ink,-40.4,y,20.79,.05,.23,.51);
-    for(let i=0;i<2;i++)box(0xede2b9,-40.36,y+.045,20.68+i*.21,.04,.089,.156);
-    for(let i=0;i<3;i++)cyl(0xbb3022,-40.38,y,21.24+i*.1,.04,.09);
+    const y=44.18-j*.43;
+    box(0x9cacaf,-40.5,y,cabinetZ,.173,.403,1.09);
+    box(ink,-40.393,y,cabinetZ-.144,.048,.296,.599);
+    for(const s of [-1,1]){
+      const z=cabinetZ+s*.505;
+      for(const dy of [-.158,.158])bar(dark,[-40.42,y+dy,z],[-40.398,y+dy,z],.028);
+      for(const dy of [-.11,.11])bar(steel,[-40.42,y+dy,z],[-40.334,y+dy,z],.026);
+      cyl(silver,-40.334,y,z,.014,.245);
+    }
+    for(let i=0;i<3;i++){
+      const z=cabinetZ+.393-i*.089;
+      bar(ink,[-40.42,y+.018,z],[-40.38,y+.018,z],.081);
+      bar(i===2?0x294855:0xba2a16,[-40.38,y+.018,z],[-40.345,y+.018,z],.062);
+      box(ink,-40.409,y-.077,z,.014,.018,.056);
+    }
+    for(let i=0;i<9;i++)box(dark,-40.407,y+.126,cabinetZ+.22+i*.024,.018,.053,.012);
+    const z=cabinetZ+.345-j*.198;
+    bar(silver,[-40.58,42.59,z],[-40.478,42.59,z],.077);
+    bar(dark,[-40.48,42.59,z],[-40.429,42.59,z],.047);
+    bar(ink,[-40.48,42.2,z-.095],[-40.45,42.2,z-.095],.069);
+    prim(patchLead,[0x157b9d,0xe19a24,ink,0x138983][j],-40.43,42.59,z,1,1,1);
   }
-  for(let i=0;i<5;i++){
-    bar(ink,[-40.48,42.85,20.64+i*.15],[-40.39,42.47,20.66+i*.14],.032);
-    bar(ink,[-40.39,42.47,20.66+i*.14],[-40.85,42.24,20.76+i*.12],.032);
+  const video=document.createElement('canvas');video.width=400;video.height=1200;
+  const vg=video.getContext('2d'),videoMap=new T.CanvasTexture(video);
+  videoMap.colorSpace=T.SRGBColorSpace;videoMap.anisotropy=4;
+  const face=new T.Mesh(new T.PlaneGeometry(.56,1.72),new T.MeshBasicMaterial({map:videoMap,alphaTest:.5}));
+  face.rotation.y=facing;face.position.set(-40.365,43.535,cabinetZ-.144);rig.add(face);
+  function channels(t){
+    const tick=Math.floor(t*8);
+    const names=['HELIDEQUE','GUINDASTE','CONVÉS','BOMBAS'];
+    for(let j=0;j<4;j++){
+      const y=300*j+60,c=['#5bf2dd','#ffc764','#7acbff','#b0eb6e'][j];
+      vg.fillStyle='#091923';vg.fillRect(0,y,400,180);
+      vg.fillStyle=c;vg.font='bold 34px monospace';vg.fillText('0'+(j+1)+'  '+names[j],12,y+38);
+      vg.fillStyle=(tick+j)%8<6?'#ff634f':'#753b37';vg.fillRect(357,y+15,22,22);
+      for(let k=0;k<24;k++){
+        const n=k+tick+j*43,h=2+Math.round(2+1.45*sin(n*.39)+1.1*cos(n*.92));
+        for(let m=0;m<7;m++){
+          vg.fillStyle=m<h?c:'#213946';vg.fillRect(14+k*15.6,y+125-m*11,11,8);
+        }
+      }
+      vg.fillStyle='#cedce2';vg.font='bold 24px monospace';
+      vg.fillText('REC   25 FPS    '+(5+.4*sin(tick*.32+j)).toFixed(1)+' Mb/s',14,y+166);
+    }
+    videoMap.needsUpdate=true;
   }
-  label(rig,'VÍDEO  /  01–04',-40.54,44.52,21,1.33,.21,'#162e4a','#fff',facing);
+  channels(33);
   const screen=document.createElement('canvas');screen.width=1280;screen.height=800;
   const g=screen.getContext('2d'),tex=new T.CanvasTexture(screen);
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
@@ -229,7 +279,7 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   outline.quadraticCurveTo(.23,.21,.16,.21);outline.lineTo(-.16,.21);
   outline.quadraticCurveTo(-.23,.21,-.23,.12);outline.lineTo(-.23,-.12);
   outline.quadraticCurveTo(-.23,-.21,-.16,-.21);
-  const cushion=new T.ExtrudeGeometry(outline,{depth:.05,bevelSize:.031,bevelThickness:.028,bevelSegments:3,curveSegments:4});
+  const cushion=new T.ExtrudeGeometry(outline,{depth:.05,bevelSize:.031,bevelThickness:.028,bevelSegments:2,curveSegments:3});
   cushion.center();
   const tilt=a=>new T.Quaternion().setFromAxisAngle(V(1,0,0),a);
   function chair(x,z){
@@ -367,36 +417,35 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
   fade.addColorStop(0,'#07121bc0');fade.addColorStop(1,'#07121b00');
   brush.fillStyle=fade;brush.fillRect(0,0,64,64);
   const shadow=new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false});
+  const seatedBall=new T.SphereGeometry(.5,11,8);
   const team=[];
   for(const [x,z,angle,seated] of [[-34.19,21.43,.52,false],[-36.96,17.33,3.1,true],[-39.04,17.33,3.25,true],[-36.96,22.78,3.06,true],[-29.04,17.33,3.18,true],[-29.04,22.78,3.14,true],[-34.1,17.34,3.14,true]]){
-    const operator=crew({T,prim,ball,box,bar,cyl,finish,rig},team.length+1,seated);
+    const operator=crew({T,prim,ball:seated?seatedBall:ball,box,bar,cyl,finish,rig},team.length+1,seated);
     operator.position.set(x,42.06,z);operator.rotation.y=angle;team.push(operator);
     const contact=new T.Mesh(new T.PlaneGeometry(.96,.68),shadow);
     contact.rotation.x=-Math.PI/2;contact.position.set(x,42.065,z+.05);rig.add(contact);
   }
   const viewport=new T.Vector4(),origin=new T.Vector2();
-  let last=-1,lastFeed=-1,frame=0;
+  // Static screens for the fly-through. Keep the time-based drawing routines
+  // available for an interactive version without uploading textures each frame.
+  dashboard(30);
   door.rotation.y=-1.76;
   return (t,mode,prime=false)=>{
-    const unlocked=T.MathUtils.smoothstep(t,30.6,32.4);
+    const unlocked=T.MathUtils.smoothstep(t,33.5,35.2);
     wheel.rotation.x=unlocked*Math.PI*1.5;
     dogs.forEach(dog=>dog.rotation.x=unlocked*facing);
-    door.rotation.y=-1.76*T.MathUtils.smoothstep(t,32.35,34.6);
+    door.rotation.y=-1.76*T.MathUtils.smoothstep(t,35.15,36.75);
     for(const operator of team)operator.userData.look(t);
     detail.material.map=mode==='ballast'?tex:motion.topics[+mode];
-    motion.draw(t);
-    if(last<0||Math.abs(t-last)>=.2){dashboard(t);last=t}
-    // Reuse the landed view until the feed screens are large enough to see.
-    if(!prime&&(t<26.5||t>31.5||Math.abs(t-lastFeed)<.45))return;
+    if(!prime)return;
+    // Capture each exterior view only once, before playback begins.
     for(const f of feeds)f.panel.visible=false;
-    const count=prime?feeds.length:1;
     // Render into a small viewport before the main frame. Using the same
     // framebuffer avoids recompiling scene materials for linear render targets.
     renderer.getViewport(viewport);
     const {width,height}=renderer.domElement,ratio=renderer.getPixelRatio();
     const scale=Math.floor(Math.min(24,width/16,height/9));
-    if(scale>0)for(let i=0;i<count;i++){
-      const {camera,panel}=feeds[frame++%2];
+    if(scale>0)for(const {camera,panel} of feeds){
       const w=16*scale,h=9*scale;
       if(panel.material.map?.image.width!==w){
         panel.material.map?.dispose();
@@ -408,7 +457,7 @@ function controlRoom({T,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}
       renderer.render(scene,camera);
       renderer.copyFramebufferToTexture(origin,panel.material.map);
     }
-    renderer.setViewport(viewport);lastFeed=t;
+    renderer.setViewport(viewport);
     for(const f of feeds)f.panel.visible=true;
   };
 }
