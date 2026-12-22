@@ -14,7 +14,8 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
    await page.addInitScript(()=>{window.requestAnimationFrame=f=>{window.frame=f;return 1}});
    const code=fs.readFileSync(html,'utf8').replace('renderer.render(scene,camera);dirty=false;', 'if(!window.skip)renderer.render(scene,camera);dirty=false;');
-   const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;');
+   const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;')
+     .replace('return heli.position;', 'window.onDeck=shipPad.worldToLocal(heli.position.clone()).toArray();return heli.position;');
    await page.setContent(tracked.replace('<script>','<script>window.requestAnimationFrame=f=>{window.frame=f;return 1};'));
    const move=async(key,frames=1)=>{
      if(key)await page.keyboard.down(key);
@@ -50,13 +51,13 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      [33,'Painel de vídeo'],[41,'Helideque'],[49,'Comunicações'],[58,'Área de carga'],[64,'Casa de bombas'],[68,'Amostragem'],
      [81,'Riser Balcony'],[89,'Baleeira'],[99,'Linha d’água'],[108,'Estrutura submersa'],
      [115,'Inspeção com ROV'],[123,'Superfície'],[136,'Içamento'],[151,'Carretel de proa'],
-     [166,'Transferência de óleo · 90 m'],[181,'Embarcações'],[202,'Flare'],[218,'Rig 02 à noite']]){
+     [166,'Transferência de óleo · 90 m'],[181,'Embarcações'],[202,'Flare'],[218,'Rig 02 à noite'],[225,'Decolagem'],[253,'Pouso no navio']]){
      await page.evaluate(at=>document.querySelector('[data-at="'+at+'"]').click(),at);
      await move('',2);
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
      assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
-     assert.equal(await page.textContent('#duration'),'3:42');
+     assert.equal(await page.textContent('#duration'),'4:24');
      if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
@@ -85,7 +86,9 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    await page.evaluate(()=>{const seek=document.getElementById('seek');seek.value=seek.max;seek.oninput()});
    await move();
    assert.equal(await page.textContent('#play'),'Repetir');
-   assert.equal(await page.textContent('#chapter'),'Rig 02 à noite');
+   assert.equal(await page.textContent('#chapter'),'Rig 02 ao fundo');
+   const [x,y,z]=await page.evaluate(()=>window.onDeck);
+   assert.ok(Math.hypot(x,y-2.065,z)<.001,'Helicóptero centralizado no helideque móvel');
    await page.keyboard.press('Space');await move();
    assert.equal(await page.inputValue('#seek'),'0');
    assert.equal(await page.textContent('#chapter'),'Aproximação');

@@ -1,5 +1,5 @@
 // Local bow points to -Z. The tanker receives oil in a fictional offloading scene.
-function shipping({T,sea,paint:coatings,prim,box,cyl,bar,finish,label}){
+function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
   const ivory=0xf4eee1,ink=0x142439,red=0xc5351a,orange=0xff651b,gold=0xffbb40,
     steel=0x89969d,glass=0x163447,green=0x186759,ships=[],sides=[-1,1];
   const glow=new T.MeshBasicMaterial({color:0xffdf9c,transparent:true,depthWrite:false});
@@ -186,10 +186,23 @@ function shipping({T,sea,paint:coatings,prim,box,cyl,bar,finish,label}){
         const y=roof-4,p=bow*.82;
         for(const s of sides)bar(ivory,[s*4,h,p*.82],[s*6,y,p],.52);
         cyl(green,0,y,p,9,.58);
+        shipPad.position.set(0,y+.29,p);
+        group.add(shipPad);
+        const edgeLights=new T.InstancedMesh(new T.CylinderGeometry(.115,.15,.16,10),
+          new T.MeshBasicMaterial({color:0x66ffca}),24);
+        for(let i=0;i<24;i++){
+          const a=i*Math.PI/12;
+          edgeLights.setMatrixAt(i,new T.Matrix4().makeTranslation(8.65*Math.cos(a),.085,8.65*Math.sin(a)));
+        }
+        shipPad.add(edgeLights);
+        for(const s of sides){
+          bar(steel,[s*4,h,p+4],[s*6,y-.22,p-4],.34);
+          bar(steel,[s*4,h,p+4],[s*6,y-.22,p+4],.34);
+        }
         const pt=a=>[6*Math.cos(a),y+.35,p+6*Math.sin(a)];
         for(let j=0;j<32;j++)bar(gold,pt(j*Math.PI/16),pt((j+1)*Math.PI/16),.33);
-        for(const s of sides)box(ivory,s*1.65,y+.38,p,1,.15,6);
-        box(ivory,0,y+.38,p,4,.16,1);
+        for(const s of sides)box(ivory,s*1.65,y+.30,p,1,.02,6);
+        box(ivory,0,y+.303,p,4,.023,1);
       }
     }
     for(const z of big?[-38,36]:pad?[length*.02]:[]){

@@ -38,7 +38,13 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [187,341,46,89,-734,-15,51],[192,237,75,9,-785,-7,54],
     [197,129,92,-63,-819,3,53],[201,97,94,-71,-862,4,53],
     [204,72,94,-76,-928,2,56],[208,11,91,-119,-958,-14,51],
-    [215,-150,70,-61,-1013,-11,48],[222,-192,62,151,-1028,-6,42]
+    [215,-150,70,-61,-1013,-11,48],[222,-192,62,151,-1028,-6,42],
+    [224,-191,63,152,-1028,-6,42],[229,-108,84,95,-1039,-20,25],
+    [233,-70,126,111,-1056,-39,24],[237,27,161,129,-1085,-43,29],
+    [241,150,174,105,-1112,-43,32],[244,209,151,32,-1130,-42,35],
+    [248,225,109,-65,-1155,-41,40],[252,207,70,-132,-1190,-38,43],
+    [256,184,32,-138,-1210,-24,47],[260,182,24,-139,-1205,-9,53],
+    [264,186,23,-140,-1201,4,63]
   ];
   // Monotone Hermite interpolation keeps the eye within the doorway on each axis.
   function pose(t){
@@ -77,6 +83,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
   seek.onpointerleave=seek.onpointercancel=()=>{hover.hidden=true};
   let toothRate=0,feedsReady=false;
   let active=false,running=false,time=0,t=0,last=null,changed=true,audio,muted=false;
+  const tankerHold=2.25;
   function ambience(){
     if(!audio&&!muted&&running&&window.AudioContext){
       const ctx=new AudioContext(),src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
@@ -93,7 +100,7 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
       pulse.connect(depth).connect(chop.gain);pulse.start();
       audio={ctx,filter,gain,chop,pulse,depth,master,reel:reelSound(ctx,master),
         supplyHorn:shipHorn(ctx,master,[123,124.1],1.55),
-        tankerHorn:shipHorn(ctx,master,[82.4,83.1],2.25)};
+        tankerHorn:shipHorn(ctx,master,[82.4,83.1],tankerHold)};
     }
     if(!audio)return;
     if(running&&audio.ctx.state==='suspended'&&navigator.userActivation?.isActive)audio.ctx.resume();
@@ -105,9 +112,12 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     if(running&&!muted)volume.setTargetAtTime(0,now+.25,.035);
     const audible=running&&!muted;
     audio.supplyHorn(audible?time-130:-1);
-    audio.tankerHorn(audible?time-183:-1);
+    const sinceHorn=time-183,repeatAfter=tankerHold+2;
+    audio.tankerHorn(!audible?-1:sinceHorn<repeatAfter?sinceHorn:sinceHorn-repeatAfter);
     audio.reel(running&&!muted?toothRate:0);
-    const rpm=1-T.MathUtils.smoothstep(t,12,24),rotor=running&&!muted ? .32*rpm : 0;
+    const rpm=1-T.MathUtils.smoothstep(t,12,24)+T.MathUtils.smoothstep(t,218,225)-T.MathUtils.smoothstep(t,257,264);
+    const distanceFade=1-.65*T.MathUtils.smoothstep(camera.position.y,95,170);
+    const rotor=audible?.32*rpm*distanceFade:0;
     audio.pulse.frequency.setTargetAtTime(17.5*rpm,ctx.currentTime,.12);
     audio.chop.gain.setTargetAtTime(rotor,ctx.currentTime,.12);
     audio.depth.gain.setTargetAtTime(rotor*.72,ctx.currentTime,.12);
@@ -176,7 +186,8 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
     [65,'Amostragem'],[72,'Casa de bombas'],[76,'Riser Balcony'],[84,'Baleeira'],
     [95,'Linha d’água'],[101,'Estrutura submersa'],[111,'Inspeção com ROV'],[120,'Superfície'],
     [127,'Içamento'],[147,'Carretel de proa'],[157,'Transferência de óleo · 90 m'],
-    [173,'Embarcações'],[190,'Entardecer'],[196,'Flare'],[211,'Rig 02 à noite']];
+    [173,'Embarcações'],[190,'Entardecer'],[196,'Flare'],[211,'Rig 02 à noite'],[224,'Decolagem'],[232,'Voo noturno'],
+    [250,'Pouso no navio'],[260,'Rig 02 ao fundo']];
   return {
     zoom(factor){
       if(map?.group.visible){map.zoom(factor);changed=true}
@@ -218,7 +229,16 @@ function createTour({T,renderer,camera,scene,sea,collars,sun,hemi,plankton,updat
         updateRoom(24,'4',true);
         feedsReady=true;last=null;
       }
-      updateFlight(t);updateSea(t,night,T.MathUtils.smoothstep(t,133,186));toothRate=updateShips(t,night,true);updateFlare(t);
+      toothRate=updateShips(t,night,true);
+      const aircraft=updateFlight(t);
+      if(t>224){
+        const follow=T.MathUtils.smoothstep(t,224,229)*(1-T.MathUtils.smoothstep(t,257,264));
+        const dx=aircraft.x-x,dy=aircraft.y-y,dz=aircraft.z-z;
+        const delta=Math.atan2(dx,-dz)-yaw*deg;
+        camera.rotation.y-=Math.atan2(Math.sin(delta),Math.cos(delta))*follow;
+        camera.rotation.x=T.MathUtils.lerp(pitch*deg,Math.atan2(dy,Math.hypot(dx,dz)),follow);
+      }
+      updateSea(t,night,T.MathUtils.smoothstep(t,133,186));updateFlare(t);
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);

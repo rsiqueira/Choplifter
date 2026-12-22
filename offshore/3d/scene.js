@@ -178,7 +178,8 @@ const updateRoom=controlRoom({T,rig,V,prim,ball:new T.SphereGeometry(.5,16,12),b
 // Also expose the enclosed bridge on its own camera layer. Preserve the
 // normal rig parent so its painted materials and shadows stay unchanged.
 for(const obj of rig.children.slice(bridgeStart))obj.traverse(m=>m.layers.enable(1));
-const updateShips=shipping({T,sea,paint,prim,box,cyl,bar,finish,label});
+const shipPad=new T.Group();
+const updateShips=shipping({T,sea,shipPad,paint,prim,box,cyl,bar,finish,label});
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
   cyl(white,-37,43,z,1.5,2);
@@ -517,7 +518,7 @@ let index=0,completed=false,paused=false,aim,craft;
 const idleHint=$('tip').textContent;
 function resetMission(){
   keyboard.clear();touch.clear();index=0;completed=paused=false;
-  landingShadow.visible=false;
+  landingShadow.visible=deckShadow.visible=false;flightLight.intensity=0;
   craft=fleet[view];aim=craft?V():null;
   for(const obj of Object.values(fleet))obj.visible=obj===craft;
   $('pad').hidden=!craft;beacons.visible=!!craft;
@@ -641,6 +642,15 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 let lastFrame=-Infinity;
 let view,az,el,range,focus=V(),dirty=true;
 const updateFish=curiousFish(T,scene);
+// The outbound curve clears the south crane before turning over open water.
+const outbound=new T.CubicBezierCurve3(V(-56,0,35),V(-16,0,82),V(163,0,67),V(161,0,-127));
+const landing=V(),tangent=V(),deckRotation=new T.Quaternion();
+const deckYaw=new T.Quaternion().setFromAxisAngle(up,PI/2);
+const deckShadow=new T.Mesh(landingShadow.geometry,landingShadow.material.clone());
+deckShadow.rotation.x=-PI/2;deckShadow.position.y=.04;deckShadow.scale.set(4,2.5,1);
+deckShadow.visible=false;shipPad.add(deckShadow);
+const flightLight=new T.PointLight(0xfff3db,0,24,1.8);
+flightLight.position.set(-3,7,4);fleet.heli.add(flightLight);
 function updateFlight(t){
   waterTime.value=t;animateEquipment(t,true);updateOps(t);updateFish(t-16,camera);
   const u=clamp(t/12,0,1),v=(1-u)**2;
@@ -648,10 +658,35 @@ function updateFlight(t){
   heli.position.set(-56-82*v,41.16+22*v,35+95*v);
   heli.rotation.set(.04*Math.sin(u*PI),-.72-.85*T.MathUtils.smoothstep(t,5,12),-.05*Math.sin(u*PI),'YXZ');
   const spin=clamp(t-12,0,12),turns=Math.min(t,12)+spin-spin*spin/24;
-  main.rotation.y=turns*22;tail.rotation.y=turns*46;
+  const spinup=clamp(t-218,0,7),spinDown=clamp(t-257,0,7);
+  const travel=turns+spinup*spinup/14+Math.max(0,t-225)-spinDown*spinDown/14;
+  main.rotation.y=travel*22;tail.rotation.y=travel*46;
   landingShadow.visible=v<.1;
   landingShadow.position.set(heli.position.x,39.17,heli.position.z);
   landingShadow.scale.set(4,2.4,1);landingShadow.material.opacity=.42*clamp(1-v*10,0,1);
+  deckShadow.visible=false;
+  flightLight.intensity=0;
+  if(t<222)return;
+  const smooth=T.MathUtils.smoothstep;
+  const rise=smooth(t,225,236),progress=smooth(t,230,251),sink=smooth(t,243,257);
+  shipPad.getWorldQuaternion(deckRotation);
+  landing.set(0,2.065,0).applyQuaternion(deckRotation).add(shipPad.getWorldPosition(tangent));
+  outbound.getPointAt(progress,heli.position);
+  const align=smooth(t,246,251);
+  heli.position.x+=(landing.x-outbound.v3.x)*align;
+  heli.position.z+=(landing.z-outbound.v3.z)*align;
+  heli.position.y=41.16+49*rise-(90.16-landing.y)*sink;
+  outbound.getTangentAt(progress,tangent);
+  const heading=Math.atan2(-tangent.x,-tangent.z);
+  const airborne=smooth(t,227,231)*(1-smooth(t,247,251));
+  heli.rotation.set(-.075*airborne*Math.cos(progress*PI),
+    T.MathUtils.lerp(-PI/2,heading,smooth(t,226,231)),
+    .14*airborne*Math.sin(progress*PI),'YXZ');
+  heli.quaternion.slerp(deckRotation.multiply(deckYaw),smooth(t,248,254));
+  landingShadow.visible=t<230;landingShadow.material.opacity=.42*(1-smooth(t,225,230));
+  deckShadow.visible=t>251;deckShadow.material.opacity=.52*smooth(t,251,257);
+  flightLight.intensity=320*smooth(t,222,227)+80*smooth(t,248,256);
+  return heli.position;
 }
 // Keep the lighting and shader variants identical across the threshold.
 scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
