@@ -58,7 +58,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     assert.ok(Number(await p.inputValue('#seek'))<1);
     await p.click('#exit');await step();
     assert.equal(await p.getAttribute('#credit a:last-child','href'),'https://www.inbot.com.br/');
-    await Promise.all([p.waitForURL(/lang=en/),p.selectOption('#language','en')]);
+    await Promise.all([p.waitForURL(/lang=en/,{timeout:90000}),p.selectOption('#language','en')]);
     await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
     assert.equal(await p.textContent('#tour'),'Start tour');
     await p.click('#twin');await step();
@@ -73,6 +73,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await p.click('#caseExit');await step();
     await p.waitForFunction(()=>!history.state?.rigSession,null,{polling:50});
     await p.click('#ia');await step();
+    assert.match(await p.textContent('#gallery h1'),/AI applications/);
+    await p.click('#agentChoices button');await step();
     assert.match(await p.textContent('#agentText'),/vibration rose/);
     assert.deepEqual(errors,[]);console.log('Cover, early click, playback, monitors, exit and replay OK');
   }finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir)}

@@ -2,6 +2,9 @@
 // The shareable URL is the language preference, including for offline HTML.
 const english=new URLSearchParams(location.search).get('lang')==='en';
 const englishText={
+  "IA SIMULADA": "SIMULATED AI",
+  "Escolha uma aplicação e veja como ela pode ajudar a sua equipe.": "Choose an application to see how it could help your team.",
+  "← Aplicações": "← Applications",
   "BACIA DE CAMPOS   /   3D": "CAMPOS BASIN / 3D",
   "▶ Passeio automático": "▶ Guided tour",
   "Explorar": "Explore",

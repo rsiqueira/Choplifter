@@ -193,7 +193,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   }
   function toMap(){
     const depth=current()?.depth||0;
-    if(depth>1&&['map','ia'].includes(history.state.root))history.go(1-depth);
+    if(current()?.root==='gallery'&&depth>1)history.go(depth===2?-1:2-depth);
+    else if(depth>1&&history.state.root==='map')history.go(1-depth);
     else if(ui.hidden)choose('twin');
     else open('map');
   }
@@ -225,16 +226,19 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   });
   function open(view,id=1,withChat=false){
     record(view,id);
-    const ai=view==='ia',fromAI=current()?.root==='ia'&&!ai;
+    const ai=view==='ia',gallery=view==='gallery',fromAI=current()?.root==='gallery'&&!ai;
+    $('gallery').hidden=!gallery;$('aiArt').hidden=!ai;
+    $('mapBtn').hidden=gallery;
+
     $('advice').hidden=true;$('watch').setAttribute('aria-expanded','false');
     $('agents').hidden=!ai;
-    $('guideBtn').hidden=ai;
+    $('guideBtn').hidden=ai||gallery;
     $('backMap').textContent=fromAI?tr('← Voltar à IA'):tr('← Voltar ao mapa');
-    if(ai)selectApplication(application);
+    if(ai)selectApplication(id);
     $('deskBack').hidden=view!=='asset'&&view!=='assembly';
     $('backAsset').hidden=view!=='assembly';
     $('backMap').hidden=view!=='asset';
-    $('mapBtn').textContent=fromAI?tr('← IA'):view==='map'||ai?tr('Mapa'):tr('← Mapa');
+    $('mapBtn').textContent=ai?tr('← Aplicações'):fromAI?tr('← IA'):view==='map'?tr('Mapa'):tr('← Mapa');
     $('partTag').hidden=true;
     mode=view;index=id;chat=withChat;stamp=-1;yaw=pitch=0;zoom=1;keys.clear();
     gaugeProgress=0;gauges(false);
@@ -242,13 +246,13 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     pins.forEach(pin=>pin.hidden=true);
     const walk=mode==='walk',inside=mode==='assembly';
     ui.classList.toggle('walk',walk);ui.dataset.view=mode;
-    $('hubTitle').textContent=walk?tr('Explorar'):ai?tr('Agentes de IA'):'Digital Twin';
+    $('hubTitle').textContent=walk?tr('Explorar'):gallery?tr('IA'):ai?tr('Aplicações de IA'):'Digital Twin';
     $('overview').hidden=mode!=='map';$('assetInfo').hidden=mode!=='asset';
-    $('assembly').hidden=!inside;$('hubBar').hidden=inside;
+    $('assembly').hidden=!inside;$('hubBar').hidden=inside||ai||gallery;
     $('practice').hidden=ai||inside||mode==='asset'&&id!==1;
-    $('walkPad').hidden=$('zone').hidden=!walk;desk.hidden=walk;
+    $('walkPad').hidden=$('zone').hidden=!walk;desk.hidden=walk||gallery;
     $('hint').textContent=walk?tr('WASD ou setas • arraste para olhar'):tr('Arraste para girar • roda para zoom');
-    $('walkBtn').hidden=walk;$('chat').hidden=!chat;
+    $('walkBtn').hidden=walk||gallery||ai;$('chat').hidden=!chat;
     $('guideBtn').classList.toggle('chosen',chat);
     $('guideBtn').setAttribute('aria-expanded',chat);
     if(flow)flow.visible=false;
@@ -287,7 +291,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   $('backAsset').onclick=()=>history.back();
   $('practice').onclick=()=>{
     record('training',1);
-    $('caseMap').textContent=current()?.root==='ia'?tr('← IA'):tr('← Mapa');
+    $('caseMap').textContent=current()?.root==='gallery'?tr('← IA'):tr('← Mapa');
     choose('training');
   };
   $('hubExit').onclick=leave;
@@ -337,39 +341,59 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     }]
   ];
   // Scripted examples share P-202's simulated sensor history and inspection tools.
-  let application=0;
+  const cards=english?[
+    ['Detect changes','Spot unusual patterns before they interrupt operations.'],
+    ['Ask an assistant','Get answers based on the current situation.'],
+    ['Anticipate failures','Use trends to decide what to inspect first.'],
+    ['Simulate scenarios','Estimate how a decision could affect production.'],
+    ['Find answers in manuals','Connect technical instructions to the right part.'],
+    ['Train teams','Practice decisions and get immediate feedback.']
+  ]:[
+    ['Detectar mudanças','Perceba padrões incomuns antes que afetem a operação.'],
+    ['Conversar com a IA','Tire dúvidas com base no que está acontecendo agora.'],
+    ['Antecipar falhas','Use tendências para decidir o que inspecionar primeiro.'],
+    ['Simular cenários','Estime o impacto de uma decisão sobre a produção.'],
+    ['Consultar manuais','Encontre a orientação técnica e veja a peça a que ela se refere.'],
+    ['Treinar equipes','Pratique decisões e receba orientação a cada escolha.']
+  ];
+  let renderGallery;
+  const tiles=cards.map(([title,copy],i)=>{
+    const tile=button('agentChoices','',()=>open('ia',i));
+    const heading=document.createElement('b'),summary=document.createElement('span');
+    heading.textContent=title;summary.textContent=copy;
+    tile.append(document.createElement('i'),heading,summary);
+    return tile;
+  });
+
   const applications=[
-    [tr('Monitoramento'),tr('Alerta automático'),tr('Vibração acima do habitual'),
+    [tr('Alerta automático'),tr('Vibração acima do habitual'),
       ()=>english?`P-202 vibration rose from ${measure(1,0,-180)} to ${measure(1,0)} in three hours. The bearing also heated up. The agent flags the change for investigation.`:`A vibração da P-202 passou de ${measure(1,0,-180)} para ${measure(1,0)} em três horas. O mancal também aqueceu. O agente sinaliza a mudança para a equipe investigar.`,
       tr('Investigar no histórico'),()=>{open('asset',1);setTrend(0,false)},
       tr('Em um centro de dados, um agente pode detectar aquecimento anormal nos servidores.')],
-    [tr('Assistente'),tr('Consulta operacional'),tr('Onde há um alerta?'),
+    [tr('Consulta operacional'),tr('Onde há um alerta?'),
       ()=>tr('O assistente localiza a Bomba 2 no modelo e reúne as leituras que motivaram o alerta. Experimente as perguntas prontas.'),
       tr('Abrir conversa'),()=>$('examples').children[0].click(),
       tr('Em um armazém, a equipe pode perguntar quais esteiras estão paradas.')],
-    [tr('Manutenção'),tr('Manutenção preditiva'),tr('Vale antecipar a inspeção?'),
+    [tr('Manutenção preditiva'),tr('Vale antecipar a inspeção?'),
       ()=>english?`Bearing temperature rose from ${measure(1,1,-180)} to ${measure(1,1)}. Combined with the vibration trend, this suggests prioritizing inspection. These readings cannot confirm a cause or predict when a failure will occur.`:`O mancal passou de ${measure(1,1,-180)} para ${measure(1,1)}. A tendência junto com a vibração sugere priorizar a inspeção. Os dados não confirmam a causa nem quando haverá falha.`,
       tr('Localizar o rolamento'),()=>{open('assembly',1);part(3)},
       tr('Na mineração, o histórico dos motores pode ajudar a programar inspeções de britadores.')],
-    [tr('Cenários'),tr('Simulação de impacto'),tr('E se a bomba parar por 4 horas?'),
+    [tr('Simulação de impacto'),tr('E se a bomba parar por 4 horas?'),
       ()=>english?`At ${measure(1,3)}, stopping this pump for four hours would reduce delivery to the header by about ${format(Math.round(reading(1,3)*4))} m³, assuming constant flow and no compensation by other pumps.`:`Com a vazão atual de ${measure(1,3)}, a bomba deixaria de enviar cerca de ${format(Math.round(reading(1,3)*4))} m³ ao coletor em 4 horas, se a vazão permanecesse constante e nenhuma outra bomba compensasse a parada.`,
       tr('Ver o caminho do fluido'),()=>{open('asset',1);setTrend(3,true);showFlow()},
       tr('Em uma fábrica, a equipe pode estimar o efeito da parada de uma linha na produção.')],
-    [tr('Documentação'),tr('Consulta técnica'),tr('Como o motor gira o rotor?'),
+    [tr('Consulta técnica'),tr('Como o motor gira o rotor?'),
       ()=>tr('O acoplamento transmite o movimento do motor ao eixo da bomba. A vista explodida mostra onde a peça fica. O exemplo usa a ficha técnica ilustrativa do modelo.'),
       tr('Destacar o acoplamento'),()=>{open('assembly',1);part(1)},
       tr('Em um edifício, o assistente pode localizar uma peça no manual do elevador.')],
-    [tr('Treinamento'),tr('Instrutor virtual'),tr('O alerta já indica qual peça trocar?'),
+    [tr('Instrutor virtual'),tr('O alerta já indica qual peça trocar?'),
       ()=>tr('No exercício, você interpreta o alerta e escolhe o que investigar. O instrutor explica cada resposta e indica o que revisar no final.'),
       tr('Iniciar exercício'),()=>$('practice').click(),
       tr('Na indústria de alimentos, a equipe pode praticar a resposta a um desvio na refrigeração.')]
   ];
   function selectApplication(i){
-    application=i;
-    const [,type,title,describe,label,act,other]=applications[i];
-    Array.from($('agentChoices').children).forEach((b,j)=>{
-      b.classList.toggle('chosen',j===i);b.setAttribute('aria-pressed',j===i);
-    });
+    $('aiTitle').textContent=cards[i][0];
+    const [type,title,describe,label,act,other]=applications[i];
     $('agentType').textContent=type.toUpperCase();
     $('agentTitle').textContent=title;
     $('agentText').textContent=describe();
@@ -380,7 +404,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     if(i===0)$('agentLine').setAttribute('points',Array.from({length:97},(_,k)=>
       [k*3,34-reading(1,0,k*15-1440)*3.8].join(',')).join(' '));
   }
-  applications.forEach(([label],i)=>button('agentChoices',label,()=>selectApplication(i)));
+
   function ask(){
     const command=commands[$('query').selectedIndex-1];
     if(!command)return;
@@ -429,7 +453,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       if(chat)$('guideBtn').click();
       else if(closeup)gauges(false);
       else if(mode==='assembly')$('backAsset').click();
-      else if(mode==='asset'||mode==='walk'&&current()?.root==='map')toMap();
+      else if(mode==='ia'||mode==='asset'||mode==='walk'&&current()?.root==='map')toMap();
       else leave();
       return;
     }
@@ -458,7 +482,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   function atmosphere(){
     const climate=$('weather').selectedIndex,light=$('light').selectedIndex;
     const night=light===2?1:0;
-    const roof=mode==='ia'||mode==='asset'&&index<5||mode==='walk'&&(zone>=2&&pos.z<30&&pos.x>-41.7||zone<2&&pos.x<23);
+    const roof=mode==='asset'&&index<5||mode==='walk'&&(zone>=2&&pos.z<30&&pos.x>-41.7||zone<2&&pos.x<23);
     const cloudy=climate&&!roof;
     fog.color.setHex(night?0x101e31:0x9badbd);
     fog.density=cloudy?(mode==='map'?.004:climate===1?.018:.009):0;
@@ -488,7 +512,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     camera.updateMatrixWorld();
     assets.forEach((asset,i)=>{
       const pin=pins[i],cluster=mode==='map'&&i===1;
-      pin.hidden=mode==='ia'||mode==='assembly'||mode==='map'&&i<5&&!cluster||mode==='asset';
+      pin.hidden=mode==='assembly'||mode==='map'&&i<5&&!cluster||mode==='asset';
       if(pin.hidden)return;
       const p=asset.point.clone(),d=p.distanceTo(camera.position);
       if(mode==='walk'&&(d>16||i>=5)){pin.hidden=true;return}
@@ -744,6 +768,12 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   }
   function draw(now){
     const dt=paused?0:Math.min(.1,Math.max(0,(now-(last??now))/1000));last=now;
+    if(mode==='gallery'||mode==='ia'){
+      if(mode==='ia')$('aiArt').style.setProperty('--detail-height',desk.offsetHeight+'px');
+      renderGallery??=createAIGallery(T,renderer,reduced);
+      renderGallery(now,tiles,mode==='gallery'?null:index,$('aiArt'),yaw,pitch,zoom);
+      return;
+    }
     if(!reduced.matches)clock+=dt;
     const w=innerWidth,h=innerHeight,rect=desk.getBoundingClientRect(),mobile=rect.width>w*.8;
     if(!demo.hidden){demonstrate(dt,rect,mobile);if(ui.hidden)return}
@@ -809,8 +839,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       clock=0;last=null;camera.near=.045;
       document.body.classList.add('inspecting');ui.hidden=false;
       $('weather').selectedIndex=$('light').selectedIndex=0;
-      if(id==='ia')application=0;
-      open(id==='ia'?'ia':id==='explore'?'walk':'map',id==='explore'?0:1);
+      open(id==='ia'?'gallery':id==='explore'?'walk':'map',id==='explore'?0:1);
       if(id==='twin'&&!restoring&&!reduced.matches)beginDemo();
     },
     stop(){
@@ -825,7 +854,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     },
     zoom(f){zoom=clamp(zoom*f,.44,mode==='asset'&&index<5?1.1:1.6)},
     pick(x,y){
-      if(mode==='ia')return;
+      if(mode==='ia'||mode==='gallery')return;
       ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);
       if(mode!=='assembly'){
         let distance=mode==='walk'?16:Infinity,nearest=-1;

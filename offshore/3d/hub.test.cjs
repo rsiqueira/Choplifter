@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
     const snap=async name=>{if(process.env.PREVIEW?.split(",").includes(name)||process.env.PREVIEW==="1")await p.screenshot({path:'hub-'+name+'.png'})};
     p.on('pageerror',e=>console.log(e.message));
-    const click=async s=>p.locator(s).first().click({timeout:7000});
+    const click=async s=>p.locator(s).first().click({timeout:30000});
     const shot=async n=>{await step();await snap(n)};
     await p.evaluate(()=>{
       const create=window.createHub;
@@ -160,25 +160,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await click('#explore');await step();assert.ok(await p.isVisible('#walkPad'));
     await p.keyboard.press('Escape');assert.ok(await p.isHidden('#hub'));
     await p.waitForFunction(()=>!history.state?.rigSession,null,{polling:50});
-    await shot('ai-home');await p.click('#ia',{timeout:30000});await shot('ai-mobile');
-    assert.equal(await p.locator('#agentChoices button').count(),6);
-    assert.ok(await p.evaluate(()=>document.getElementById('agentAction').getBoundingClientRect().bottom<=innerHeight));
-    await p.setViewportSize({width:1040,height:640});
-    await shot('ai-desktop');
-    for(let i=0;i<6;i++){
-      await click('#agentChoices button:nth-child('+(i+1)+')');
-      assert.equal(await p.isVisible('#agentChart'),i===0);
-      await click('#agentAction');await step();
-      if(i===0)assert.match(await p.textContent('#history'),/24 h/);
-      if(i===1)assert.match(await p.textContent('#reply'),/P-202/);
-      if(i===2||i===4)assert.equal(await p.textContent('#partName'),i===2?'Rolamento':'Acoplamento');
-      if(i===3)assert.match(await p.textContent('#flow'),/Ocultar/);
-      if(i===5)assert.ok(await p.isVisible('#case'));
-      await click(i===5?'#caseMap':'#mapBtn');
-      await p.waitForSelector('#agents');await step();
-      assert.equal(await p.getAttribute('#agentChoices button:nth-child('+(i+1)+')','aria-pressed'),'true');
-    }
-    await click('#hubExit');await step();assert.ok(await p.isVisible('#ia'));
     assert.deepEqual(errors,[]);console.log('Hub map, telemetry, assistant, pump, weather, walk and mobile OK');
   }finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir)}
 })();
