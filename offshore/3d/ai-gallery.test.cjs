@@ -60,6 +60,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await click('#appTabs button:last-child');await step();
     await click('#caseMap');await p.waitForSelector('#gallery');
     await click('#hubExit');await step();assert.ok(await p.isVisible('#ia'));
+    await p.waitForFunction(()=>!history.state?.rigSession,null,{polling:50});
+    await Promise.all([p.waitForURL(/lang=en/,{timeout:90000}),p.selectOption('#language','en')]);
+    await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
+    await click('#training');await step();
+    await p.waitForSelector('#catalog',{timeout:60000});await step();
+    assert.equal(await p.textContent('#courseTitle'),'P-202 pump maintenance');
+    assert.match(await p.textContent('#catalog'),/AI tutor/);
+    assert.equal(await p.locator('#lessons button:visible').count(),8);
+    await snap('training-en');
+    await click('#lessons button:last-child');await step();
+    assert.match(await p.textContent('#caseStep'),/Ungraded practice/);
+    await p.goBack();await p.waitForSelector('#catalog');
+    await p.goForward();await p.waitForSelector('#case');
+    assert.equal(await p.getAttribute('#case','data-stage'),'6');
     assert.deepEqual(errors,[]);console.log('AI gallery, mobile layout, six demos and return navigation OK');
   }finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir)}
 })();

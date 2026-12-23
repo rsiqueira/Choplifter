@@ -22,12 +22,14 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     5:[tr('Qual evidência permite avaliar o resultado?'),[tr('A nova pintura'),tr('Leituras estabilizadas sob carga equivalente'),tr('O tempo gasto na troca')],1,tr('Compare medições equivalentes e acompanhe a tendência.'),tr('Validação do reparo')]
   };
   const answers=new Map();
-  let began,guided;
+  let began,guided,lesson;
+  const practice=()=>lesson!==null&&lesson>=0;
   function assess(i){
     const q=questions[i];
     $('quiz').hidden=!q;
     $('assessment').textContent='';
     if(i===0){answers.clear();began=performance.now()}
+    if(i===6&&practice())return;
     if(i===6&&guided){
       $('assessment').textContent=tr('Demonstração concluída. Para fazer sua própria avaliação, reinicie o exercício.');
       return;
@@ -59,22 +61,27 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     yaw=pitch=0;zoom=1;
     const [title,text,action]=steps[i];
     $('caseStep').textContent=tr('P-202  /  BOMBA    •    ')+(i+1)+tr(' DE ')+steps.length;
+    if(practice())$('caseStep').textContent+=' · '+tr('Prática sem nota');
     $('caseProgress').style.width=100*(i+1)/steps.length+'%';
     $('caseTitle').textContent=title;$('caseText').textContent=text;
     $('telemetry').hidden=i>=2&&i<=4;
     $('permits').hidden=i!==2;
-    if(i===0)permits.forEach(c=>c.checked=false);
-    next.textContent=action;next.disabled=i===2||i===4;
+    if(i===0||practice())permits.forEach(c=>c.checked=false);
+    next.textContent=practice()||lesson===-1&&i===steps.length-1?tr('Voltar às etapas'):action;next.disabled=i===2||i===4;
     panel.style.setProperty('--accent',i>=5?'#75e2c9':i===2?'#95d8ff':'#ffc064');
     $('casePin').textContent=[tr('P-202 • Alerta'),'P-202 • Sensor',tr('P-202 • Parada'),tr('Área danificada'),tr('Em substituição'),tr('P-202 • Teste'),'P-202 • Normal'][i];
-    if(i===3&&!detail)detail=bearingDisplay(T);
+    if((i===3||i===4)&&!detail)detail=bearingDisplay(T);
     assess(i);aside.scrollTop=0;
   }
   $('permits').onchange=()=>{next.disabled=!permits.every(c=>c.checked)};
-  $('caseRestart').onclick=()=>{hub.stopDemo();guided=false;enter(0)};
+  $('caseRestart').onclick=()=>{hub.stopDemo();guided=false;enter(practice()?lesson:0)};
   $('caseMap').onclick=hub.toMap;
   $('caseExit').onclick=hub.leave;
-  next.onclick=()=>stage===steps.length-1?hub.leave():enter(stage+1);
+  next.onclick=()=>{
+    if(practice()||stage===steps.length-1&&lesson===-1)hub.toMap();
+    else if(stage===steps.length-1)hub.leave();
+    else enter(stage+1);
+  };
   addEventListener('keydown',e=>{if(!panel.hidden&&e.key==='Escape')$('caseMap').hidden?hub.leave():hub.toMap()});
   function sample(t){
     const tick=Math.floor(t*4);
@@ -146,9 +153,11 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
   }
   return {draw,
     start(fromTwin){
-      guided=hub.presenting();
+      guided=hub.presenting();lesson=hub.lesson();
+      if(lesson!==null)$('caseMap').textContent=tr('← Etapas');
+      if(practice())answers.clear();
       $('caseMap').hidden=!fromTwin;
-      document.body.classList.add('inspecting');panel.hidden=false;camera.near=.045;camera.fov=48;enter(0);
+      document.body.classList.add('inspecting');panel.hidden=false;camera.near=.045;camera.fov=48;enter(practice()?lesson:0);
     },
     stop(){
       hub.stopDemo();

@@ -1,6 +1,6 @@
 'use strict';
-// Six small scenes share one orthographic camera and the viewer's WebGL context.
-function createAIGallery(T,renderer,reduced){
+// Card illustrations share one orthographic camera and the viewer's WebGL context.
+function createCardGallery(T,renderer,reduced,count,build){
   const stage=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,5000);
   stage.background=new T.Color(0x061524);
   camera.position.z=2500;
@@ -30,19 +30,41 @@ function createAIGallery(T,renderer,reduced){
     for(let i=1;i<pts.length;i++)path.add(new T.LineCurve3(new T.Vector3(...pts[i-1]),new T.Vector3(...pts[i])));
     add(g,new T.TubeGeometry(path,72,r,8),c,0,0,0);
   }
-  const models=Array.from({length:6},()=>{
+  function screen(g,trace,color){
+    rounded(g,steel,0,.22,0,3,1.94,.33,.16);
+    rounded(g,navy,0,.22,.17,2.85,1.8,.06,.13);
+    for(let i=-2;i<=2;i++)box(g,0x244766,0,.2+i*.28,.206,2.65,.012,.008);
+    stroke(g,color,trace.map(([x,y])=>[x,y,.25]),.055);
+    box(g,steel,0,-.92,0,.44,.54,.24);rounded(g,ice,0,-1.14,0,1.42,.1,.7,.04);
+  }
+  const models=Array.from({length:count},()=>{
     const g=new T.Group();stage.add(g);
     add(g,new T.CylinderGeometry(1.86,1.79,.11,64),navy,0,-1.29,0);
     add(g,new T.TorusGeometry(1.8,.014,8,64),steel,0,-1.225,0).rotation.x=Math.PI/2;
     return g;
   });
+  build({T,models,add,box,rounded,stroke,screen,ball,mint,blue,navy,ice,gold,steel});
+  let last=0;
+  return function draw(now,tiles){
+    const dt=Math.min(50,now-last);last=now;
+    const w=innerWidth,h=innerHeight;
+    camera.right=w;camera.left=0;camera.top=h;camera.bottom=0;camera.updateProjectionMatrix();
+    models.forEach((obj,i)=>{
+      const tile=tiles[i],rect=tile.firstElementChild.getBoundingClientRect();
+      const hover=tile.matches(':hover,:focus-visible');
+      const angle=(i%2?.34:-.38)+(hover?.36:0);
+      obj.rotation.x=.29;
+      obj.rotation.y+=reduced.matches?angle-obj.rotation.y:(angle-obj.rotation.y)*(1-Math.exp(-dt*.009));
+      obj.position.set(rect.left+rect.width/2,h-rect.top-rect.height*.45,0);
+      obj.scale.setScalar(Math.min(rect.width/4.6,rect.height/3.58));
+    });
+    renderer.render(stage,camera);
+  };
+}
+
+function aiModels({T,models,add,box,rounded,stroke,screen,ball,mint,blue,navy,ice,gold,steel}){
   const [monitor,chat,bearing,chart,manual,training]=models;
-  // A signal trace on a desktop monitor.
-  rounded(monitor,steel,0,.22,0,3,1.94,.33,.16);
-  rounded(monitor,navy,0,.22,.17,2.85,1.8,.06,.13);
-  for(let i=-2;i<=2;i++)box(monitor,0x244766,0,.2+i*.28,.206,2.65,.012,.008);
-  stroke(monitor,mint,[[-1.25,.2],[-.8,.2],[-.57,.55],[-.27,-.32],[.04,.92],[.36,-.08],[.57,.2],[1.27,.2]].map(([x,y])=>[x,y,.25]),.049);
-  box(monitor,steel,0,-.92,0,.44,.54,.24);rounded(monitor,ice,0,-1.14,0,1.42,.1,.7,.04);
+  screen(monitor,[[-1.25,.2],[-.8,.2],[-.57,.55],[-.27,-.32],[.04,.92],[.36,-.08],[.57,.2],[1.27,.2]],mint);
   // Two overlapping speech bubbles.
   function bubble(x,y,z,c,side){
     rounded(chat,c,x,y,z,2.32,1.24,.32,.25);
@@ -84,20 +106,51 @@ function createAIGallery(T,renderer,reduced){
   add(training,ball,gold,0,.51,0).scale.set(.17,.09,.17);
   stroke(training,gold,[[0,.52,0],[1.21,.52,.43],[1.32,.41,.47],[1.32,-.18,.47]],.032);
   add(training,new T.CylinderGeometry(.063,.12,.38,16),gold,1.32,-.32,.47);
-  let last=0;
-  return function draw(now,tiles){
-    const dt=Math.min(50,now-last);last=now;
-    const w=innerWidth,h=innerHeight;
-    camera.right=w;camera.left=0;camera.top=h;camera.bottom=0;camera.updateProjectionMatrix();
-    models.forEach((obj,i)=>{
-      const tile=tiles[i],rect=tile.firstElementChild.getBoundingClientRect();
-      const hover=tile.matches(':hover,:focus-visible');
-      const angle=(i%2?.34:-.38)+(hover?.36:0);
-      obj.rotation.x=.29;
-      obj.rotation.y+=reduced.matches?angle-obj.rotation.y:(angle-obj.rotation.y)*(1-Math.exp(-dt*.009));
-      obj.position.set(rect.left+rect.width/2,h-rect.top-rect.height*.45,0);
-      obj.scale.setScalar(Math.min(rect.width/4.6,rect.height/3.58));
-    });
-    renderer.render(stage,camera);
-  };
+}
+
+// Illustrations for the complete exercise and its seven independent previews.
+function trainingModels({T,models,add,box,rounded,stroke,screen,ball,mint,blue,navy,ice,gold,steel}){
+  const [full,signal,gauges,permit,inspect,replace,test,report]=models;
+  const pump=pumpModel(T);
+  pump.pose(0,0,0,0,true);
+  const body=pump.scene.children.find(o=>o.isGroup);
+  body.scale.setScalar(.73);body.position.y=-.5;body.rotation.set(0,0,0);full.add(body);
+  rounded(full,steel,0,-1.1,0,3.15,.19,.83,.08);
+
+  screen(signal,[[-1.24,0],[-.8,0],[-.55,.35],[-.32,-.32],[0,.92],[.34,-.35],[.6,.65],[.85,.2],[1.26,.2]],gold);
+  screen(test,[[-1.24,.65],[-.96,-.22],[-.72,.39],[-.49,-.02],[-.24,.27],[0,.12],[.2,.21],[1.26,.21]],mint);
+  stroke(test,mint,[[.55,-.42,.42],[.96,-.86,.42],[1.68,.04,.42]],.125);
+
+  for(const side of [-1,1]){
+    const x=side*.82;
+    add(gauges,new T.CylinderGeometry(.79,.79,.36,40),steel,x,.18,0).rotation.x=Math.PI/2;
+    add(gauges,new T.CylinderGeometry(.68,.68,.12,40),ice,x,.18,.19).rotation.x=Math.PI/2;
+    for(let k=-4;k<=4;k++){
+      const a=k*.5;
+      box(gauges,k>2?gold:navy,x+.56*Math.sin(a),.18+.56*Math.cos(a),.265,.048,.14,.02).rotation.z=-a;
+    }
+    stroke(gauges,side===1?0xf45138:blue,[[x,.18,.3],[x+side*.38,.52,.3]],.052);
+    add(gauges,ball,navy,x,.18,.34).scale.setScalar(.11);
+    box(gauges,steel,x,-.85,0,.27,.74,.27);
+  }
+
+  rounded(permit,blue,0,0,0,1.96,2.5,.25,.15);
+  rounded(permit,ice,0,0,.15,1.74,2.2,.08,.08);
+  rounded(permit,steel,0,1.07,.23,.86,.42,.13,.09);
+  for(const y of [.56,0,-.56]){
+    stroke(permit,0x07837e,[[-.72,y,.24],[-.58,y-.14,.24],[-.32,y+.16,.24]],.056);
+    box(permit,navy,.26,y,.23,.83,.085,.05);
+  }
+  const bearings=bearingDisplay(T);
+  inspect.add(bearings.old);
+  add(inspect,new T.TorusGeometry(.46,.078,12,48),gold,.77,-.6,.41);
+  rounded(inspect,gold,1.27,-1.02,.42,.17,.56,.16,.06).rotation.z=.84;
+  replace.add(bearings.fresh);
+  stroke(replace,mint,[[-1.5,0,.45],[-.12,0,.45]],.09);
+  stroke(replace,mint,[[-.62,.47,.45],[-.12,0,.45],[-.62,-.47,.45]],.09);
+  rounded(report,ice,-.12,0,0,2.06,2.44,.22,.12);
+  for(let i=0;i<4;i++)box(report,i?steel:blue,-.18,.82-i*.32,.13,i?1.46:1,.11,.045);
+  for(const side of [-1,1])box(report,blue,.7+.24*side,-.8,.16,.3,.85,.1).rotation.z=.3*side;
+  add(report,new T.CylinderGeometry(.61,.61,.22,40),gold,.7,-.36,.31).rotation.x=Math.PI/2;
+  stroke(report,navy,[[.37,-.36,.45],[.6,-.59,.45],[1.05,-.11,.45]],.082);
 }

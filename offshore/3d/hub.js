@@ -195,7 +195,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   }
   function toMap(){
     const depth=current()?.depth||0;
-    if(depth>1&&['gallery','map'].includes(current().root))history.go(1-depth);
+    if(depth>1&&['gallery','catalog','map'].includes(current().root))history.go(1-depth);
     else if(ui.hidden)choose('twin');
     else open('map');
   }
@@ -228,8 +228,9 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   });
   function open(view,id=1,withChat=false){
     record(view,id);
-    const gallery=view==='gallery',ai=!gallery&&current()?.view==='ia';
-    $('gallery').hidden=!gallery;
+    const gallery=view==='gallery'||view==='catalog',ai=!gallery&&current()?.view==='ia';
+    $('gallery').hidden=view!=='gallery';
+    $('catalog').hidden=view!=='catalog';
     $('mapBtn').hidden=gallery;
     $('advice').hidden=true;$('watch').setAttribute('aria-expanded','false');
     $('agents').hidden=!ai;
@@ -245,7 +246,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     pins.forEach(pin=>pin.hidden=true);
     const walk=mode==='walk',inside=mode==='assembly';
     ui.classList.toggle('walk',walk);ui.dataset.view=mode;
-    $('hubTitle').textContent=walk?tr('Explorar'):gallery?tr('IA'):'Digital Twin';
+    $('hubTitle').textContent=walk?tr('Explorar'):view==='catalog'?tr('Treinamento'):gallery?tr('IA'):'Digital Twin';
     $('overview').hidden=mode!=='map';$('assetInfo').hidden=mode!=='asset';
     $('assembly').hidden=!inside;$('hubBar').hidden=inside||ai||gallery;
     $('practice').hidden=ai||inside||mode==='asset'&&id!==1;
@@ -355,7 +356,37 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     ['Consultar manuais','Encontre a orientação técnica e veja a peça a que ela se refere.'],
     ['Treinar equipes','Pratique decisões e receba orientação a cada escolha.']
   ];
-  let renderGallery;
+  let renderGallery,renderCourse;
+  const course=english?[
+    ['Full exercise','Follow all seven steps and review your four decisions.'],
+    ['Read the alert','What does a spike in vibration tell you?'],
+    ['Compare readings','Decide whether to request an inspection.'],
+    ['Review clearance','Check the simulated work records.'],
+    ['Inspect the part','Rotate the 3D model to locate the damage.'],
+    ['Watch the replacement','Compare the worn bearing with the new one.'],
+    ['Verify the repair','Check the readings under the same load.'],
+    ['Review the outcome','See how the team closed the work order.']
+  ]:[
+    ['Exercício completo','Percorra as sete etapas e reveja suas quatro decisões.'],
+    ['Interpretar o alerta','O que o aumento da vibração indica?'],
+    ['Comparar leituras','Decida se é hora de solicitar uma inspeção.'],
+    ['Conferir a liberação','Confira os registros simulados do serviço.'],
+    ['Inspecionar a peça','Gire o modelo 3D para localizar o dano.'],
+    ['Observar a troca','Compare o rolamento desgastado com o novo.'],
+    ['Verificar o reparo','Avalie as leituras sob a mesma carga.'],
+    ['Rever o resultado','Veja como a equipe encerrou a ordem de serviço.']
+  ];
+  const lessons=course.map(([title,copy],i)=>{
+    const tile=button('lessons','',()=>{
+      record('training',i-1);
+      choose('training');
+    });
+    const number=document.createElement('small'),heading=document.createElement('b'),text=document.createElement('span');
+    number.textContent=i?'0'+i:english?'START':'INICIAR';
+    heading.textContent=title;text.textContent=copy;
+    tile.append(document.createElement('i'),number,heading,text);
+    return tile;
+  });
   const icons=[
     'M2 12h5l3-8 4 16 3-8h5',
     'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5',
@@ -851,8 +882,13 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   }
   function draw(now){
     const dt=paused?0:Math.min(.1,Math.max(0,(now-(last??now))/1000));last=now;
+    if(mode==='catalog'){
+      renderCourse??=createCardGallery(T,renderer,reduced,lessons.length,trainingModels);
+      renderCourse(now,lessons);
+      return;
+    }
     if(mode==='gallery'){
-      renderGallery??=createAIGallery(T,renderer,reduced);
+      renderGallery??=createCardGallery(T,renderer,reduced,tiles.length,aiModels);
       renderGallery(now,tiles);
       return;
     }
@@ -917,13 +953,14 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     showPins(w,h,area,top);
   }
   return {draw,toMap,leave,guideTraining,stopDemo,
+    lesson:()=>current()?.root==='catalog'?current().id:null,
     presenting:()=>!demo.hidden,paused:()=>paused,
     start(id){
       $('hubTop').append(agents);agents.hidden=true;
       clock=0;last=null;camera.near=.045;
       document.body.classList.add('inspecting');ui.hidden=false;
       $('weather').selectedIndex=$('light').selectedIndex=0;
-      open(id==='ia'?'gallery':id==='explore'?'walk':'map',id==='explore'?0:1);
+      open(id==='catalog'?'catalog':id==='ia'?'gallery':id==='explore'?'walk':'map',id==='explore'?0:1);
       if(id==='twin'&&!restoring&&!reduced.matches)beginDemo();
     },
     stop(){
@@ -938,7 +975,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     },
     zoom(f){zoom=clamp(zoom*f,.44,mode==='asset'&&index<5?1.1:1.6)},
     pick(x,y){
-      if(mode==='gallery')return;
+      if(mode==='gallery'||mode==='catalog')return;
       ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);
       if(mode!=='assembly'){
         let distance=mode==='walk'?16:Infinity,nearest=-1;

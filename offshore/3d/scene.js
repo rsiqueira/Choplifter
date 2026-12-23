@@ -942,7 +942,7 @@ function updateFlight(t){
 scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
 const tour=createTour({T,sunBlockers,monitors,updateFlight,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 const hub=createHub({T,renderer,camera,scene,choose,$,reduced,updateOps,updateSea,updateFlare,updateRoom,updateShips,animateEquipment,sun,hemi});
-const hubView=()=>view==='twin'||view==='ia'||view==='explore';
+const hubView=()=>view==='catalog'||view==='twin'||view==='ia'||view==='explore';
 const twin=createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
   const fromTwin=hubView();
@@ -973,7 +973,8 @@ function choose(id){
   if(poster)scene.fog=new T.FogExp2(0x09536b,0);
   dirty=true;
 }
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>choose(b.id);
+function navigate(id){choose(id==='training'?'catalog':id)}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>navigate(b.id);
 function resize(){
   renderer.setPixelRatio(Math.min(1.4,devicePixelRatio,1800/innerWidth));
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
@@ -1012,7 +1013,7 @@ canvas.onwheel=e=>{
   dirty=true;
 };
 const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
-choose(document.querySelector('nav button:disabled')?.id||(autoplay?'tour':'water'));
+navigate(document.querySelector('nav button:disabled')?.id||(autoplay?'tour':'water'));
 if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
 if(poster&&view==='water'&&!reduced.matches)reveal=0;
 // Prepare one representative of each shader variant before the corresponding

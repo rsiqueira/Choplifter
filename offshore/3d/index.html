@@ -311,6 +311,29 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
  #hub #agentChoices button{padding:0 10px 12px}
  #agentChoices span{font-size:12px}
 }
+#hub[data-view=catalog] #hubTop{z-index:1}
+#catalog{position:absolute;inset:62px 0 0;pointer-events:auto;overflow:auto;padding:clamp(12px,2.5vh,34px) 4vw 32px;background:radial-gradient(ellipse at top,#2b9aa51c,transparent 72%)}
+#catalog>div{max-width:1190px;margin:auto}
+#catalog h1{font-size:clamp(23px,2.5vw,36px);letter-spacing:-.035em;margin:0 0 8px}
+#catalog p{max-width:96ch;color:#c2d9e6;font-size:clamp(14px,1.05vw,17px);line-height:1.45;margin:0 0 10px}
+#catalog #courseGuide{color:var(--mint);font-weight:600;font-size:13px;margin-bottom:16px}
+#lessons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.5vh,20px)}
+#hub #lessons button{position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:left;background:linear-gradient(155deg,#7dd2ff12,#398fa109);padding:0 15px 13px;border:1px solid #33546a;border-radius:16px}
+#hub #lessons button:first-child{border-color:var(--mint);background:#4ce6c912}
+#hub #lessons button:is(:hover,:focus-visible){border-color:var(--mint);background:#4ce6c91f}
+#lessons i{display:block;height:clamp(102px,calc(50vh - 224px),205px)}
+#lessons small{position:absolute;top:11px;left:13px;font:700 12px monospace;color:var(--mint);letter-spacing:.04em}
+#lessons button:after{content:'↗';position:absolute;right:12px;top:7px;color:var(--mint);font-size:18px}
+#lessons b{font-size:clamp(15px,1.23vw,20px);letter-spacing:-.02em}
+#lessons span{margin-top:5px;color:#c0d6e3;font:400 clamp(13px,1vw,15px)/1.35 system-ui}
+@media(max-width:860px){
+ #catalog{padding:14px 12px 24px}
+ #lessons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hub #lessons button{padding:0 10px 12px}
+ #lessons i{height:clamp(100px,14vh,142px)}
+ #lessons span{font-size:12px}
+ #hub[data-view=catalog] #hubTitle{display:block;font-size:16px}
+}
 /* The same application selector stays above both the twin and the training exercise. */
 :is(#hub,#case):not([hidden]):has(#agents:not([hidden])){display:grid;grid-template-rows:auto minmax(0,1fr)}
 :is(#hubTop,#caseTop):has(#agents:not([hidden])){position:relative;grid-row:1;display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;padding:9px 1.5vw;background:#061927;z-index:2}
@@ -460,6 +483,14 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
   <small>Dados simulados. As faixas ilustram este cenário. Consulte a documentação do equipamento para limites reais.</small>
   <form method="dialog"><button class="primary">Fechar</button></form>
  </dialog>
+ <section id="catalog" hidden aria-labelledby="courseTitle">
+  <div>
+   <h1 id="courseTitle">Manutenção da bomba P-202</h1>
+   <p>O modelo 3D permite inspecionar a bomba e observar a troca do rolamento. Um tutor de IA pode adaptar as perguntas às suas decisões. Nesta simulação, as perguntas e explicações são predefinidas.</p>
+   <p id="courseGuide">Faça o exercício completo para receber uma avaliação ou pratique uma etapa sem nota.</p>
+   <div id="lessons"></div>
+  </div>
+ </section>
  <section id="gallery" hidden>
   <div>
    <h1>Aplicações de IA</h1>

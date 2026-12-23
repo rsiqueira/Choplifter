@@ -2,6 +2,12 @@
 // The shareable URL is the language preference, including for offline HTML.
 const english=new URLSearchParams(location.search).get('lang')==='en';
 const englishText={
+  "Manutenção da bomba P-202": "P-202 pump maintenance",
+  "O modelo 3D permite inspecionar a bomba e observar a troca do rolamento. Um tutor de IA pode adaptar as perguntas às suas decisões. Nesta simulação, as perguntas e explicações são predefinidas.": "Inspect the pump in 3D and watch the bearing replacement. An AI tutor can adapt questions to your decisions. This simulation uses preset questions and explanations.",
+  "Faça o exercício completo para receber uma avaliação ou pratique uma etapa sem nota.": "Complete the exercise for a score or practice a single step without a grade.",
+  "← Etapas": "← Steps",
+  "Voltar às etapas": "Back to steps",
+  "Prática sem nota": "Ungraded practice",
   "IA SIMULADA": "SIMULATED AI",
   "Escolha uma aplicação e veja como ela pode ajudar a sua equipe.": "Choose an application to see how it could help your team.",
   "← Aplicações": "← Applications",
