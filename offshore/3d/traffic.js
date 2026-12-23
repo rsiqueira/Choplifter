@@ -1,9 +1,10 @@
 // Local bow points to -Z. The tanker receives oil in a fictional offloading scene.
-function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
+function shipping({T,sea,immersion,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
   const ivory=0xf4eee1,ink=0x142439,red=0xc5351a,orange=0xff651b,gold=0xffbb40,
     steel=0x89969d,glass=0x163447,green=0x186759,ships=[],sides=[-1,1];
   const glow=new T.MeshBasicMaterial({color:0xffdf9c,transparent:true,depthWrite:false});
   const edge=49,gap=90,L=235,beam=41,freeboard=13;
+  const keel=new T.Group();immersion.add(keel);
   function ship(x,z,angle,length,width,h,paint,pad=false){
     const group=new T.Group(),big=length>120;
     group.position.set(x,0,z);group.rotation.y=angle;sea.add(group);ships.push(group);
@@ -36,6 +37,24 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
     shell.setAttribute('position',new T.Float32BufferAttribute(points,3));
     shell.setAttribute('color',new T.Float32BufferAttribute(colors,3));shell.computeVertexNormals();
     group.add(new T.Mesh(shell,coatings.ship));
+    if(!big&&!pad){
+      // Share the supply vessel shell with the submerged pass, without deck clutter.
+      keel.add(new T.Mesh(shell,coatings.ship));
+      const blade=new T.SphereGeometry(.5,12,8);
+      for(const s of sides){
+        const x=s*2.8;
+        bar(steel,[x,-2.93,stern-8],[x,-4.12,stern-2.6],.31);
+        bar(ink,[x,-4.12,stern-3.2],[x,-4.12,stern-2.2],.52);
+        for(let i=0;i<4;i++){
+          const a=i*Math.PI/2+.38;
+          const angle=new T.Quaternion().setFromEuler(new T.Euler(.52*s,0,a,'ZXY'));
+          prim(blade,0xb38b48,x+.56*Math.cos(a),-4.12+.56*Math.sin(a),stern-2.58,1.04,.49,.096,angle);
+        }
+        box(0x602c25,x,-4.1,stern-1.16,.24,2.3,1.32);
+        box(0x37404a,s*4.85,-3.15,-1,.15,.41,31);
+      }
+      finish(keel);
+    }
     const bridge=length*(big?.343:-.21),levels=big?5:3,depth=big?19:10,bw=width*.65;
     for(let j=0;j<levels;j++){
       const y=h+1.5+3*j;
@@ -346,6 +365,7 @@ function shipping({T,sea,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
   return (t,night=0,touring=false)=>{
     glow.opacity=night;glow.visible=night>0;
     ships.forEach((m,i)=>{m.position.y=.27*Math.sin(t*.73+i);m.rotation.z=.009*Math.sin(t*.57+i)});
+    keel.position.copy(ships[2].position);keel.quaternion.copy(ships[2].quaternion);
     const time=touring?t:169;
     const heave=ships[0].position.y;
     const previous=time>148&&time<169?layout(time-.05,heave):0;

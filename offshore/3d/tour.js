@@ -1,5 +1,5 @@
 'use strict';
-function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateFlight,updateShips,updateRoom,updateSea,updateFlare,choose,$}){
+function createTour({T,monitors,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateFlight,updateShips,updateRoom,updateSea,updateFlare,choose,$}){
   // Seconds, eye (metres), unwrapped heading, pitch and vertical field of view.
   const keys=[
     [0,-161,70,142,52,-12,44],[5,-106,55,90,38,-11,44],
@@ -27,36 +27,41 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
     [97,4,.75,58,-720,-3,66],[99,3,0,56,-720,0,66],
     [101,2,-.75,53,-720,-4,66],[105,0,-12,36,-720,-12,62],[109,6,-16,24,-723,-8,60],
     [112,10,-14,23,-742,-10,62],[115,12,-14.6,18.7,-784,-5,64],
-    [118,15,-11,31,-758,-6,64],[121,21,-.75,53,-718,4,68],[123,26,0,59,-697,0,68],
-    [125,32,.75,64,-680,6,68],[128,54,12,70,-703,-6,62],
-    [131,72,14,57,-754,-16,58],[135,75,23,48,-791,-10,58],
-    [140,71,35,38,-846,-9,62],[143,65,39,30,-898,-12,63],
-    [146,56,34,16,-791,-15,67],[149,50,30.3,10,-744,-9,61],
-    [151,49,29.4,8.6,-720,0,60],[154,54,31,7,-755,-9,64],
-    [158,66,44,14,-690,-59,73],[162,87,24,33,-666,-48,72],
-    [166,110,23,42,-676,-20,65],[170,128,21,46,-688,-10,49],
-    [175,181,27,62,-699,-12,50],[182,275,34,73,-686,-11,51],
-    [187,341,46,89,-734,-15,51],[192,237,75,9,-785,-7,54],
-    [197,129,92,-63,-819,3,53],[201,97,94,-71,-862,4,53],
-    [204,72,94,-76,-928,2,56],[208,11,91,-119,-958,-14,51],
-    [215,-150,70,-61,-1013,-11,48],[222,-192,62,151,-1028,-6,42],
-    [224,-191,63,152,-1028,-6,42],[229,-108,84,95,-1039,-20,25],
-    [233,-70,126,111,-1056,-39,24],[237,27,161,129,-1085,-43,29],
-    [241,150,174,105,-1112,-43,32],[244,209,151,32,-1130,-42,35],
-    [248,225,109,-65,-1155,-41,40],[252,207,70,-132,-1190,-38,43],
-    [256,184,32,-138,-1210,-24,47],[260,182,24,-139,-1205,-9,53],
-    [264,186,23,-138,-1201,4,63],
-    [270,201,26,-126,-1202,4,63],
-    [280,248,30,-91,-1190,3,59],[290,283,35,-75,-1185,2,55],
-    [300,258,58,-17,-1174,-3,49],[310,222,74,64,-1154,-8,45],
-    [320,157,81,141,-1128,-11,48],[330,72,83,176,-1103,-13,48],
-    [340,-21,79,174,-1075,-14,48],[350,-98,75,127,-1044,-15,54],
-    [360,-130,72,89,-1026,-15,55],
-    [370,-147,68,36,-1004,-13,54],[380,-151,64,-17,-984,-11,53],
-    [390,-139,62,-75,-965,-8,56],[400,-111,64,-129,-947,-6,57],
-    [410,-61,68,-174,-925,-6,55],[420,10,71,-203,-901,-7,52],
-    [430,94,70,-212,-876,-7,49],[440,186,62,-174,-857,-4,49],
-    [450,254,46,-118,-835,0,52],[460,283,35,-75,-825,2,55]
+    [118,10,-17,19,-746,-54,67],[121,9.6,-32,17,-727,-76,68],
+    [125,9,-72,15.5,-722,-76,70],[127.5,9.4,-82,15,-717,-30,71],
+    [130,11,-77,17,-704,39,72],[133,17,-61,18,-668,58,74],
+    [137,36,-39,21,-641,39,74],[140,53,-24,24,-632,51,74],
+    [143,64,-15,33,-703,66,78],[146,63,-11,53,-717,60,76],[148,58,-9,62,-706,28,72],
+    [150,47,-7,61,-724,12,72],[153,30,-5,55,-724,5,69],[157,21,-.75,53,-718,4,68],[159,26,0,59,-697,0,68],
+    [161,32,.75,64,-680,6,68],[164,54,12,70,-703,-6,62],
+    [167,72,14,57,-754,-16,58],[171,75,23,48,-791,-10,58],
+    [176,71,35,38,-846,-9,62],[179,65,39,30,-898,-12,63],
+    [182,56,34,16,-791,-15,67],[185,50,30.3,10,-744,-9,61],
+    [187,49,29.4,8.6,-720,0,60],[190,54,31,7,-755,-9,64],
+    [194,66,44,14,-690,-59,73],[198,87,24,33,-666,-48,72],
+    [202,110,23,42,-676,-20,65],[206,128,21,46,-688,-10,49],
+    [211,181,27,62,-699,-12,50],[218,275,34,73,-686,-11,51],
+    [223,341,46,89,-734,-15,51],[228,237,75,9,-785,-7,54],
+    [233,129,92,-63,-819,3,53],[237,97,94,-71,-862,4,53],
+    [240,72,94,-76,-928,2,56],[244,11,91,-119,-958,-14,51],
+    [251,-150,70,-61,-1013,-11,48],[258,-192,62,151,-1028,-6,42],
+    [260,-191,63,152,-1028,-6,42],[265,-108,84,95,-1039,-20,25],
+    [269,-70,126,111,-1056,-39,24],[273,27,161,129,-1085,-43,29],
+    [277,150,174,105,-1112,-43,32],[280,209,151,32,-1130,-42,35],
+    [284,225,109,-65,-1155,-41,40],[288,207,70,-132,-1190,-38,43],
+    [292,184,32,-138,-1210,-24,47],[296,182,24,-139,-1205,-9,53],
+    [300,186,23,-138,-1201,4,63],
+    [306,201,26,-126,-1202,4,63],
+    [316,248,30,-91,-1190,3,59],[326,283,35,-75,-1185,2,55],
+    [336,258,58,-17,-1174,-3,49],[346,222,74,64,-1154,-8,45],
+    [356,157,81,141,-1128,-11,48],[366,72,83,176,-1103,-13,48],
+    [376,-21,79,174,-1075,-14,48],[386,-98,75,127,-1044,-15,54],
+    [396,-130,72,89,-1026,-15,55],
+    [406,-147,68,36,-1004,-13,54],[416,-151,64,-17,-984,-11,53],
+    [426,-139,62,-75,-965,-8,56],[436,-111,64,-129,-947,-6,57],
+    [446,-61,68,-174,-925,-6,55],[456,10,71,-203,-901,-7,52],
+    [466,94,70,-212,-876,-7,49],[476,186,62,-174,-857,-4,49],
+    [486,254,46,-118,-835,0,52],[496,283,35,-75,-825,2,55]
   ];
   // Monotone Hermite interpolation keeps the eye within the doorway on each axis.
   function pose(t){
@@ -75,6 +80,68 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
     });
   }
   const fog=new T.FogExp2(0x09536b,.031),lens=wetLens(T,renderer),split=waterline(T,renderer);
+  // Looking up through the moving surface. The bright refracted sky is
+  // confined to Snell's window and attenuated by the water column.
+  const underwater=new T.Mesh(new T.PlaneGeometry(1400,1400),new T.ShaderMaterial({
+    side:T.DoubleSide,uniforms:{seconds:{value:0},tint:{value:fog.color}},
+    vertexShader:`varying vec3 world;
+      void main(){
+        world=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+      }`,
+    fragmentShader:`varying vec3 world;
+      uniform vec3 tint;
+      uniform float seconds;
+      float hash(vec2 p){
+        vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+        q+=dot(q,q.yzx+33.33);
+        return fract((q.x+q.y)*q.z);
+      }
+      float noise(vec2 p){
+        vec2 i=floor(p),f=smoothstep(0.,1.,fract(p));
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+          mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+      }
+      void main(){
+        vec3 view=world-cameraPosition;
+        float d=length(view);
+        vec3 ray=view/d;
+        vec2 p=world.xz*vec2(.62,1.3);
+        float t=seconds;
+        p+=vec2(noise(.57*p+t*.24),noise(.41*p-t*.33))*1.6;
+        float w=noise(p+vec2(.41*t,0.))+.48*noise(p*3.2-.47*t)+.24*noise(p*8.+t);
+        float window=smoothstep(.55,.83,ray.y+.19*(w-.83));
+        float caustic=pow(max(0.,1.-abs(w-.86)*3.),5.);
+        vec3 sun=normalize(vec3(.27,1.,-.34));
+        float beam=pow(max(0.,dot(ray,sun)),16.);
+        vec3 c=vec3(.018,.19,.24)+vec3(.21,.55,.59)*window*(.34+.7*w)
+          +vec3(.62,.86,.88)*(beam*.54+.21*caustic);
+        vec3 ambient=linearToOutputTexel(vec4(tint,1.)).rgb;
+        gl_FragColor=vec4(mix(ambient,c,exp(-.038*d)*smoothstep(.03,.42,ray.y)),1.);
+      }`
+  }));
+  underwater.rotation.x=Math.PI/2;immersion.add(underwater);
+  // Soft light shafts converge toward the refracted sun. Keep the
+  // scattering behind nearby geometry so the keel occludes the light.
+  const shafts=new T.Mesh(new T.SphereGeometry(1,24,12),new T.ShaderMaterial({
+    side:T.BackSide,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,
+    uniforms:{seconds:underwater.material.uniforms.seconds,weight:{value:0}},
+    vertexShader:`varying vec3 dir;
+      void main(){dir=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*18.,1.);}`,
+    fragmentShader:`varying vec3 dir;
+      uniform float seconds,weight;
+      void main(){
+        vec3 r=normalize(dir);
+        vec2 p=r.xz-r.y*vec2(.27,-.34);
+        float a=atan(p.y,p.x);
+        float t=seconds*.24;
+        float bands=.5+.23*sin(19.*a+t)+.16*sin(37.*a-1.3*t)+.11*sin(71.*a+t);
+        float v=weight*smoothstep(.04,.35,length(p))*bands*bands*smoothstep(-.26,.59,r.y)*(1.-smoothstep(.12,1.2,length(p)));
+        gl_FragColor=vec4(.28,.76,1.,v);
+      }`
+  }));
+  shafts.frustumCulled=false;shafts.renderOrder=8;immersion.add(shafts);
+  const abyss=new T.Color(0x01091a);
   const routeEnd=keys[keys.length-1][0];
   const seek=$('seek'),end=+seek.max;
   const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -125,8 +192,8 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
     volume.setTargetAtTime(running&&!muted?fade:0,now,.015);
     if(running&&!muted)volume.setTargetAtTime(0,now+.25,.035);
     const audible=running&&!muted;
-    audio.supplyHorn(audible?time-130:-1);
-    const sinceHorn=time-183,repeatAfter=tankerHold+2;
+    audio.supplyHorn(audible?t-130:-1);
+    const sinceHorn=t-183,repeatAfter=tankerHold+2;
     audio.tankerHorn(!audible?-1:sinceHorn<repeatAfter?sinceHorn:sinceHorn-repeatAfter);
     audio.reel(running&&!muted?toothRate:0);
     const rpm=1-T.MathUtils.smoothstep(t,12,24)+T.MathUtils.smoothstep(t,218,225)-T.MathUtils.smoothstep(t,257,264);
@@ -201,12 +268,12 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
   const chapters=[[0,'Aproximação'],[9,'Pouso'],[14,'Helideque'],[18,'Escada'],[22,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Painel de vídeo'],[34.5,'Saída'],
     [37.65,'Helideque'],[45,'Comunicações'],[55,'Área de carga'],[61,'Casa de bombas'],
     [65,'Amostragem'],[72,'Casa de bombas'],[76,'Riser Balcony'],[84,'Baleeira'],
-    [95,'Linha d’água'],[101,'Estrutura submersa'],[111,'Inspeção com ROV'],[120,'Superfície'],
-    [127,'Içamento'],[147,'Carretel de proa'],[157,'Transferência de óleo · 90 m'],
-    [173,'Embarcações'],[190,'Entardecer'],[196,'Flare'],[211,'Rig 02 à noite'],[224,'Decolagem'],[232,'Voo noturno'],
-    [250,'Pouso no navio'],[260,'Rig 02 ao fundo'],
-    [290,'Entre os navios'],[314,'Guindaste à noite'],[345,'Vista do heliponto'],
-    [380,'Volta noturna'],[450,'Panorama entre os navios']];
+    [95,'Linha d’água'],[101,'Estrutura submersa'],[111,'Inspeção com ROV'],[118,'Descida pelos dutos'],[128,'Profundezas'],[134,'Subida'],[139,'Sob o casco'],[150,'Superfície'],
+    [163,'Içamento'],[183,'Carretel de proa'],[193,'Transferência de óleo · 90 m'],
+    [209,'Embarcações'],[226,'Entardecer'],[232,'Flare'],[247,'Rig 02 à noite'],[260,'Decolagem'],[268,'Voo noturno'],
+    [286,'Pouso no navio'],[296,'Rig 02 ao fundo'],
+    [326,'Entre os navios'],[350,'Guindaste à noite'],[381,'Vista do heliponto'],
+    [416,'Volta noturna'],[486,'Panorama entre os navios']];
   return {
     zoom(factor){
       if(map?.group.visible){map.zoom(factor);changed=true;return}
@@ -223,6 +290,7 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
     },
     start(){pan=tilt=dolly=target=0;active=true;time=0;$('instrument').value='4';document.body.classList.add('touring');camera.near=.045;play(true)},
     stop(){
+      immersion.visible=false;scene.background.set(0x7799ab);plankton.material.opacity=.54;plankton.scale.y=1;
       showRoute(false);active=false;play(false);document.body.classList.remove('touring');
       camera.near=.2;camera.fov=42;camera.updateProjectionMatrix();lens.clear();split.clear();updateSea(0);updateShips(0);
     },
@@ -240,10 +308,12 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
       if(running&&last!==null)time=Math.min(end,time+Math.min(.1,(now-last)/1000));
       if(time>=end)play(false);
       last=now;changed=false;seek.value=time;updateTime(time);
-      t=time;
-      $('chapter').textContent=chapters.filter(([start])=>start<=t).pop()[1];
+      // Keep the original equipment and sound cues while the extra dive
+      // stretches six seconds of deck activity into 42 seconds of tour time.
+      t=time-36*T.MathUtils.clamp((time-115)/42,0,1);
+      $('chapter').textContent=chapters.filter(([start])=>start<=time).pop()[1];
       const deg=Math.PI/180;
-      const [x,y,z,yaw,pitch,fov]=pose(Math.min(t,routeEnd));
+      const [x,y,z,yaw,pitch,fov]=pose(Math.min(time,routeEnd));
       camera.position.set(x,y,z);camera.rotation.set(pitch*deg,-yaw*deg,0,'YXZ');
       camera.fov=Math.min(105,2*Math.atan(Math.tan(fov*deg/2)*Math.max(1,1.48/camera.aspect))/deg);
       camera.updateProjectionMatrix();
@@ -264,7 +334,7 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
         camera.rotation.y-=Math.atan2(Math.sin(delta),Math.cos(delta))*follow;
         camera.rotation.x=T.MathUtils.lerp(pitch*deg,Math.atan2(dy,Math.hypot(dx,dz)),follow);
       }
-      updateSea(t,night,T.MathUtils.smoothstep(t,133,186),T.MathUtils.smoothstep(t,270,300),T.MathUtils.smoothstep(t,355,routeEnd));updateFlare(t);
+      updateSea(t,night,T.MathUtils.smoothstep(t,133,186),T.MathUtils.smoothstep(t,270,300),T.MathUtils.smoothstep(t,355,routeEnd-36));updateFlare(t);
       // Apply the viewer's gaze only after placing the fish along the authored path.
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);
@@ -280,14 +350,19 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
       $('instrument').hidden=overview||t<29||t>31;
       if(overview){
         map.frame(camera,renderer.domElement);
-        $('routeInfo').querySelector('time').textContent=clock(t);
+        $('routeInfo').querySelector('time').textContent=clock(time);
       }
-      plankton.position.set(x,0,z-20);
+      const depth=T.MathUtils.smoothstep(-eyeHeight,10,88);
+      plankton.position.set(x,-38,z-20);plankton.scale.y=2.45;
+      shafts.material.uniforms.weight.value=.135*(1-depth)*T.MathUtils.smoothstep(-eyeHeight,1,9);
+      plankton.material.opacity=.54-.36*depth;
+      underwater.material.uniforms.seconds.value=time;
+      fog.color.set(0x09536b).lerp(abyss,depth);
       function render(wet){
         if(!overview)camera.position.y=wet?Math.min(-.05,eyeHeight):Math.max(.05,eyeHeight);
-        sea.visible=!wet;plankton.visible=wet;
-        collars.visible=wet;fog.density=wet?.031:0;scene.fog=fog;scene.background.set(wet?0x09536b:0x7799ab);
-        hemi.intensity=wet?.88:1.75-1.52*night;sun.intensity=wet?.78:2.5-2.37*night;
+        sea.visible=!wet;plankton.visible=wet;immersion.visible=wet;
+        collars.visible=wet;fog.density=wet?.031:0;scene.fog=fog;scene.background.set(wet?fog.color:0x7799ab);
+        hemi.intensity=wet?.88-.79*depth:1.75-1.52*night;sun.intensity=wet?.78-.76*depth:2.5-2.37*night;
         if(!overview&&t>=20&&t<38)updateRoom(t,$('instrument').value);
         // The entrance is behind the eye and the exit is still shut. Restore
         // the exterior for free look, route overview and the opening door.

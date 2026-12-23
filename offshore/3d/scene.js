@@ -194,7 +194,8 @@ const updateRoom=controlRoom({T,monitors,rig,V,prim,ball:new T.SphereGeometry(.5
 // normal rig parent so its painted materials and shadows stay unchanged.
 for(const obj of rig.children.slice(bridgeStart))obj.traverse(m=>m.layers.enable(1));
 const shipPad=new T.Group();
-const updateShips=shipping({T,sea,shipPad,paint,prim,box,cyl,bar,finish,label});
+const immersion=new T.Group();immersion.visible=false;scene.add(immersion);
+const updateShips=shipping({T,sea,immersion,shipPad,paint,prim,box,cyl,bar,finish,label});
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
   cyl(white,-37,43,z,1.5,2);
@@ -705,7 +706,7 @@ function updateFlight(t){
 }
 // Keep the lighting and shader variants identical across the threshold.
 scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
-const tour=createTour({T,monitors,updateFlight,renderer,camera,scene,sea,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
+const tour=createTour({T,monitors,updateFlight,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 function choose(id){
   if(view==='tour'){tour.stop();updateOps(0);updateFish(0,camera)}
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
@@ -766,6 +767,8 @@ function draw(now){
   if(view==='tour'){tour.draw(now,dirty,pointers.size>0);dirty=false;$('error').hidden=true;return}
   if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||now-lastFrame<50)))return;
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
+  if(poster&&view==='water'&&!pointers.size&&!reduced.matches&&!dirty)
+    az+=Math.min(100,now-lastFrame)*.000032;
   lastFrame=now;
   const t=now/1000;
   waterTime.value=t;animateEquipment(t,false);updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);

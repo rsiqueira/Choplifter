@@ -32,7 +32,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await p.evaluate(()=>{const s=document.getElementById('seek');s.value=30;s.oninput()});
     await step();
     if(process.env.PREVIEW)await p.screenshot({path:'monitores.png'});
-    await p.click('#exit');await step();
+    // Observe the real camera on return to the sunset cover.
+    await p.evaluate(()=>{
+      window.orbit=[];
+      const look=THREE.PerspectiveCamera.prototype.lookAt;
+      THREE.PerspectiveCamera.prototype.lookAt=function(...args){
+        if(this.far===4500)window.orbit.push(Math.atan2(this.position.x,this.position.z));
+        return look.apply(this,args);
+      };
+    });
+    await p.click('#exit');await step();await step();
+    const orbit=await p.evaluate(()=>window.orbit);
+    assert.ok(orbit.at(-1)>orbit[0]&&orbit.at(-1)-orbit[0]<.01,'Slow counterclockwise orbit');
     assert.equal(await p.textContent('#tour'),'Iniciar passeio');
     await p.click('#tour');await step();await step();
     assert.equal(await p.textContent('#play'),'Pausar');

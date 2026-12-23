@@ -58,14 +58,14 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    for(const [at,name] of [[11,'Pouso'],[19,'Escada'],[23,'Corredor'],[29,'Sala de controle'],[30,'Supervisório'],
      [33,'Painel de vídeo'],[41,'Helideque'],[49,'Comunicações'],[58,'Área de carga'],[64,'Casa de bombas'],[68,'Amostragem'],
      [81,'Riser Balcony'],[89,'Baleeira'],[99,'Linha d’água'],[108,'Estrutura submersa'],
-     [115,'Inspeção com ROV'],[123,'Superfície'],[136,'Içamento'],[151,'Carretel de proa'],
-     [166,'Transferência de óleo · 90 m'],[181,'Embarcações'],[202,'Flare'],[218,'Rig 02 à noite'],[225,'Decolagem'],[253,'Pouso no navio']]){
+     [115,'Inspeção com ROV'],[123,'Descida pelos dutos'],[129,'Profundezas'],[143,'Sob o casco'],[159,'Superfície'],[172,'Içamento'],[187,'Carretel de proa'],
+     [202,'Transferência de óleo · 90 m'],[217,'Embarcações'],[238,'Flare'],[254,'Rig 02 à noite'],[261,'Decolagem'],[289,'Pouso no navio']]){
      await page.evaluate(at=>document.querySelector('[data-at="'+at+'"]').click(),at);
      await move('',2);
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
      assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
-     assert.equal(await page.textContent('#duration'),'7:50');
+     assert.equal(await page.textContent('#duration'),'8:26');
      if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
@@ -92,22 +92,22 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    assert.equal(await heading(),initial);
    // Check the exact final frame and replay after the night lighting has ramped up.
    const seekTo=seconds=>page.evaluate(s=>{const seek=document.getElementById('seek');seek.value=s;seek.oninput()},seconds);
-   await seekTo(360);await move();
+   await seekTo(396);await move();
    const helipadView=await page.evaluate(()=>window.eye);
    await page.mouse.move(520,320);
    await page.dispatchEvent("canvas","wheel",{deltaY:-200});await move('',12);
    const closer=await page.evaluate(()=>window.eye);
    assert.ok(closer[0]>helipadView[0]&&closer[2]<helipadView[2]);
-   assert.equal(+await page.inputValue('#seek'),360);
+   assert.equal(+await page.inputValue('#seek'),396);
    await page.dispatchEvent("canvas","wheel",{deltaY:400});await move('',12);
    assert.ok(await page.evaluate(()=>window.eye[0])<helipadView[0]);
-   await seekTo(290);await move();
+   await seekTo(326);await move();
    const firstPass=await page.evaluate(()=>window.eye);
-   await seekTo(460);await move();
+   await seekTo(496);await move();
    const panorama=await page.evaluate(()=>window.eye);
    assert.deepEqual(panorama.slice(0,3),firstPass.slice(0,3));
    assert.ok(Math.abs(Math.abs(panorama[3]-firstPass[3])-2*Math.PI)<1e-6);
-   for(const seconds of [465,470]){
+   for(const seconds of [501,506]){
      await seekTo(seconds);await move();
      assert.deepEqual(await page.evaluate(()=>window.eye),panorama);
    }
