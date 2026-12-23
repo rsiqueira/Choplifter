@@ -110,7 +110,7 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
       low.frequency.value=165;chop.gain.value=depth.gain.value=0;
       src.connect(low).connect(chop).connect(master);
       pulse.connect(depth).connect(chop.gain);pulse.start();
-      audio={ctx,filter,gain,chop,pulse,depth,master,reel:reelSound(ctx,master),
+      audio={ctx,filter,gain,surf:seaSound(ctx,src.buffer,master),chop,pulse,depth,master,reel:reelSound(ctx,master),
         supplyHorn:shipHorn(ctx,master,[123,124.1],1.55),
         tankerHorn:shipHorn(ctx,master,[82.4,83.1],tankerHold)};
     }
@@ -135,10 +135,11 @@ function createTour({T,monitors,renderer,camera,scene,sea,collars,sun,hemi,plank
     audio.chop.gain.setTargetAtTime(rotor,ctx.currentTime,.12);
     audio.depth.gain.setTargetAtTime(rotor*.72,ctx.currentTime,.12);
     const splash=Math.exp(-Math.min(Math.abs(t-99),Math.abs(t-123))*3);
-    filter.frequency.setTargetAtTime((inside?360:wet?170:880+130*Math.sin(t))+splash*1800,ctx.currentTime,.09);
+    filter.frequency.setTargetAtTime((inside?360:wet?170:210+65*Math.sin(t*.83))+splash*1800,ctx.currentTime,.09);
     // Fade only the surface wash as the camera climbs above the decks.
     const seaLevel=.11*(1-.43*T.MathUtils.smoothstep(camera.position.y,50,94));
-    const ambient=inside?.055:wet?.22:seaLevel;
+    audio.surf(t,audible&&!inside&&!wet?seaLevel:0);
+    const ambient=inside?.055:wet?.22:seaLevel*.52;
     gain.gain.setTargetAtTime(audible?ambient+.18*splash:0,ctx.currentTime,.08);
   }
   // Leave the frame clear during playback. Touch, mouse or keyboard brings controls back.
@@ -456,6 +457,44 @@ function tourMap(T,scene,pose,end){
       marker.scale.setScalar(depth*2*Math.tan(camera.fov*Math.PI/360)/canvas.clientHeight);
       mat.uniforms.size.value.set(canvas.clientWidth,canvas.clientHeight);
     }
+  };
+}
+
+// Independent wave trains. The low surge leads the short break and the
+// receding foam. Drive envelopes from tour time so scrubbing needs no timers.
+function seaSound(ctx,buffer,master){
+  function train(side,period,offset){
+    const source=ctx.createBufferSource(),pan=ctx.createStereoPanner();
+    source.buffer=buffer;source.loop=true;
+    source.playbackRate.value=side<0?.83:1.07;
+    pan.pan.value=side*.58;pan.connect(master);
+    function band(q){
+      const filter=ctx.createBiquadFilter(),level=ctx.createGain();
+      filter.type='bandpass';filter.Q.value=q;level.gain.value=0;
+      source.connect(filter).connect(level).connect(pan);
+      return (frequency,volume,now)=>{
+        filter.frequency.setTargetAtTime(frequency,now,.09);
+        level.gain.setTargetAtTime(volume,now,.065);
+      };
+    }
+    const swell=band(.94),foam=band(.78);
+    source.start(0,offset);
+    return (t,level,now)=>{
+      const cycle=(t+offset+.34*Math.sin(.73*t+side)+.21*Math.sin(.39*t))/period;
+      const phase=cycle-Math.floor(cycle);
+      const strength=level*(.76+.24*Math.sin(2.37*Math.floor(cycle)+side));
+      const surge=Math.sin(Math.PI*phase)**2;
+      const age=period*(phase-.41);
+      const crest=Math.exp(-Math.abs(age)*(age<0?6:1.42));
+      const retreat=Math.exp(-(((age-.88)/.56)**2));
+      swell(105+125*surge+85*crest,strength*(.82*surge+.32*crest),now);
+      foam(620+1060*crest+230*retreat,strength*(.28*crest+.094*retreat),now);
+    };
+  }
+  const left=train(-1,5.7,.25),right=train(1,7.3,3.1);
+  return (t,level)=>{
+    const now=ctx.currentTime;
+    left(t,level,now);right(t,level,now);
   };
 }
 
