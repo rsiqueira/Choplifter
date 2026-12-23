@@ -108,6 +108,11 @@ function buildSea(T,group){
       if(dusk>0.){
         vec3 night=vec3(.012,.048,.103)+vec3(.065,.12,.19)*(.23*w+fres);
         night*=(1.-.33*late)*(1.-dark);
+        // Retain cool sky fill on the waves and a narrow, world-fixed moon path.
+        float moon=max(dot(refl,normalize(vec3(-.94,.27,.22))),0.);
+        float silver=.056*pow(moon,24.)+.23*pow(moon,185.);
+        night+=dark*(vec3(.012,.029,.055)*(.48+.55*w+.83*fres)
+          +vec3(.63,.81,1.)*silver*(1.-smoothstep(400.,1350.,d)));
         // Reflected rows of work lights, broken up by the wave normals.
         vec2 foot=pos.xz+refl.xz*26./max(.085,refl.y);
         vec2 distanceToEdge=abs(abs(foot)-vec2(49.,44.));
