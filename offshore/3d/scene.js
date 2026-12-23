@@ -77,11 +77,11 @@ function horizon(progress,yaw=-.42,pitch=.23,zoom=205){
   const radius=zoom*Math.max(1,1.34/camera.aspect);
   // Extend the same track out over open water. The lead-in approaches the
   // original start asymptotically, so even a long warm-up cannot expose the rig.
-  const lead=reduced.matches?0:38*Math.exp(-openingSeconds/5);
-  const blend=T.MathUtils.lerp(-lead/(94+radius*cos(pitch)),1,T.MathUtils.smoothstep(progress,0,1));
+  const lead=reduced.matches?0:6*Math.exp(-openingSeconds/1.3);
+  const blend=T.MathUtils.lerp(-lead/(45+radius*cos(pitch)),1,T.MathUtils.smoothstep(progress,0,1));
   // A single inclined dolly track. Height and horizontal displacement
   // use the same easing so the climb never flattens or reverses mid-shot.
-  const distance=T.MathUtils.lerp(-94,radius*cos(pitch),blend);
+  const distance=T.MathUtils.lerp(-45,radius*cos(pitch),blend);
   const height=T.MathUtils.lerp(69,39+radius*sin(pitch),blend);
   camera.position.set(distance*sin(yaw),height,distance*cos(yaw));
   camera.rotation.set(-T.MathUtils.lerp(.093,pitch,blend),yaw,0,'YXZ');
@@ -328,7 +328,12 @@ for(const z of [28,35,42]){
 const oct=new T.CylinderGeometry(1,1,1,8,1,false,PI/8);
 prim(oct,dark,-56,38.45,35,14.35,1,14.35);
 prim(oct,green,-56,39,35,13.8,.16,13.8);
-deckSurface(T,rig,-56,39.088,35,27.58,27.58,true);
+let pendingDeck=deckSurface(T,rig,-56,39.088,35,27.58,27.58,true,!!poster);
+function finishDeck(){
+  if(!pendingDeck)return;
+  pendingDeck.applyWear();
+  pendingDeck=null;
+}
 const ring=new T.Mesh(new T.RingGeometry(7.7,8.14,80),new T.MeshBasicMaterial({color:yellow}));
 ring.rotation.x=-PI/2;ring.position.copy(pad);ring.position.y+=.1;rig.add(ring);
 for(const s of signs)box(white,-56+s*1.65,39.12,35,1,.06,6);
@@ -956,6 +961,8 @@ const hub=createHub({T,renderer,camera,scene,choose,$,reduced,updateOps,updateSe
 const hubView=()=>view==='catalog'||view==='twin'||view==='ia'||view==='explore';
 const twin=createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
+  if(view||id!=='water'||reduced.matches)finishDeck();
+  restorePaint();
   const fromTwin=hubView();
   if(hubView())hub.stop();
   if(view==='training')twin.stop();
@@ -1027,75 +1034,82 @@ canvas.onwheel=e=>{
   else range=clamp(range*factor,craft?6:20,440);
   dirty=true;
 };
+const coatings=new Map();
 const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
 navigate(document.querySelector('nav button:disabled,#explore:disabled')?.id||(autoplay?'tour':'water'));
 if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
 if(poster&&view==='water'&&!reduced.matches)reveal=0;
-// Prepare one representative of each shader variant before the corresponding
-// meshes fill the view. Keep the real geometry, light set and fog for compilation.
-const warmup=[],uploads=[];
-let pendingPrograms=0;
-if(reveal<1){
-  const parallel=renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile');
-  function prepareMaterial(obj){
-    if(!parallel)return renderer.compile(obj,camera,scene);
-    pendingPrograms++;
-    renderer.compileAsync(obj,camera,scene)
-      .catch(error=>console.warn('Shader warm-up failed',error))
-      .finally(()=>pendingPrograms--);
+// Draw exposed steel with its real instance colours and standard lighting
+// until the shared corrosion shaders are ready. Never gate camera progress.
+function restorePaint(coating){
+  for(const [finish,meshes] of coatings){
+    if(coating&&finish!==coating)continue;
+    for(const mesh of meshes)if(mesh.material===material)mesh.material=finish;
+    coatings.delete(finish);
   }
-  const variants=new Set(),reflections=new Map(),textures=new Set();
+}
+const warmup=[],uploads=[];
+if(reveal<1){
+  const textures=new Set(),variants=new Map(),reflections=new Map();
   scene.traverseVisible(obj=>{
     const m=obj.material;
-    if(!obj.isMesh||!m||Array.isArray(m)||!m.visible||obj.children.length)return;
-    if(m.map?.image?.width&&!m.map.isRenderTargetTexture)textures.add(m.map);
+    if(!obj.isMesh||!m?.visible)return;
+    if(m.map?.image?.width&&!m.map.isRenderTargetTexture&&m.map!==pendingDeck?.tex)textures.add(m.map);
     if(m.envMap?.mapping===T.EquirectangularReflectionMapping){
       if(!reflections.has(m.envMap))reflections.set(m.envMap,new Set());
       reflections.get(m.envMap).add(m);
     }
-    const key=[m.type,m.customProgramCacheKey(),m.side,m.transparent,m.vertexColors,
-      !!m.map,!!m.envMap,!!m.alphaTest,!!obj.isInstancedMesh,!!obj.instanceColor,
-      !!obj.geometry.attributes.color,m.isShaderMaterial?m.fragmentShader:''].join('|');
-    if(!variants.has(key)){variants.add(key);warmup.push(()=>prepareMaterial(obj))}
+    if(!obj.isInstancedMesh||![paint.box,paint.round,paint.hull].includes(m)){
+      if(obj.children.length)return;
+      const key=[m.type,m.customProgramCacheKey(),m.side,m.transparent,m.vertexColors,
+        !!m.map,!!m.envMap,!!m.alphaTest,!!obj.isInstancedMesh,!!obj.instanceColor,
+        !!obj.geometry.attributes.color,m.isShaderMaterial?m.fragmentShader:''].join('|');
+      if(!variants.has(key))variants.set(key,obj);
+      return;
+    }
+    if(!coatings.has(m))coatings.set(m,[]);
+    coatings.get(m).push(obj);
+    obj.material=material;
   });
-  // Upload large deck markings before the rig enters view. Stream the small signs later.
-  uploads.push(...[...textures].sort((a,b)=>b.image.width*b.image.height-a.image.width*a.image.height));
-  while(uploads.length&&uploads[0].image.width*uploads[0].image.height>131072){
-    const map=uploads.shift();
-    warmup.push(()=>renderer.initTexture(map));
-  }
-  // Equirectangular conversion issues its own draw calls. Run it outside
-  // compile() so the nested render cannot invalidate the active light state.
-  if(reflections.size){
-    const generator=new T.PMREMGenerator(renderer);
-    const prepare=Array.from(reflections,([source,materials])=>()=>{
-      const target=generator.fromEquirectangular(source);
-      for(const m of materials){m.envMap=target.texture;m.needsUpdate=true}
+  for(const [finish,meshes] of coatings){
+    // Compile using a representative mesh without rendering the unfinished program.
+    warmup.push(()=>{
+      const mesh=meshes[0];
+      mesh.material=finish;
+      try{
+        if(renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile')){
+          renderer.compileAsync(mesh,camera,scene).then(()=>restorePaint(finish),()=>restorePaint(finish));
+        }else{
+          renderer.compile(mesh,camera,scene);
+          restorePaint(finish);
+        }
+      }finally{
+        if(coatings.has(finish))mesh.material=material;
+      }
     });
-    warmup.unshift(...prepare,()=>generator.dispose());
   }
+  // Submit the other shared variants over successive frames. Convert
+  // reflections outside compile(), before materials that sample them.
+  for(const obj of variants.values())if(!obj.material.envMap)warmup.push(()=>renderer.compile(obj,camera,scene));
+  for(const [source,materials] of reflections)warmup.push(()=>{
+    const generator=new T.PMREMGenerator(renderer);
+    const target=generator.fromEquirectangular(source);
+    for(const m of materials){m.envMap=target.texture;m.needsUpdate=true}
+    generator.dispose();
+  });
+  for(const obj of variants.values())if(obj.material.envMap)warmup.push(()=>renderer.compile(obj,camera,scene));
+  uploads.push(...[...textures].sort((a,b)=>b.image.width*b.image.height-a.image.width*a.image.height));
 }
-// The fence gates the rig reveal only. Keep drawing the ocean and moving
-// along the lead-in while shadows, reflections and shaders reach the GPU.
-const gl=renderer.getContext();
-let openingFence=null,cameraStep=0,orbitRamp=1;
-function preparingOpening(){
-  if(reveal<1&&pendingPrograms)return true;
-  if(!openingFence)return false;
-  const waiting=reveal<1&&gl.clientWaitSync(openingFence,0,0)===gl.TIMEOUT_EXPIRED;
-  if(!waiting){gl.deleteSync(openingFence);openingFence=null}
-  return waiting;
-}
+let cameraStep=0,orbitRamp=1;
 function coverDelta(now){
   // A slow frame should not cause a large displacement in the next one.
-  const dt=clamp(now-lastFrame,0,50);
+  const dt=clamp(now-lastFrame,0,reveal<1?100:50);
   cameraStep=cameraStep?cameraStep*.8+dt*.2:dt;
   return cameraStep;
 }
 function draw(now){
   requestAnimationFrame(draw);
   sampleFPS(now);
-  const waitingForGPU=preparingOpening();
   if(hubView()||view==='training'){(hubView()?hub:twin).draw(now);dirty=false;$('error').hidden=true;return}
   if(view==='tour'){
     // Give the browser a paint opportunity before submitting the first tour frame.
@@ -1109,7 +1123,7 @@ function draw(now){
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   if(reveal<1){
     orbitRamp=0;
-    if(!dirty&&!warmup.length&&!waitingForGPU)reveal=Math.min(1,reveal+coverDelta(now)/6400);
+    if(!dirty)reveal=Math.min(1,reveal+coverDelta(now)/6400);
   }else if(cover&&!pointers.size&&!reduced.matches&&!dirty){
     const dt=coverDelta(now);
     orbitRamp=Math.min(1,orbitRamp+dt/800);
@@ -1125,14 +1139,14 @@ function draw(now){
   camera.lookAt(focus);
   if(reveal<1){
     horizon(reveal,az,el,range);
-    if(warmup.length){
-      // CPU submission time can be tiny even when the GPU queue is full.
-      // Submit at most one task per frame and bound parallel compilation.
-      if(pendingPrograms<2)warmup.shift()();
-    }else if(!waitingForGPU&&uploads.length){
-      // Finish before the helipad enters view, even on slower displays.
+    if(reveal>.36&&pendingDeck){
+      const {tex}=pendingDeck;
+      finishDeck();
+      renderer.initTexture(tex);
+    }else if(reveal>.08&&warmup.length)warmup.shift()();
+    else if(reveal>.14&&uploads.length){
       let pixels=0;
-      for(let count=0;uploads.length&&pixels<131072&&count<5;count++){
+      while(uploads.length&&pixels<131072){
         const map=uploads.shift();
         renderer.initTexture(map);
         pixels+=map.image.width*map.image.height;
@@ -1141,10 +1155,6 @@ function draw(now){
   }
   if(cover)interior.visible=camera.position.y<50||camera.position.distanceToSquared(bridgeCenter)<2500;
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
-  if(reveal===0&&!warmup.length&&!openingFence&&gl.fenceSync){
-    openingFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-    gl.flush();
-  }
 }
 if(poster){
   $('tour').textContent=tr('Iniciar passeio');

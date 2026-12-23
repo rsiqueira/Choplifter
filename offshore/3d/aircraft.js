@@ -7,7 +7,7 @@ function offshoreHeli({T,heli,prim,box,bar,cyl,ball,finish}){
 
   // Painted sky, horizon and sea: enough environment for gloss without loading files.
   function canvasTexture(w,h,paint){
-    const el=document.createElement('canvas');el.width=w;el.height=h;paint(el.getContext('2d'));
+    const el=document.createElement('canvas');el.width=w;el.height=h;paint(el.getContext('2d',{willReadFrequently:true}));
     const tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;return tex;
   }
   const sky=canvasTexture(256,128,g=>{

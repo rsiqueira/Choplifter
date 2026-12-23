@@ -776,10 +776,10 @@ function briefingRoom({T,rig,box,bar,cyl,label,finish,prim,ball}){
   presenter.position.set(-24.82,38.04,20.6);
 }
 // Painted non-skid panels with seams, scuffs and stencilled deck markings.
-function deckSurface(T,rig,x,y,z,w,d,pad=false){
+function deckSurface(T,rig,x,y,z,w,d,pad=false,defer=false){
   const el=document.createElement('canvas'),n=pad?2048:1024;
   el.width=el.height=n;
-  const g=el.getContext('2d');
+  const g=el.getContext('2d',{willReadFrequently:true});
   let seed=71;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   if(pad){
@@ -817,11 +817,22 @@ function deckSurface(T,rig,x,y,z,w,d,pad=false){
     g.fillStyle='#031a2455';g.fillRect(0,i,n,2);
     g.fillStyle='#ffffff33';g.fillRect(0,i+2,n,1);
   }
-  for(let i=0;i<n*n*.065;i++){
-    g.fillStyle=rand()<.5?'#ffffff24':'#08050233';
-    g.fillRect(rand()*n,rand()*n,rand()*4,rand()*2);
-  }
   const tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
   const plane=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map:tex,alphaTest:.5,roughness:.88}));
   plane.rotation.x=-Math.PI/2;plane.position.set(x,y,z);plane.receiveShadow=true;rig.add(plane);
+  function applyWear(){
+    // Rasterize wear once, outside the octagonal clip. Hundreds of thousands
+    // of clipped canvas draws can otherwise stall the first WebGL frames.
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=256;
+    const grain=tile.getContext('2d',{willReadFrequently:true});
+    for(let i=0;i<256*256*.065;i++){
+      grain.fillStyle=rand()<.5?'#ffffff24':'#08050233';
+      grain.fillRect(rand()*256,rand()*256,rand()*4,rand()*2);
+    }
+    g.fillStyle=g.createPattern(tile,'repeat');g.fillRect(0,0,n,n);
+    tex.needsUpdate=true;
+  }
+  if(!defer)applyWear();
+  else return {tex,applyWear};
 }

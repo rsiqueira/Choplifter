@@ -11,7 +11,7 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   const black=0x151b21,orange=0xff5a16,white=0xe9e8df,dark=0x25323a,steel=0x82929a,silver=0xc3cccf,red=0xb9281b,blue=0x1d56a5,yellow=0xffba26;
   const group=(x=0,y=0,z=0,parent=rig)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
   const canvasTexture=(w,h,draw)=>{
-    const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
+    const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d',{willReadFrequently:true}));
     const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m;
   };
   // A small studio reflection makes glass, oil and polished metal readable.

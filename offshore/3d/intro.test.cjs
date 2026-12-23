@@ -18,16 +18,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await p.evaluate(simulate=>{
     const create=window.createHub;
     window.createHub=opts=>{window.world=opts.scene;window.cam=opts.camera;window.render=opts.renderer;
-      // Exercise backpressure on software GPUs without the parallel extension.
+      // Hold coating shaders on software GPUs without the parallel extension.
       if(simulate){
         const has=render.extensions.has.bind(render.extensions);
         render.extensions.has=name=>name==='KHR_parallel_shader_compile'||has(name);
-        window.queue=[];window.maxQueue=0;
+        window.queue=[];
         render.compileAsync=function(...args){
           this.compile(...args);
           return new Promise(resolve=>{
-            queue.push({at:window.step+3,resolve});
-            window.maxQueue=Math.max(window.maxQueue,queue.length);
+            queue.push({mesh:args[0],finish:args[0].material,resolve});
           });
         };
       }
@@ -57,9 +56,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   for(let i=1;i<times.length;i++)assert.ok(times[i]>times[i-1]&&times[i]-times[i-1]<.067);
   const lead=await p.evaluate(()=>window.lead);
   console.log('Ocean lead-in Z',lead);
-  assert.ok(lead.every((z,i)=>z<-94*Math.cos(.42)&&(!i||z>lead[i-1]&&z-lead[i-1]<.6)),
+  assert.ok(lead.every((z,i)=>z<-45*Math.cos(.42)&&(!i||z>lead[i-1]&&z-lead[i-1]<.6)),
     'Camera moves smoothly over open water throughout construction');
-  let ready;
+
   const shaderCounts=[],textureCounts=[],track=[];
   for(const n of [0,36,58,76,96,130]){
     const [xyz,png,programs,textures]=await p.evaluate(n=>{
@@ -73,32 +72,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     if(n<130)track.push(xyz);
     if(n===0){
       assert.ok(xyz[2]>lead.at(-1)&&xyz[2]-lead.at(-1)<.6,'No jump at scene handoff');
-      // Run the real warm-up, yielding between frames for the GPU fence.
-      await p.evaluate(()=>{
-        window.warmTrack=[];window.calls=0;window.peak=0;window.asyncCalls=0;
-        const compile=render.compile,parallel=render.compileAsync;
-        render.compile=function(...args){window.calls++;return compile.apply(this,args)};
-        if(parallel)render.compileAsync=function(...args){window.asyncCalls++;return parallel.apply(this,args)};
-      });
-      await p.waitForFunction(()=>{
-        frame(start+3000+50*window.step++);
-        window.peak=Math.max(window.peak,window.calls);window.calls=0;
-        while(window.queue?.[0]?.at<=window.step)queue.shift().resolve();
-        warmTrack.push(cam.position.z);
-        if(cam.position.z<-94*Math.cos(.42))return false;
-        window.start+=50*(window.step-2);window.step=2;
-        return true;
-      },null,{polling:30,timeout:90000});
-      const [warm,peak,parallel,asyncCalls]=await p.evaluate(()=>[warmTrack,window.peak,
-        !!render.compileAsync&&render.extensions.has('KHR_parallel_shader_compile'),window.asyncCalls]);
-      console.log('Peak submissions per frame, parallel, async requests',peak,parallel,asyncCalls);
-      assert.equal(peak,1);
-      assert.equal(asyncCalls>0,parallel);
-      if(process.env.SIMULATE_PARALLEL)assert.deepEqual(await p.evaluate(()=>[maxQueue,queue.length]),[2,0]);
-      assert.ok(warm.every((z,i)=>z>(i?warm[i-1]:xyz[2])),'Camera keeps moving during GPU preparation');
-      ready=await p.evaluate(()=>render.info.programs.length);
-      console.log('Programs ready before rig reveal',ready);
-
+    }
+    if(n===36){
+      assert.ok(xyz[2]>0,'Camera must advance even with all coating programs pending');
+      if(process.env.SIMULATE_PARALLEL){
+        assert.equal(await p.evaluate(()=>queue.filter(q=>q.mesh.material!==q.finish).length),3);
+        await p.evaluate(()=>queue.forEach(q=>q.resolve()));
+        assert.ok(await p.evaluate(()=>queue.every(q=>q.mesh.material===q.finish)));
+      }
     }
     if(n===130)assert.ok(xyz[2]>160);
     if(process.env.PREVIEW)fs.writeFileSync('sunrise-'+n+'.png',Buffer.from(png,'base64'));
@@ -111,7 +92,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       'Opening camera stays on one inclined line');
   }
   console.log('Shader counts during pullback',shaderCounts);
-  assert.ok(shaderCounts[1]-ready<=2,'Prepare shaders before rig reveal');
   assert.ok(shaderCounts.at(-1)-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
   console.log('Textures during pullback',textureCounts);
   assert.ok(textureCounts.at(-1)-textureCounts[3]<=3,'Avoid texture uploads at the helipad');
