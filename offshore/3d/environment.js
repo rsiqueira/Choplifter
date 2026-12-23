@@ -43,11 +43,12 @@ function buildSea(T,group){
     const mesh=new T.Mesh(geo,mat);group.add(mesh);return mesh;
   }
   const sky=surface(new T.SphereGeometry(3600,32,16),`
+    uniform sampler2D coast;
     void main(){
       vec3 ray=normalize(pos-cameraPosition);
       float h=max(0.,ray.y),s=max(0.,dot(normalize(solar),ray));
       vec2 uv=ray.xz/(h+.025)*.73;
-      float n=cloud(uv+vec2(t*.009,0.));
+      float n=(h>.005||dusk>0.)?cloud(uv+vec2(t*.009,0.)):0.;
       vec3 c=vec3(0.);
       if(dusk<1.){
         c=sky(ray);
@@ -74,14 +75,66 @@ function buildSea(T,group){
         night+=.76*weight.x*weight.y*smoothstep(.976,1.,hash(floor(star)))*smoothstep(.05,.27,h);
         c=mix(c,night,pow(dusk,.74));
       }
+      // Project a fixed strip of land onto the northern edge of the water.
+      if(ray.z<-.82 && ray.y<.04 && dusk<1.){
+        float altitude=ray.y-cameraPosition.y*ray.z/(2550.+cameraPosition.z);
+        vec3 ridge=texture2D(coast,vec2((ray.x+.045)/.78+.5,.5)).rgb;
+        vec2 cover=1.-smoothstep(vec2(-.0008),vec2(.0008),altitude-ridge.rg*.032);
+        vec3 rock=mix(vec3(.25,.39,.49),vec3(.38,.29,.35),evening);
+        c=mix(c,rock,.40*ridge.b*(1.-dusk)*cover.x);
+        c=mix(c,rock*.74,.46*ridge.b*(1.-dusk)*cover.y);
+      }
       gl_FragColor=vec4(c,1.);
     }`,T.BackSide);
+  // Bake both silhouettes and the haze once, rather than sampling five
+  // octaves of terrain noise per pixel. Clamp the ends to open sea.
+  const profile=new Uint8Array(1024*4);
+  function ridge(x,seed){
+    const sample=i=>{
+      const v=Math.sin(i*71.3+seed*43.7)*4153.42;
+      return v-Math.floor(v);
+    };
+    const i=Math.floor(x);
+    return T.MathUtils.lerp(sample(i),sample(i+1),T.MathUtils.smoothstep(x-i,0,1));
+  }
+  for(let i=0;i<1024;i++){
+    const x=(i/1023-.5)*.78;
+    const haze=1-T.MathUtils.smoothstep(Math.abs(x),.14,.389);
+    profile[4*i]=haze*(32+112*ridge(x*15,4)+48*ridge(x*47,7)+16*ridge(x*163,1));
+    profile[4*i+1]=haze*(24+72*ridge(x*23,2)+16*ridge(x*98,5));
+    profile[4*i+2]=haze*255;
+  }
+  const coast=new T.DataTexture(profile,1024,1);
+  coast.minFilter=coast.magFilter=T.LinearFilter;coast.needsUpdate=true;
+  sky.material.uniforms.coast={value:coast};
   sky.material.extensions.derivatives=true;
+  // Shared texels and hardware interpolation keep wave slopes continuous
+  // at cell boundaries, independent of the driver's floating point hash.
+  const size=256,field=new Uint8Array(size*size);
+  const fract=x=>x-Math.floor(x);
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    const x=fract((i-size/2)*.1031),y=fract((j-size/2)*.1031);
+    const k=x*(y+33.33)+y*(x+33.33)+x*(x+33.33);
+    field[j*size+i]=Math.round(255*fract((x+y+2*k)*(x+k)));
+  }
+  const waves=new T.DataTexture(field,size,size,T.RedFormat);
+  waves.wrapS=waves.wrapT=T.RepeatWrapping;
+  waves.minFilter=waves.magFilter=T.LinearFilter;
+  waves.needsUpdate=true;
   const water=surface(new T.PlaneGeometry(5100,5100),`
+    uniform sampler2D waves;
+    float swell(vec2 p){
+      vec2 f=fract(p);
+      vec2 uv=p-f+f*f*(3.-2.*f);
+      return texture2D(waves,(uv+.5)/256.+.5).r;
+    }
+    float ripple(vec2 p){
+      return texture2D(waves,(p+.5)/256.+.5).r;
+    }
     float wave(vec2 p){
-      float a=noise(p*.26+vec2(t*.32,t*.09));
+      float a=swell(p*.26+vec2(t*.32,t*.09));
       p=mat2(.72,-.67,.67,.72)*p;
-      return a+.5*noise(p*.71-vec2(.1,t*.5))+.17*noise(p*1.9+t*.64)+.09*noise(p*4.-t*.76);
+      return a+.5*swell(p*.71-vec2(.1,t*.5))+.17*ripple(p*1.9+t*.64)+.09*ripple(p*4.-t*.76);
     }
     void main(){
       vec3 eye=normalize(cameraPosition-pos);
@@ -126,6 +179,7 @@ function buildSea(T,group){
     }`,T.FrontSide);
   // Populate depth with opaque models first. Hidden fragments can skip the
   // procedural waves and clouds, including the sky behind the sea.
+  water.material.uniforms.waves={value:waves};
   water.renderOrder=1;
   sky.renderOrder=2;
   water.rotation.x=-Math.PI/2;
