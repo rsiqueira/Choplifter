@@ -72,10 +72,13 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const updateSea=buildSea(T,sea);
 // Begin north of the rig facing out to sea. Back up above the mast,
 // then join the original orbit with the same heading and pitch.
-let reveal=1,tourFrames=0;
+let reveal=1,tourFrames=0,openingSeconds=0;
 function horizon(progress,yaw=-.42,pitch=.23,zoom=205){
-  const blend=T.MathUtils.smoothstep(progress,0,1);
   const radius=zoom*Math.max(1,1.34/camera.aspect);
+  // Extend the same track out over open water. The lead-in approaches the
+  // original start asymptotically, so even a long warm-up cannot expose the rig.
+  const lead=reduced.matches?0:38*Math.exp(-openingSeconds/5);
+  const blend=T.MathUtils.lerp(-lead/(94+radius*cos(pitch)),1,T.MathUtils.smoothstep(progress,0,1));
   // A single inclined dolly track. Height and horizontal displacement
   // use the same easing so the climb never flattens or reverses mid-shot.
   const distance=T.MathUtils.lerp(-94,radius*cos(pitch),blend);
@@ -88,7 +91,11 @@ function horizon(progress,yaw=-.42,pitch=.23,zoom=205){
 let seaTick,seaSeconds=0;
 function coverSeconds(now){
   if(seaTick===undefined)seaSeconds=now/1000;
-  else seaSeconds+=clamp(now-seaTick,0,66)/1000;
+  else{
+    const dt=clamp(now-seaTick,0,66)/1000;
+    seaSeconds+=dt;
+    if(!reduced.matches)openingSeconds+=dt;
+  }
   seaTick=now;
   return seaSeconds;
 }
@@ -1027,7 +1034,16 @@ if(poster&&view==='water'&&!reduced.matches)reveal=0;
 // Prepare one representative of each shader variant before the corresponding
 // meshes fill the view. Keep the real geometry, light set and fog for compilation.
 const warmup=[],uploads=[];
+let pendingPrograms=0;
 if(reveal<1){
+  const parallel=renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile');
+  function prepareMaterial(obj){
+    if(!parallel)return renderer.compile(obj,camera,scene);
+    pendingPrograms++;
+    renderer.compileAsync(obj,camera,scene)
+      .catch(error=>console.warn('Shader warm-up failed',error))
+      .finally(()=>pendingPrograms--);
+  }
   const variants=new Set(),reflections=new Map(),textures=new Set();
   scene.traverseVisible(obj=>{
     const m=obj.material;
@@ -1040,9 +1056,9 @@ if(reveal<1){
     const key=[m.type,m.customProgramCacheKey(),m.side,m.transparent,m.vertexColors,
       !!m.map,!!m.envMap,!!m.alphaTest,!!obj.isInstancedMesh,!!obj.instanceColor,
       !!obj.geometry.attributes.color,m.isShaderMaterial?m.fragmentShader:''].join('|');
-    if(!variants.has(key)){variants.add(key);warmup.push(()=>renderer.compile(obj,camera,scene))}
+    if(!variants.has(key)){variants.add(key);warmup.push(()=>prepareMaterial(obj))}
   });
-  // Upload large deck markings before motion. Stream the small signs later.
+  // Upload large deck markings before the rig enters view. Stream the small signs later.
   uploads.push(...[...textures].sort((a,b)=>b.image.width*b.image.height-a.image.width*a.image.height));
   while(uploads.length&&uploads[0].image.width*uploads[0].image.height>131072){
     const map=uploads.shift();
@@ -1059,11 +1075,12 @@ if(reveal<1){
     warmup.unshift(...prepare,()=>generator.dispose());
   }
 }
-// Keep the camera at the horizon until the first shadow pass, reflections
-// and shader setup have reached the GPU. Poll without blocking input.
+// The fence gates the rig reveal only. Keep drawing the ocean and moving
+// along the lead-in while shadows, reflections and shaders reach the GPU.
 const gl=renderer.getContext();
 let openingFence=null,cameraStep=0,orbitRamp=1;
 function preparingOpening(){
+  if(reveal<1&&pendingPrograms)return true;
   if(!openingFence)return false;
   const waiting=reveal<1&&gl.clientWaitSync(openingFence,0,0)===gl.TIMEOUT_EXPIRED;
   if(!waiting){gl.deleteSync(openingFence);openingFence=null}
@@ -1078,7 +1095,7 @@ function coverDelta(now){
 function draw(now){
   requestAnimationFrame(draw);
   sampleFPS(now);
-  if(preparingOpening()){lastFrame=now;return}
+  const waitingForGPU=preparingOpening();
   if(hubView()||view==='training'){(hubView()?hub:twin).draw(now);dirty=false;$('error').hidden=true;return}
   if(view==='tour'){
     // Give the browser a paint opportunity before submitting the first tour frame.
@@ -1092,7 +1109,7 @@ function draw(now){
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   if(reveal<1){
     orbitRamp=0;
-    if(!dirty&&!warmup.length)reveal=Math.min(1,reveal+coverDelta(now)/6400);
+    if(!dirty&&!warmup.length&&!waitingForGPU)reveal=Math.min(1,reveal+coverDelta(now)/6400);
   }else if(cover&&!pointers.size&&!reduced.matches&&!dirty){
     const dt=coverDelta(now);
     orbitRamp=Math.min(1,orbitRamp+dt/800);
@@ -1109,13 +1126,13 @@ function draw(now){
   if(reveal<1){
     horizon(reveal,az,el,range);
     if(warmup.length){
-      // Spread preparation over the still horizon, keeping the sea moving.
-      const deadline=performance.now()+5;
-      do{warmup.shift()()}while(warmup.length&&performance.now()<deadline);
-    }else if(uploads.length){
+      // CPU submission time can be tiny even when the GPU queue is full.
+      // Submit at most one task per frame and bound parallel compilation.
+      if(pendingPrograms<2)warmup.shift()();
+    }else if(!waitingForGPU&&uploads.length){
       // Finish before the helipad enters view, even on slower displays.
       let pixels=0;
-      while(uploads.length&&pixels<131072){
+      for(let count=0;uploads.length&&pixels<131072&&count<5;count++){
         const map=uploads.shift();
         renderer.initTexture(map);
         pixels+=map.image.width*map.image.height;
@@ -1124,7 +1141,7 @@ function draw(now){
   }
   if(cover)interior.visible=camera.position.y<50||camera.position.distanceToSquared(bridgeCenter)<2500;
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
-  if(reveal===0&&!warmup.length&&gl.fenceSync){
+  if(reveal===0&&!warmup.length&&!openingFence&&gl.fenceSync){
     openingFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
     gl.flush();
   }

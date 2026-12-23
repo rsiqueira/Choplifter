@@ -10,21 +10,39 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
-    window.step=0;window.ticks=[];
+    window.step=0;window.ticks=[];window.lead=[];
     window.requestAnimationFrame=fn=>{window.frame=fn;return 1};
   });
   await p.goto(require('node:url').pathToFileURL(file).href,{timeout:90000});
   await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
-  await p.evaluate(()=>{
+  await p.evaluate(simulate=>{
     const create=window.createHub;
-    window.createHub=opts=>{window.world=opts.scene;window.cam=opts.camera;window.render=opts.renderer;return create(opts)};
+    window.createHub=opts=>{window.world=opts.scene;window.cam=opts.camera;window.render=opts.renderer;
+      // Exercise backpressure on software GPUs without the parallel extension.
+      if(simulate){
+        const has=render.extensions.has.bind(render.extensions);
+        render.extensions.has=name=>name==='KHR_parallel_shader_compile'||has(name);
+        window.queue=[];window.maxQueue=0;
+        render.compileAsync=function(...args){
+          this.compile(...args);
+          return new Promise(resolve=>{
+            queue.push({at:window.step+3,resolve});
+            window.maxQueue=Math.max(window.maxQueue,queue.length);
+          });
+        };
+      }
+      return create(opts);
+    };
     window.start=performance.now()+100;
     const original=THREE.Mesh.prototype.onBeforeRender;
     THREE.Mesh.prototype.onBeforeRender=function(...args){
-      if(this.material.uniforms?.waves)ticks.push(this.material.uniforms.t.value);
+      if(this.material.uniforms?.waves){
+        ticks.push(this.material.uniforms.t.value);
+        lead.push(args[2].position.z);
+      }
       original.apply(this,args);
     };
-  });
+  },!!process.env.SIMULATE_PARALLEL);
   for(let i=0;i<24;i++){
     const ready=await p.evaluate(i=>{
       if(window.cam)return true;
@@ -37,6 +55,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const times=await p.evaluate(()=>ticks);
   assert.ok(times.length>=6);
   for(let i=1;i<times.length;i++)assert.ok(times[i]>times[i-1]&&times[i]-times[i-1]<.067);
+  const lead=await p.evaluate(()=>window.lead);
+  console.log('Ocean lead-in Z',lead);
+  assert.ok(lead.every((z,i)=>z<-94*Math.cos(.42)&&(!i||z>lead[i-1]&&z-lead[i-1]<.6)),
+    'Camera moves smoothly over open water throughout construction');
   let ready;
   const shaderCounts=[],textureCounts=[],track=[];
   for(const n of [0,36,58,76,96,130]){
@@ -50,16 +72,32 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     shaderCounts.push(programs);textureCounts.push(textures);
     if(n<130)track.push(xyz);
     if(n===0){
-      assert.ok(xyz[2]<-60);
+      assert.ok(xyz[2]>lead.at(-1)&&xyz[2]-lead.at(-1)<.6,'No jump at scene handoff');
       // Run the real warm-up, yielding between frames for the GPU fence.
-      await p.waitForFunction(z=>{
+      await p.evaluate(()=>{
+        window.warmTrack=[];window.calls=0;window.peak=0;window.asyncCalls=0;
+        const compile=render.compile,parallel=render.compileAsync;
+        render.compile=function(...args){window.calls++;return compile.apply(this,args)};
+        if(parallel)render.compileAsync=function(...args){window.asyncCalls++;return parallel.apply(this,args)};
+      });
+      await p.waitForFunction(()=>{
         frame(start+3000+50*window.step++);
-        if(cam.position.z===z)return false;
+        window.peak=Math.max(window.peak,window.calls);window.calls=0;
+        while(window.queue?.[0]?.at<=window.step)queue.shift().resolve();
+        warmTrack.push(cam.position.z);
+        if(cam.position.z<-94*Math.cos(.42))return false;
         window.start+=50*(window.step-2);window.step=2;
         return true;
-      },xyz[2],{polling:30,timeout:90000});
+      },null,{polling:30,timeout:90000});
+      const [warm,peak,parallel,asyncCalls]=await p.evaluate(()=>[warmTrack,window.peak,
+        !!render.compileAsync&&render.extensions.has('KHR_parallel_shader_compile'),window.asyncCalls]);
+      console.log('Peak submissions per frame, parallel, async requests',peak,parallel,asyncCalls);
+      assert.equal(peak,1);
+      assert.equal(asyncCalls>0,parallel);
+      if(process.env.SIMULATE_PARALLEL)assert.deepEqual(await p.evaluate(()=>[maxQueue,queue.length]),[2,0]);
+      assert.ok(warm.every((z,i)=>z>(i?warm[i-1]:xyz[2])),'Camera keeps moving during GPU preparation');
       ready=await p.evaluate(()=>render.info.programs.length);
-      console.log('Programs ready at first camera movement',ready);
+      console.log('Programs ready before rig reveal',ready);
 
     }
     if(n===130)assert.ok(xyz[2]>160);
@@ -73,7 +111,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       'Opening camera stays on one inclined line');
   }
   console.log('Shader counts during pullback',shaderCounts);
-  assert.ok(shaderCounts[1]-ready<=2,'Prepare shaders before first camera movement');
+  assert.ok(shaderCounts[1]-ready<=2,'Prepare shaders before rig reveal');
   assert.ok(shaderCounts.at(-1)-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
   console.log('Textures during pullback',textureCounts);
   assert.ok(textureCounts.at(-1)-textureCounts[3]<=3,'Avoid texture uploads at the helipad');
