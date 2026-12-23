@@ -25,7 +25,7 @@ function controlRoom({T,monitors,rig,interior,V,prim,ball,box,cyl,bar,label,fini
             gl_FragColor=vec4(c,1.);
             #include <colorspace_fragment>
           }`
-      }));glass.position.set(x,44,24.66);rig.add(glass);
+      }));glass.name='bridgeGlass';glass.position.set(x,44,24.66);rig.add(glass);
     }
     for(let j=0;j<2;j++)box(0x204357,-41.56,44,19+s*(2+j*2),.12,1.4,1.6);
   }
@@ -248,7 +248,7 @@ function controlRoom({T,monitors,rig,interior,V,prim,ball,box,cyl,bar,label,fini
         #include <colorspace_fragment>
       }`
   }));
-  pane.position.set(0,portY,portZ);pane.rotation.y=facing;leaf.add(pane);
+  pane.name='portGlass';pane.position.set(0,portY,portZ);pane.rotation.y=facing;leaf.add(pane);
   const trim=new T.TorusGeometry(.248,.025,8,56);
   const seal=new T.TorusGeometry(.22,.009,6,56);
   for(const s of [-1,1]){

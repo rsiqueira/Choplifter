@@ -698,6 +698,7 @@ for(const i of signs)for(const j of signs)for(let k=0;k<4;k++)
 finish(collars);
 // Local water lighting only on the riser batches. Keep the remote moorings inexpensive.
 const waterTime={value:0},subsea=material.clone();
+subsea.userData.subsea=true;
 subsea.onBeforeCompile=shader=>{
   shader.uniforms.waterTime=waterTime;
   shader.uniforms.grainMap={value:paint.grain};

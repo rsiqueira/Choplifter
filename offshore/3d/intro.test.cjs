@@ -7,6 +7,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const b=await chromium.launch({args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
   const p=await b.newPage({viewport:{width:960,height:560}}),errors=[];
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
     window.step=0;window.ticks=[];
@@ -84,17 +85,34 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.ok(!await p.isVisible('#graphics'));
   assert.deepEqual(await p.evaluate(()=>['HORIZONTE','ALVORADA','MAR AZUL'].map(name=>
     world.getObjectByName(name).children.filter(o=>o.material?.map?.image?.width===512).length>=2)),[true,true,true]);
+  const counts=()=>p.evaluate(()=>[render.info.programs.length,render.info.memory.textures,render.info.memory.geometries]);
+  const before=await counts();
   await p.locator('#fps button').last().evaluate(b=>b.click());
+  await p.waitForFunction(()=>document.querySelector('#graphics .samples')?.ariaBusy==='false',null,{polling:100,timeout:90000});
+  const captions=await p.locator('#graphics .samples button').allTextContents();
+  console.log('Shader samples',captions.length,'resources',before,await counts());
+  assert.deepEqual(await counts(),before);
+  for(const text of ['Céu e nuvens','Reflexos nas ondas','Chama do queimador','Luzes noturnas','Vidro','Vigia','MeshPhongMaterial'])
+    assert.ok(captions.some(c=>c.includes(text)),text);
+  const standard=await p.evaluate(()=>render.info.programs.filter(p=>p.type==='MeshStandardMaterial').map(p=>p.id));
+  console.log('Standard material programs',standard);
+  assert.ok(standard.length>1);
+  for(const id of standard)assert.ok(captions.some(c=>c.startsWith('#'+id+' · MeshStandardMaterial')),String(id));
+  assert.equal(await p.locator('#graphics pre,#graphics code,#graphics details').count(),0);
+  assert.doesNotMatch(await p.textContent('#graphics'),/void main|gl_FragColor/);
   const effects=await p.locator('#graphics canvas').evaluateAll(list=>list.map(c=>c.toDataURL()));
-  assert.equal(effects.length,3);
   for(const effect of effects)assert.ok(effect.length>10000);
   if(process.env.SAVE_EFFECTS)effects.forEach((url,i)=>fs.writeFileSync('effect-'+i+'.png',Buffer.from(url.split(',')[1],'base64')));
-  assert.equal(await p.locator('#graphics details').count(),await p.evaluate(()=>render.info.programs.length));
-  await p.locator('#graphics summary').first().evaluate(b=>b.click());
-  await p.waitForSelector('#graphics pre',{state:'attached',timeout:10000});
-  for(const source of await p.locator('#graphics pre').allTextContents())assert.match(source,/void main/);
+  await p.locator('#graphics .samples button').last().evaluate(b=>b.click());
+  assert.ok(await p.isVisible('#graphics .large'));
   await p.keyboard.press('Escape');
   await p.waitForSelector('#graphics',{state:'hidden',timeout:2000});
+  await p.locator('#fps button').last().evaluate(b=>b.click());
+  await p.waitForFunction(()=>document.querySelector('#graphics .samples canvas'),null,{polling:20});
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>!document.querySelector('#graphics').open&&!document.querySelector('#graphics .samples'),null,{polling:50});
+  await p.waitForFunction(expected=>render.info.memory.textures===expected,before[1],{polling:50});
+  assert.deepEqual(await counts(),before);
   await p.keyboard.press('?');
   assert.ok(!await p.isVisible('#fps'));
   assert.deepEqual(errors,[]);console.log('Live sea and orbit OK');

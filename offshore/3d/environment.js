@@ -438,6 +438,7 @@ function nightLighting(T,sea){
         gl_FragColor=vec4(col*f,1.);
       }`
   })));
+  lamps.children[0].name='nightLights';
   const pane=new T.MeshBasicMaterial({transparent:true,color:0xffdc98});
   const windows=new T.InstancedMesh(new T.BoxGeometry(),pane,160),m=new T.Object3D();
   let count=0;
