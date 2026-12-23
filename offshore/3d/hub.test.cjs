@@ -28,6 +28,37 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await click('#twin');await step();
     await p.waitForFunction(()=>!document.getElementById('hub').hidden,null,{polling:50,timeout:60000});
     await step();await p.waitForSelector('#poster',{state:'detached'});await shot('map');
+    const advanceDemo=n=>p.evaluate(n=>{
+      const r=window.hubRenderer,render=r.render;r.render=()=>{};
+      try{while(n--)frame(window.testTime+=100)}finally{r.render=render}
+    },n);
+    assert.ok(await p.isVisible('#demo'));
+    await advanceDemo(40);assert.ok(await p.isVisible('#demoPointer'));
+    await advanceDemo(64);await shot('remote');
+    assert.match(await p.textContent('#assetCode'),/P-202/);
+    assert.match(await p.textContent('#captionTitle'),/Acompanhamento remoto/);
+    await advanceDemo(64);
+    const mid=await p.evaluate(()=>hubCamera.position.z);
+    assert.ok(mid>42.06&&mid<44.37,'Camera moves toward the gauges');
+    await advanceDemo(16);await shot('demo-gauges');
+    assert.ok(Math.abs(await p.evaluate(()=>hubCamera.position.z)-42.06)<.01);
+    await advanceDemo(80);await shot('demo-help');
+    assert.ok(await p.isVisible('#metricHelp'));
+    assert.match(await p.textContent('#meaning'),/mancal/);
+    await advanceDemo(140);
+    const names=['Motor','Acoplamento','Eixo','Rolamento','Selo mecânico','Rotor','Carcaça'];
+    for(let i=0;i<names.length;i++){
+      if(i)await advanceDemo(30);
+      assert.equal(await p.textContent('#partName'),names[i]);
+      assert.equal(await p.textContent('#partTag'),names[i]);
+      if(i===3)await shot('demo-bearing');
+    }
+    await advanceDemo(47);assert.ok(+await p.inputValue('#spread')===0);
+    await advanceDemo(23);await p.waitForSelector('#assetInfo');await shot('demo-end');
+    assert.match(await p.textContent('#captionTitle'),/inspeção/);
+    await click('#backMap');await p.waitForSelector('#overview');await step();
+    assert.ok(await p.isHidden('#demo'));
+    await click('#replayDemo');await step();
     await click('#pins .hot');await shot('pump');
     const first=await p.getAttribute('#series','points');
     await step();await step();await step();await step();await step();await step();
@@ -36,7 +67,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     assert.match(await p.textContent('#history'),/Vazão/);
     await click('#stats button:nth-child(1)');await p.waitForSelector('#metricHelp[open]');
     await p.keyboard.press('Escape');assert.ok(await p.isVisible('#assetInfo'));
-    await click('#gaugeView');await shot('gauges');await click('#gaugeView');
+    await click('#gaugeView');await advanceDemo(18);await shot('gauges');await click('#gaugeView');
     await p.evaluate(()=>{const el=document.querySelector('#past');el.value=-480;el.dispatchEvent(new Event('input'))});
     assert.match(await p.textContent('#assetCode'),/NORMAL/);
     await click('#guideBtn');await click('#examples button:nth-child(2)');await shot('flow');

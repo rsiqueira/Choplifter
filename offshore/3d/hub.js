@@ -98,7 +98,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     [['Velocidade de giro da antena.',23,25],['Escala de distância selecionada no radar.',12,12]],
     [['Vazão de gás enviada à tocha.',75,95],['Velocidade do vento junto à torre.',14,20]]
   ];
-  function explain(n){
+  function explain(n,source){
     const [name,unit]=assets[index].metrics[n],m=+$('past').value;
     const [description,min,max,hint]=index<4?notes[n]:extra[index-4][n];
     const v=reading(index,n,m);
@@ -108,13 +108,25 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       (v<min||v>max?' · fora da referência':' · dentro da referência');
     $('reference').textContent=(index<4?'Em regime estável, sob a mesma carga':'Nesta cena')+' esperamos '+format(min)+(max===min?'':' a '+format(max))+' '+unit+'.';
     $('interpretation').textContent=hint||'Uma mudança pode refletir outra condição de operação. Compare com a atividade e o histórico.';
-    $('metricHelp').showModal();
+    const dialog=$('metricHelp');
+    const from=source.getBoundingClientRect();
+    dialog.showModal();
+    const to=dialog.getBoundingClientRect();
+    if(!reduced.matches){
+      const dx=from.left+from.width/2-to.left-to.width/2;
+      const dy=from.top+from.height/2-to.top-to.height/2;
+      dialog.animate([{opacity:.5,transform:'translate('+dx+'px,'+dy+'px) scale(.06)'},
+        {opacity:1,transform:'translate(0,0) scale(1)'}],{duration:460,easing:'cubic-bezier(.18,.74,.22,1)'});
+    }
   }
+  let selected=0;
   function part(i){
+    selected=i;
     const item=model.parts[i].userData;
     $('partName').textContent=item.name;$('partInfo').textContent=item.text;
     [...$('parts').children].forEach((b,j)=>b.classList.toggle('chosen',i===j));model.select(i);
   }
+  let gaugeProgress=0;
   function gauges(on){
     closeup=on;zoom=1;yaw=pitch=0;
     $('gaugeView').textContent=on?'← Ver bomba inteira':'Aproximar manômetros';
@@ -138,6 +150,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   function toMap(){
     const depth=current()?.depth||0;
     if(depth>1&&history.state.root==='map')history.go(1-depth);
+    else if(ui.hidden)choose('twin');
     else open('map');
   }
   function leave(){
@@ -146,6 +159,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     if(depth)history.go(-depth);
   }
   addEventListener('popstate',()=>{
+    if(!returning)stopDemo();
+    returning=false;
     const state=current();
     if($('metricHelp').open)$('metricHelp').close();
     if(!state){
@@ -167,7 +182,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('backAsset').hidden=view!=='assembly';
     $('backMap').hidden=view!=='asset';
     $('mapBtn').textContent=view==='map'?'Mapa':'← Mapa';
-    gauges(false);
+    $('partTag').hidden=true;
+    gaugeProgress=0;gauges(false);
     mode=view;index=id;chat=withChat;stamp=-1;yaw=pitch=0;zoom=1;keys.clear();
     pins.forEach(pin=>pin.hidden=true);
     const walk=mode==='walk',inside=mode==='assembly';
@@ -200,7 +216,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       $('stats').replaceChildren();
       a.metrics.forEach(([label],n)=>{
         const cell=document.createElement('div');const help=document.createElement('button');
-        help.textContent='?';help.setAttribute('aria-label','Entender '+label);help.onclick=()=>explain(n);
+        help.textContent='?';help.setAttribute('aria-label','Entender '+label);help.onclick=()=>explain(n,help);
         cell.append(help,label,document.createElement('b'));$('stats').append(cell);
       });
       $('trendTools').hidden=$('gaugeView').hidden=id>=4;
@@ -379,28 +395,146 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       pin.textContent=cluster?'▲ P-202':asset.id;
     });
   }
+  // One clock drives the explanatory overlay, scroll position and cursor.
+  const demo=$('demo'),caption=$('caption'),pointer=$('demoPointer');
+  const rows=[...$('assetList').children];
+  let nextStep=0,returning=false,elapsed=0,highlight,captionKey,clickAge,px,py;
+  function pointAt(el){
+    if(highlight===el)return;
+    highlight?.classList.remove('demoFocus');
+    highlight=el;
+    highlight?.classList.add('demoFocus');
+  }
+  function stopDemo(){
+    demo.hidden=true;pointAt(null);
+  }
+  function beginDemo(){
+    nextStep=0;returning=false;$('skipDemo').textContent='Pular demonstração';
+    elapsed=0;highlight=captionKey=null;clickAge=1;
+    px=innerWidth*.49;py=innerHeight*.52;
+    demo.hidden=false;pointer.hidden=true;
+  }
+  $('skipDemo').onclick=stopDemo;
+  $('replayDemo').onclick=()=>{open('map');beginDemo()};
+  function interrupt(e){
+    if(demo.hidden||e.target===$('skipDemo')||e.key==='?')return;
+    stopDemo();
+  }
+  for(const event of ['pointerdown','wheel','keydown'])addEventListener(event,interrupt,true);
+  function explainStep(title,body,target,rect,mobile){
+    if(captionKey!==title){
+      captionKey=title;
+      $('captionTitle').textContent=title;
+      $('captionBody').textContent=body;
+    }
+    const w=caption.offsetWidth,h=caption.offsetHeight;
+    $('demoArrow').style.display=target?'':'none';
+    const aim=(target||desk).getBoundingClientRect();
+    const endY=clamp(aim.top+aim.height/2,rect.top+14,rect.bottom-14);
+    if(mobile){
+      const x=Math.max(8,(innerWidth-w)/2),y=mode==='map'?Math.max(66,rect.top-h-44):105;
+      caption.style.left=x+'px';caption.style.top=y+'px';
+      $('demoArrow').style.display=mode==='map'?'':'none';
+      $('demoLine').setAttribute('d','M'+(x+w*.65)+' '+(y+h)+' L'+(x+w*.65)+' '+(rect.top-6));
+    }else{
+      const x=Math.max(8,rect.left-w-Math.min(136,innerWidth*.095));
+      const y=68;
+      caption.style.left=x+'px';caption.style.top=y+'px';
+      $('demoLine').setAttribute('d','M'+(x+w)+' '+(y+h*.5)+' L'+(rect.left-6)+' '+endY);
+    }
+  }
+  // The list is scanned first. Times below are seconds from the map opening.
+  const steps=[
+    [9.5,()=>rows[1]],
+    [16.2,()=>$('gaugeView')],
+    [22,()=>$('gaugeView')],
+    [26,()=>$('stats').children[1].querySelector('button')],
+    [35,()=>$('metricHelp').querySelector('button')],
+    [38,()=>$('inside')],
+    ...Array.from({length:7},(_,i)=>[40+3*i,()=>$('parts').children[i]]),
+    [61,()=>$('assemble')],
+    [65,()=>$('backAsset')]
+  ];
+  function demonstrate(dt,rect,mobile){
+    elapsed+=dt;clickAge+=dt;
+    let dest=null;
+    const step=steps[nextStep];
+    if(mode==='map'){
+      const row=Math.floor((elapsed-1.6)/.72);
+      if(row>=0)dest=rows[row<rows.length?row:1];
+      if(row<rows.length)explainStep('Sistemas e equipamentos monitorados','O mapa reúne oito ativos. O alerta em amarelo indica qual deles merece atenção.', $('overview').querySelector('h2'),rect,mobile);
+      else explainStep('Alerta na Bomba 2','A vibração da P-202 aumentou. Vamos conferir as leituras.',rows[1],rect,mobile);
+    }else if(mode==='assembly'){
+      yaw=.26*Math.sin((elapsed-38)*.26);
+      explainStep('Detalhes técnicos internos','A vista explodida mostra onde cada peça fica e qual é a sua função.', $('partName'),rect,mobile);
+    }else if(!step){
+      explainStep('Do alerta à inspeção','O histórico ajuda a identificar mudanças. A vista interna ajuda a equipe a planejar a inspeção e treinar antes de ir a campo.', $('assetName'),rect,mobile);
+      $('skipDemo').textContent='Concluir';
+      if(elapsed>=76){stopDemo();return}
+    }else if(elapsed<16.2){
+      explainStep('Acompanhamento remoto','Veja as leituras dos sensores em tempo real e compare com o histórico do equipamento.', $('assetName'),rect,mobile);
+    }else if(elapsed<22){
+      explainStep('Pressão de entrada e saída','Sucção à esquerda, descarga à direita. A escala indica a pressão em bar.',null,rect,mobile);
+    }else if(elapsed<35){
+      explainStep('Entenda cada indicador','O botão ? explica a leitura e a compara com a referência da simulação.',null,rect,mobile);
+    }else{
+      explainStep('Por dentro da bomba','Vamos separar as peças para entender o conjunto.',null,rect,mobile);
+    }
+    if(step&&elapsed>=step[0]-1.25)dest=step[1]();
+    if(dest&&dest.closest('#desk')){
+      let r=dest.getBoundingClientRect();
+      const top=rect.top+($('deskBack').hidden?12:$('deskBack').offsetHeight+16);
+      const adjust=r.bottom>rect.bottom-12?r.bottom-rect.bottom+12:Math.min(0,r.top-top);
+      if(adjust){desk.scrollTop+=adjust;r=dest.getBoundingClientRect()}
+      const f=1-Math.exp(-dt*9);
+      px+=(r.left+r.width*.62-px)*f;py+=(r.top+r.height*.5-py)*f;
+      pointAt(dest);
+    }
+    if(step&&elapsed>=step[0]){
+      nextStep++;
+      if(dest===$('backAsset'))returning=true;
+      dest.click();clickAge=0;pointAt(null);dest=null;
+    }
+    pointer.hidden=(!dest&&clickAge>.35)||$('metricHelp').open;
+    pointer.style.transform='translate('+px+'px,'+py+'px) scale('+(clickAge<.2?.72:1)+')';
+  }
   function draw(now){
     const dt=Math.min(.1,Math.max(0,(now-(last??now))/1000));last=now;
     if(!reduced.matches)clock+=dt;
     const w=innerWidth,h=innerHeight,rect=desk.getBoundingClientRect(),mobile=rect.width>w*.8;
+    if(!demo.hidden)demonstrate(dt,rect,mobile);
     const walk=mode==='walk',area=walk||mobile?w:rect.left,top=mobile?rect.top:h;
-    const inset=mobile&&mode!=='assembly'?108:75;
+    const baseInset=mobile&&mode!=='assembly'?108:75;
+    const showCard=!demo.hidden&&mode!=='map';
+    const inset=showCard?Math.min(top*.52,(mobile?105:68)+caption.offsetHeight+5):baseInset;
     const available=Math.max(100,top-(walk?0:inset));
     camera.fov=walk?70:mode==='asset'?58:46;
     camera.setViewOffset(w,h,(w-area)*.5,walk?0:(h-top-inset)*.5,w,h);
     if(mode==='assembly'){
       spread=reduced.matches?target:spread+clamp(target-spread,-dt*.72,dt*.72);
       $('spread').value=spread*100;$('assemble').textContent=target>.5?'Montar':'Separar';
-      model.pose(spread,yaw,pitch);
+      model.pose(spread,yaw,pitch,dt,reduced.matches);
       camera.position.set(0,0,zoom*Math.max(4.4*h/available,(6.45+spread*7.75)*h/area));
       camera.lookAt(0,0,0);renderer.render(model.scene,camera);
+      const tag=$('partTag');tag.hidden=spread<.6;
+      if(!tag.hidden){
+        const pt=model.parts[selected].getWorldPosition(V()).project(camera);
+        tag.textContent=model.parts[selected].userData.name;
+        tag.style.left=clamp((pt.x+1)*w/2,65,area-65)+'px';
+        tag.style.top=Math.min(top-40,(inset+top)/2+Math.min(available*.33,118))+'px';
+      }
     }else{
       if(walk)walkStep(dt);
       else{
         const map=mode==='map',a=assets[index];
-        if(closeup)focus.copy(a.point).add(V(-.02,1.12,-.3));
-        else if(map)focus.set(8,43,-8);else focus.copy(a.point);
-        const offset=closeup?V(0,.02,.86):map?V(0,193,132):a.eye.clone().sub(focus);
+        gaugeProgress=reduced.matches?Number(closeup):clamp(gaugeProgress+(closeup?1:-1)*dt/1.65,0,1);
+        const approach=T.MathUtils.smoothstep(gaugeProgress,0,1);
+        if(map)focus.set(8,43,-8);else focus.copy(a.point);
+        const offset=map?V(0,193,132):a.eye.clone().sub(focus);
+        if(approach){
+          focus.addScaledVector(V(-.02,1.12,-.3),approach);
+          offset.lerp(V(0,.02,.86),approach);
+        }
         const r=offset.length(),az=Math.atan2(offset.x,offset.z)+yaw;
         const el=clamp(Math.asin(offset.y/r)+pitch,map?.15:-1.18,1.52);
         const fit=map?Math.max(1,h/area,h/available*.9):Math.max(1,h/area*.94,h/available*.63);
@@ -423,9 +557,10 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       document.body.classList.add('inspecting');ui.hidden=false;
       $('weather').selectedIndex=$('light').selectedIndex=0;
       open(id==='explore'?'walk':'map',id==='explore'?0:1);
+      if(id==='twin'&&!restoring&&!reduced.matches)beginDemo();
     },
     stop(){
-      keys.clear();ui.hidden=true;document.body.classList.remove('inspecting');
+      stopDemo();keys.clear();ui.hidden=true;document.body.classList.remove('inspecting');
       if(flow)flow.visible=false;if(weather)weather.visible=false;
       camera.fov=42;camera.near=.2;camera.clearViewOffset();
       updateRoom(37,'4');updateOps(0);updateSea(0);updateShips(0);

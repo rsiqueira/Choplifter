@@ -86,11 +86,26 @@ function pumpModel(T){
       const bolt=cylinder(black,.077,.184,x,0,s*1.04,6);bolt.rotation.z=0;
     }
   }
-  function select(index){
-    parts.forEach((part,i)=>part.children.forEach(o=>o.material.emissive.setHex(i===index?0x573409:0)));
+  let selected=0;
+  const amber=new T.Color(0xffb137);
+  for(const p of parts){
+    p.userData.light=0;
+    for(const o of p.children)o.userData.paint=o.material.color.clone();
   }
-  function pose(amount,yaw,pitch){
-    parts.forEach(o=>o.position.x=T.MathUtils.lerp(o.userData.x,o.userData.end,amount));
+  function select(index){selected=index}
+  function pose(amount,yaw,pitch,dt=.1,reduced=false){
+    const separated=T.MathUtils.smoothstep(amount,.25,.85);
+    parts.forEach((o,i)=>{
+      const u=o.userData;
+      u.light=T.MathUtils.lerp(u.light,i===selected?1:0,reduced?1:1-Math.exp(-12*dt));
+      const emphasis=u.light*separated;
+      o.position.set(T.MathUtils.lerp(u.x,u.end,amount),.26*emphasis,0);
+      o.scale.setScalar(1+emphasis*(i===0||i===6?.06:.19));
+      for(const m of o.children){
+        m.material.color.copy(m.userData.paint).multiplyScalar(1-.56*separated).lerp(amber,emphasis);
+        m.material.emissive.setRGB(.32*emphasis,.095*emphasis,.006*emphasis);
+      }
+    });
     root.rotation.set(.24+pitch,-.49+yaw,0);
   }
   return {scene,parts,select,pose};

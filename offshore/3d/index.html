@@ -206,6 +206,23 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
 }
 @media(max-height:525px){#hubTop{padding:4px}#hubTop small{display:none}#desk{top:54px;max-height:calc(100% - 60px)}#hub.walk #hubBar{top:50px}#hubBar{font-size:11px;padding:4px}}
 #fps{white-space:pre;max-width:98vw;text-align:left;position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;background:#041b2be6;color:#a5f5de;border:1px solid #b4ffef47;border-radius:6px;padding:4px 8px;font:600 clamp(10px,2.55vw,13px)/1.35 monospace}
+#partTag{position:absolute;transform:translateX(-50%);padding:5px 12px;border:1px solid #ffc468;border-radius:9px;color:#ffc468;background:#071f30;font-weight:bold;pointer-events:none}
+#demo,#demoArrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#demo{z-index:3}
+#caption{position:absolute;background:#052031f7;box-shadow:0 6px 24px #02192555;border:1px solid #87c5ca99;border-left:4px solid var(--amber);border-radius:13px;padding:15px 18px;width:min(345px,41vw)}
+#caption small{color:var(--amber);font-size:10px;letter-spacing:.08em}
+#caption h2{font-size:19px;line-height:1.2;margin:6px 0}
+#caption p{margin:0;color:#d9eaf0;line-height:1.4}
+#hub #skipDemo{border:0;background:none;color:var(--mint);padding:8px 0 0}
+#demoPointer{position:absolute;left:-3px;top:-3px;width:32px;height:40px;transform-origin:3px 3px;filter:drop-shadow(1px 3px 2px #0007)}
+#demoLine{filter:drop-shadow(0 1px 2px #021a2c)}
+#hub .demoFocus{outline:2px solid var(--amber);outline-offset:1px;background:#254557}
+#hub #replayDemo{margin-top:10px}
+@media(max-width:760px),(max-height:530px){
+ #caption{padding:10px 12px;width:min(320px,86vw);font-size:12px}
+ #caption h2{font-size:16px;margin:4px 0}
+ #hub #skipDemo{padding-top:5px}
+}
 </style>
 <canvas></canvas>
 <output id="fps" aria-live="off" hidden></output>
@@ -250,6 +267,12 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
   <span id="hint"></span>
  </div>
  <div id="walkPad" hidden><button data-move="a" aria-label="Esquerda">←</button><button data-move="w" aria-label="Avançar">↑</button><button data-move="s" aria-label="Recuar">↓</button><button data-move="d" aria-label="Direita">→</button><button id="hatch" hidden>Porta</button></div>
+ <div id="partTag" hidden></div>
+ <div id="demo" hidden>
+  <div id="caption"><small>VISITA GUIADA · SIMULAÇÃO</small><h2 id="captionTitle"></h2><p id="captionBody"></p><button id="skipDemo">Pular demonstração</button></div>
+  <svg id="demoArrow" aria-hidden="true"><defs><marker id="demoTip" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#ffc468"/></marker></defs><path id="demoLine" stroke="#ffc468" stroke-width="3" fill="none" marker-end="url(#demoTip)"/></svg>
+  <svg id="demoPointer" viewBox="0 0 32 40" aria-hidden="true"><path d="M3 3L28 23L17 24L23 35L17 38L11 26L3 34Z" fill="white" stroke="#081f2d" stroke-width="2.5" stroke-linejoin="round"/></svg>
+ </div>
  <dialog id="metricHelp" aria-labelledby="meaning">
   <h2 id="meaning"></h2><p id="definition"></p><b id="snapshot"></b>
   <p id="reference"></p><p id="interpretation"></p>
@@ -266,7 +289,7 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
   <div id="overview">
    <small>CONDIÇÃO DOS ATIVOS</small><h2>Mapa da plataforma</h2>
    <p>Selecione um ponto da cena ou um equipamento da lista.</p>
-   <div id="assetList"></div>
+   <div id="assetList"></div><button id="replayDemo">▶ Repetir demonstração</button>
   </div>
   <div id="assetInfo" hidden>
    <small id="assetCode"></small><h2 id="assetName"></h2><p id="purpose"></p>
