@@ -369,14 +369,25 @@ function waterline(T,renderer){
       varying vec2 v;
       uniform sampler2D above,below;
       uniform float height,t;
+      float ripple(float x){
+        float i=floor(x),f=smoothstep(0.,1.,fract(x));
+        vec2 h=fract(sin(vec2(i,i+1.))*4375.23);
+        return mix(h.x,h.y,f)*2.-1.;
+      }
       void main(){
-        float w=sin(15.*v.x+t*3.)+.34*sin(38.*v.x-t*4.)+.1*sin(94.*v.x+6.*t);
-        float d=v.y-.5+height*.64+.035*w;
-        float rim=exp(-abs(d)*70.);
-        vec2 p=clamp(v+rim*vec2(.006*w,.024*sin(d*132.+w)),.001,.999);
-        vec3 col=mix(texture2D(below,p).rgb,texture2D(above,p).rgb,smoothstep(-.005,.005,d));
-        col=mix(col,vec3(.07,.49,.55),rim*.72);
-        col+=vec3(.57,.79,.82)*exp(-abs(d-.006)*400.);
+        float x=v.x;
+        float swell=ripple(5.3*x+.76*t);
+        float chop=ripple(13.7*x-1.25*t);
+        float fine=ripple(39.*x+1.9*t);
+        float d=v.y-.5+height*.64+.012*swell+.005*chop+.0016*fine;
+        // Refract the scene through the meniscus, retaining the local water colour.
+        float rim=exp(-abs(d)*145.);
+        vec2 p=clamp(v+rim*vec2(.003*chop,.009*(2.*smoothstep(-.007,.007,d)-1.)+.002*fine),.001,.999);
+        vec3 air=texture2D(above,p).rgb,water=texture2D(below,p).rgb;
+        vec3 col=mix(water,air,smoothstep(-.003,.003,d));
+        col*=1.-.19*rim;
+        float sparkle=smoothstep(.05,.85,chop+.42*fine)*exp(-abs(d-.003)*530.);
+        col=mix(col,air*.65+.35,.32*sparkle);
         gl_FragColor=vec4(col,1.);
       }`
   })));
