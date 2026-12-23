@@ -80,5 +80,5 @@ function marinePaint(T){
     };
     return mat;
   }
-  return {box:paint('box'),round:paint('round'),hull:paint('hull'),ship:paint('ship')};
+  return {grain,box:paint('box'),round:paint('round'),hull:paint('hull'),ship:paint('ship')};
 }

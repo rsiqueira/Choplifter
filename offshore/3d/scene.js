@@ -460,21 +460,44 @@ for(let j=0;j<4;j++){
 }
 finish(deep);
 const lines=new T.Group(),collars=new T.Group();scene.add(lines);lines.add(collars);
-// Groups of flexible risers through the open centre, plus mooring lines at the corners.
-for(let i=0;i<5;i++)for(let j=0;j<17;j++){
-  const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
-  const points=[[x,18,z],[x,-34,z],[x*.76,-170,z-9],[x*.61,-870,z-14],[x*.65,floorY,z-22]];
-  const jacket=[0x995032,0x263c44,0x365260,0x1f303b][j%4];
-  for(let k=1;k<points.length;k++)bar(jacket,points[k-1],points[k],.32);
+// Each bank shares a swept jacket. Keep the hang-offs vertical while
+// the freely suspended spans bow out and rejoin the deep lines at 170 m.
+function bend(i,depth){
+  const f=T.MathUtils.clamp((depth-13)/157,0,1);
+  const bow=sin(PI*f)**2;
+  return V((i-2)*(-2.4*f*f+2.1*bow),0,-9*f*f-(3.6+cos(i*2))*bow);
+}
+const jackets=new Set();
+for(let i=0;i<5;i++){
+  const axis=[];
+  for(let d=0;d<=170;d+=2)axis.push(bend(i,d).setY(-d));
+  const tube=new T.TubeGeometry(new T.CatmullRomCurve3(axis),64,.16,16,false);
+  jackets.add(tube);
+  const tip=bend(i,170);
+  for(let j=0;j<17;j++){
+    const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
+    const jacket=[0x354b56,0x142732,0x233e50,0x12232f][j%4];
+    prim(tube,jacket,x,0,z,1,1,1);
+    bar(jacket,[x,18,z],[x,0,z],.32);
+    const lower=[x*.61,-870,z-14];
+    bar(jacket,[x+tip.x,-170,z+tip.z],lower,.32);
+    bar(jacket,lower,[x*.65,floorY,z-22],.32);
+  }
 }
 // Keep submerged fittings out of the surface pass and cull each bank separately.
 finish(lines);
 for(let i=0;i<5;i++)for(let j=0;j<17;j++){
-  const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
-  const angle=j*2.42+i;
-  bar(0xb2ae80,[x+.158*sin(angle),-34,z+.158*cos(angle)],[x+.158*sin(angle),0,z+.158*cos(angle)],.013);
-  for(let k=0;k<6;k++){
-    const y=-6-k*6+.075*sin(j*19),paint=j%3?0x8ca3ad:0xe6aa29;
+  const u=-22+10*i+(j%5)*.72,v=12+Math.floor(j/5)*.68;
+  // Tapered steel end fitting with rubber bellows below the splash zone.
+  prim(round,steel,u,-1.18,v,.47,2.36,.47);
+  for(const h of [-.24,-2.26,-2.85]){
+    cyl(yellow,u,h,v,.264,.13);
+    cyl(black,u,h-.09,v,.253,.05);
+  }
+  for(let n=0;n<5;n++)cyl(dark,u,-2.48-n*.17,v,.227-.008*n,.15);
+  for(let k=0;k<8;k++){
+    const y=-6-k*6+.075*sin(j*19),paint=j%3?0x859ea9:0xe6aa29;
+    const offset=bend(i,-y),x=u+offset.x,z=v+offset.z;
     cyl(paint,x,y,z,.201,.46);
     cyl(0x314754,x,y,z,.205,.035);
     for(const side of signs){
@@ -502,23 +525,55 @@ finish(lines);
 const waterTime={value:0},subsea=material.clone();
 subsea.onBeforeCompile=shader=>{
   shader.uniforms.waterTime=waterTime;
+  shader.uniforms.grainMap={value:paint.grain};
   shader.vertexShader='varying vec3 riserPos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     riserPos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
     #include <project_vertex>`);
-  shader.fragmentShader='varying vec3 riserPos; uniform float waterTime;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    if(riserPos.y<0. && riserPos.y>-40.){
+  shader.fragmentShader='varying vec3 riserPos; uniform float waterTime; uniform sampler2D grainMap;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(riserPos.y<0. && riserPos.y>-130.){
       vec3 p=riserPos;
+      float sunlit=1.-smoothstep(10.,85.,-p.y);
       float a=sin(p.x*3.+p.y*2.+sin(p.z*5.+waterTime)+waterTime*.69);
       float b=cos(p.z*3.1-p.y*1.9+sin(p.x*4.-waterTime*.62));
       float beam=pow(max(0.,1.-abs(a+b)*.85),5.);
-      float grain=fract(sin(dot(floor(p*175.),vec3(71.3,42.7,14.3)))*4287.);
-      float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-      outgoingLight=outgoingLight*(.9+.2*grain)+
-        diffuseColor.rgb*vec3(.29,.57,.65)*(.23+.24*a*b+.64*beam)+vec3(.012,.07,.087)*edge;
+      vec3 eye=normalize(vViewPosition);
+      float edge=pow(1.-abs(dot(normal,eye)),3.);
+      // Mipmapped worn patches stay fixed on the jacket as the light moves.
+      vec3 wear=texture2D(grainMap,vec2(p.x+.73*p.z,p.y)*.49).rgb;
+      float fleck=smoothstep(.66,.97,wear.b+.28*(wear.g-.5));
+      float gloss=.65+.52*wear.g+.32*wear.b;
+      #ifdef JACKET
+        float y=-p.y;
+        float footprint=fwidth(y);
+        float fade=1.-smoothstep(.025,.19,footprint);
+        float joint=abs(fract(y*.5+.5)-.5)*2.;
+        float band=abs(mod(y+3.,6.)-3.);
+        float rib=sin(y*83.)*(1.-smoothstep(.01,.06,footprint));
+        float gold=(1.-smoothstep(.044,.067,abs(band-.59)))*fade;
+        float ferrule=(1.-smoothstep(.027,.055,joint))*fade;
+        outgoingLight*=.75+.26*wear.r+.11*rib;
+        outgoingLight=mix(outgoingLight,vec3(.24,.32,.35),ferrule*sunlit);
+        outgoingLight=mix(outgoingLight,vec3(.94,.55,.028),gold*sunlit);
+        gloss*=1.+.22*rib+.38*ferrule;
+      #endif
+      vec3 reflected=reflect(-eye,normal);
+      float line=pow(max(0.,dot(reflected,normalize(vec3(.5,.22,.84)))),9.);
+      outgoingLight=outgoingLight*(.81+.25*wear.b)+sunlit*(
+        diffuseColor.rgb*vec3(.27,.54,.65)*(.32+.18*a*b+.48*beam)
+        +vec3(.12,.38,.59)*gloss*(line*(.28+.26*beam)+edge*.35)
+        +vec3(.4,.54,.57)*fleck*(.11+.38*line));
     }
     #include <opaque_fragment>`);
 };
-lines.traverse(mesh=>{if(!mesh.isMesh)return;mesh.material=subsea;mesh.castShadow=false});
+const jacketMaterial=subsea.clone();
+jacketMaterial.onBeforeCompile=subsea.onBeforeCompile;
+jacketMaterial.defines={JACKET:1};
+jacketMaterial.roughness=.39;
+lines.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  mesh.material=jackets.has(mesh.geometry)?jacketMaterial:subsea;
+  mesh.castShadow=false;
+});
 const tether=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:yellow}));
 scene.add(tether);
 const beacons=new T.Group();scene.add(beacons);
