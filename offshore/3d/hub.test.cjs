@@ -62,7 +62,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await advanceDemo(47);assert.ok(+await p.inputValue('#spread')===0);
     await advanceDemo(23);await p.waitForSelector('#assetInfo');await shot('demo-end');
     assert.match(await p.textContent('#captionTitle'),/inspeção/);
-    await advanceDemo(75);await p.waitForSelector('#overview');await step();
+    await advanceDemo(35);await shot('watch');assert.ok(await p.isVisible('#advice'));
+    await advanceDemo(40);await p.waitForSelector('#overview');await step();
     await advanceDemo(78);await shot('crane');
     assert.match(await p.textContent('#assetCode'),/GR-01/);
     await advanceDemo(90);await shot('cabin');
@@ -81,6 +82,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await p.selectOption('#demoJump',{label:'Treinamento'});await p.waitForSelector('#case');await step();
     await p.selectOption('#demoJump',{label:'Mapa'});await p.waitForSelector('#overview');await step();
     await click('#pins .hot');await shot('pump');
+    await click('#watch');assert.match(await p.textContent('#risk'),/desgaste/);
     const first=await p.getAttribute('#series','points');
     await step();await step();await step();await step();await step();await step();
     assert.notEqual(await p.getAttribute('#series','points'),first);
@@ -91,6 +93,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await click('#gaugeView');await advanceDemo(18);await shot('gauges');await click('#gaugeView');
     await p.evaluate(()=>{const el=document.querySelector('#past');el.value=-480;el.dispatchEvent(new Event('input'))});
     assert.match(await p.textContent('#assetCode'),/NORMAL/);
+    assert.match(await p.textContent('#adviceStatus'),/dentro/);
+    assert.match(await p.textContent('#adviceTime'),/HISTÓRICO/);
     await click('#guideBtn');await click('#examples button:nth-child(2)');await shot('flow');
     await click('#examples button:nth-child(3)');await click('#guideBtn');
     await p.evaluate(()=>{const el=document.querySelector('#spread');el.value=100;el.dispatchEvent(new Event('input'))});

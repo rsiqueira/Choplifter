@@ -188,6 +188,13 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
 #bounds{display:flex;flex-direction:column;justify-content:space-between;color:#acbfcc;font:11px monospace}
 #trendChange{font-size:12px;color:#c7dbe6}
 #plot{min-width:0}
+#hub #watch{color:#98f8e5;width:100%;border-color:#419989}
+#hub #watch[aria-expanded=true]{background:#14534f}
+#stats .deviation{box-shadow:inset 3px 0 #ffc469}
+#stats .deviation b{color:#ffc469}
+#advice{background:#0b283a;padding:12px;border-radius:10px;margin:6px 0}
+#advice b{display:block;margin:6px 0}
+#desk #advice p{font-size:13px;margin:6px 0}
 #stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
 #stats div{background:#102e40;border-radius:9px;padding:9px;color:#b8d4df;font-size:12px}
 #stats b{display:block;color:#fff;font:600 16px monospace;margin-top:6px}
@@ -372,6 +379,12 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
   </div>
   <div id="assetInfo" hidden>
    <small id="assetCode"></small><h2 id="assetName"></h2><p id="purpose"></p>
+   <button id="watch" aria-expanded="false" aria-controls="advice">✦ Acompanhar com IA</button>
+   <section id="advice" hidden><small id="adviceTime"></small>
+    <b id="adviceStatus"></b><p id="comparison"></p><p id="evidence"></p>
+    <b>Risco</b><p id="risk"></p><b>Próxima verificação</b><p id="nextCheck"></p>
+    <small>Parecer simulado · Requer avaliação humana</small>
+   </section>
    <div id="stats"></div>
    <button id="gaugeView">Aproximar manômetros</button>
    <div id="trendTools"><button id="vibration">Vibração</button><button id="flowRate">Vazão</button><button id="live">60 s</button><button id="day">24 h</button></div>

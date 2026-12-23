@@ -68,8 +68,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('history').textContent=name+' ('+unit+') · '+(live?'60 s · ao vivo':m?Math.floor(-m/60)+' h '+(-m%60)+' min atrás':'24 h');
     const d=Number(selected.toFixed(1))-Number(values[0].toFixed(1));
     $('trendChange').textContent=(d>0?'↑ +':d<0?'↓ ':'→ ')+format(d)+' '+unit+' desde '+(live?'60 s atrás':'o início das 24 h');
-    $('assetCode').textContent=a.id+'  /  '+(index===1&&m>=-120?'▲ DESVIO':'● NORMAL');
-    $('assetCode').classList.toggle('warning',index===1&&m>=-120);
+    analyse(m);
     a.metrics.forEach((metric,n)=>$('stats').children[n].lastChild.textContent=measure(index,n,m));
   }
   function setTrend(n,isLive){
@@ -100,6 +99,49 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     [['Velocidade de giro da antena.',23,25],['Escala de distância selecionada no radar.',12,12]],
     [['Vazão de gás enviada à tocha.',75,95],['Velocidade do vento junto à torre.',14,20]]
   ];
+  // Compare only samples available at the chosen point in simulated history.
+  const followUp=[
+    'Compare a tendência com períodos de carga semelhante e registre mudanças persistentes.',
+    'Confira se temperatura e pressão permanecem estáveis durante a coleta.',
+    'Compare a carga com o plano de içamento e acompanhe a evolução do vento.',
+    'Confira a rotação da antena e a escala de alcance selecionada.',
+    'Compare as mudanças de vazão com os eventos do processo e a direção do vento registrada pela equipe.'
+  ];
+  function analyse(m){
+    const a=assets[index],rules=index<4?notes:extra[index-4];
+    const flags=rules.map(([,lo,hi],n)=>{
+      const value=Number(reading(index,n,m).toFixed(1));
+      return value<lo||value>hi;
+    });
+    const alert=flags.some(Boolean);
+    $('assetCode').textContent=a.id+'  /  '+(alert?'▲ DESVIO':'● NORMAL');
+    $('assetCode').classList.toggle('warning',alert);
+    Array.from($('stats').children).forEach((cell,i)=>cell.classList.toggle('deviation',flags[i]));
+    if($('advice').hidden)return;
+    $('adviceTime').textContent=m?'HISTÓRICO · '+(-m)+' min atrás':'AO VIVO · SIMULAÇÃO';
+    $('adviceStatus').textContent=alert?'Leituras fora da referência':'Leituras dentro da referência';
+    $('adviceStatus').classList.toggle('warning',alert);
+    const before=Math.max(-1440,m-180);
+    $('evidence').textContent=a.metrics.map(([name],n)=>{
+      const change=before<m&&flags[n]?measure(index,n,before)+' → ':'';
+      return name+' '+change+measure(index,n,m);
+    }).join('  ·  ');
+    $('comparison').textContent=alert&&before<m?'Comparação com '+(m-before)+' min antes.':'';
+    const bearing=index<4&&flags[0]&&flags[1];
+    $('risk').textContent=bearing?'Vibração e temperatura elevadas juntas podem indicar desgaste. Há risco de parada. A causa depende de inspeção.':
+      alert?'O desvio pode afetar a operação. Os dados disponíveis não confirmam a causa.':
+      'Nenhum desvio nas variáveis monitoradas. Outros riscos podem existir.';
+    $('nextCheck').textContent=bearing?'Confirme as medições sob carga semelhante e solicite avaliação da manutenção.':
+      alert?'Confirme a leitura e encaminhe o desvio para a equipe responsável.':followUp[Math.max(0,index-3)];
+  }
+  $('watch').onclick=()=>{
+    const show=$('advice').hidden;
+    $('advice').hidden=!show;$('watch').setAttribute('aria-expanded',show);
+    if(show){
+      analyse(+$('past').value);
+      desk.scrollTop+=$('watch').getBoundingClientRect().top-desk.getBoundingClientRect().top-$('deskBack').offsetHeight-22;
+    }
+  };
   function explain(n,source){
     const [name,unit]=assets[index].metrics[n],m=+$('past').value;
     const [description,min,max,hint]=index<4?notes[n]:extra[index-4][n];
@@ -184,6 +226,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   function open(view,id=1,withChat=false){
     record(view,id);
     const ai=view==='ia',fromAI=current()?.root==='ia'&&!ai;
+    $('advice').hidden=true;$('watch').setAttribute('aria-expanded','false');
     $('agents').hidden=!ai;
     $('guideBtn').hidden=ai;
     $('backMap').textContent=fromAI?'← Voltar à IA':'← Voltar ao mapa';
@@ -577,6 +620,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     ...Array.from({length:7},(_,i)=>[40+3*i,()=>$('parts').children[i]]),
     [61,()=>$('assemble')],
     [65,()=>$('backAsset')],
+    [67,()=>$('watch')],
     [73,()=>$('backMap')],
     [77,()=>rows[5]],
     [85,()=>$('gaugeView')],
@@ -594,7 +638,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     let dest=null;
     const step=steps[nextStep];
     if(elapsed<0){
-      explainStep('O que é um gêmeo digital?', 'É um modelo virtual de um equipamento ou processo real, atualizado com dados de sensores. Com ele, você pode',null,rect,mobile);
+      explainStep('O que é um gêmeo digital?', 'É um modelo virtual de um equipamento ou processo real, atualizado com dados de sensores. Veja três aplicações.',null,rect,mobile);
       pointer.toggleAttribute('hidden',true);
       return;
     }
@@ -614,6 +658,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     }else if(mode==='assembly'){
       yaw=.26*Math.sin((elapsed-38)*.26);
       explainStep('Detalhes técnicos internos','A vista explodida mostra onde cada peça fica e qual é a sua função.', $('partName'),rect,mobile);
+    }else if(elapsed>=67){
+      explainStep('Acompanhar com IA','O agente compara dados do equipamento, aponta possíveis riscos e sugere o que verificar. A equipe avalia o parecer simulado.', $('adviceStatus'),rect,mobile);
     }else if(elapsed>64.9){
       explainStep('Do alerta à inspeção','O histórico ajuda a identificar mudanças. A vista interna ajuda a equipe a planejar a inspeção e treinar antes de ir a campo.', $('assetName'),rect,mobile);
     }else if(elapsed<16.2){
