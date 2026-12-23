@@ -22,7 +22,7 @@ function resetFPS(){
 }
 addEventListener('keydown',e=>{
   if(e.key!=='?'||e.repeat||e.ctrlKey||e.metaKey||e.target.isContentEditable||
-    e.target.matches?.('textarea,input:not([type=range])'))return;
+    e.target.matches?.('textarea,select,input:not([type=range])'))return;
   fps.hidden=!fps.hidden;
   // Accumulate shadows, displays and water passes until the next frame.
   info.autoReset=fps.hidden;
@@ -879,8 +879,9 @@ scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
 const tour=createTour({T,sunBlockers,monitors,updateFlight,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 const hub=createHub({T,renderer,camera,scene,choose,$,reduced,updateOps,updateSea,updateFlare,updateRoom,updateShips,animateEquipment,sun,hemi});
 const hubView=()=>view==='twin'||view==='explore';
-const twin=createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced});
+const twin=createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
+  const fromTwin=hubView();
   if(hubView())hub.stop();
   if(view==='training')twin.stop();
   if(view==='tour'){tour.stop();updateOps(0);updateFish(0,camera)}
@@ -896,7 +897,7 @@ function choose(id){
   classroom.visible=!poster&&id!=='tour';
   collars.visible=!sea.visible;
   resetMission();
-  if(id==='training')twin.start();
+  if(id==='training')twin.start(fromTwin);
   if(hubView())hub.start(id);
   if(id==='tour'){
     lines.visible=sea.visible=fleet.heli.visible=true;

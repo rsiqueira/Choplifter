@@ -1,5 +1,5 @@
 // Scripted training data. No connection to plant controls.
-function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
+function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
   const panel=$('case'),aside=panel.querySelector('aside'),next=$('caseNext');
   const permits=[...$('permits').querySelectorAll('input')];
   const steps=[
@@ -68,9 +68,10 @@ function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
   }
   $('permits').onchange=()=>{next.disabled=!permits.every(c=>c.checked)};
   $('caseRestart').onclick=()=>enter(0);
-  $('caseExit').onclick=()=>choose('water');
-  next.onclick=()=>stage===steps.length-1?choose('water'):enter(stage+1);
-  addEventListener('keydown',e=>{if(!panel.hidden&&e.key==='Escape')choose('water')});
+  $('caseMap').onclick=hub.toMap;
+  $('caseExit').onclick=hub.leave;
+  next.onclick=()=>stage===steps.length-1?hub.leave():enter(stage+1);
+  addEventListener('keydown',e=>{if(!panel.hidden&&e.key==='Escape')$('caseMap').hidden?hub.leave():hub.toMap()});
   function sample(t){
     const tick=Math.floor(t*4);
     if(tick===lastSample)return;
@@ -129,7 +130,8 @@ function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
     $('casePin').style.top=(1-pin.y)*h/2+30+'px';
   }
   return {draw,
-    start(){
+    start(fromTwin){
+      $('caseMap').hidden=!fromTwin;
       document.body.classList.add('inspecting');panel.hidden=false;camera.near=.045;camera.fov=48;enter(0);
     },
     stop(){

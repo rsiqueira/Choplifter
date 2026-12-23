@@ -1,5 +1,9 @@
 'use strict';
 // Lifeboat, open pump gallery and crude sampling point. Units: metres and absolute seconds.
+// Illustrative pressures in bar, shared by the dial and telemetry.
+function pumpPressure(id,outlet,t){
+  return (outlet?6.6:2.1)+id*.05+.09*Math.sin(t*.57+id)+.04*Math.cos(t*1.32+outlet);
+}
 function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   const {PI,sin,cos,abs,sign,pow,min,max}=Math,V=(...a)=>new T.Vector3(...a);
   const black=0x151b21,orange=0xff5a16,white=0xe9e8df,dark=0x25323a,steel=0x82929a,silver=0xc3cccf,red=0xb9281b,blue=0x1d56a5,yellow=0xffba26;
@@ -117,8 +121,62 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
 
   // ---- Pump gallery.
   const room=group();
-  box(0x53636a,14,29.9,42.5,18,.2,5);box(0xd5d9d3,14,32,40.06,18,4,.12);box(0xbac3c2,14,34.05,42.5,18.2,.12,5.1);
-  for(let i=0;i<60;i++)box(0x77878c,5.15+i*.3,30.01,42.9,.035,.025,4.1);
+  // Reusable tiles in physical units. Keep the checker plate, sheet joints
+  // and enamel wear aligned with the gallery when the rig moves.
+  let seed=2307;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  function tile(base,u,v,draw){
+    const map=canvasTexture(512,512,g=>{
+      g.fillStyle=base;g.fillRect(0,0,512,512);
+      draw(g);
+      for(let i=0;i<4300;i++){
+        g.fillStyle=i%2?'#20150922':'#ffffff26';
+        g.fillRect(random()*512,random()*512,1+random()*3,1);
+      }
+    });
+    map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(u,v);map.anisotropy=4;
+    return map;
+  }
+  const tread=tile('#667984',15,4,g=>{
+    for(let y=8;y<512;y+=16)for(let x=8;x<512;x+=16){
+      g.save();g.translate(x,y);g.rotate((x+y)%32?PI/4:-PI/4);
+      for(const [dy,c] of [[2,'#354852'],[0,'#84939a'],[-1,'#a7b2b4']]){
+        g.fillStyle=c;g.beginPath();g.ellipse(0,dy,7,1.6,0,0,PI*2);g.fill();
+      }
+      g.restore();
+    }
+    g.strokeStyle='#34444d';g.lineWidth=4;g.strokeRect(0,0,512,512);
+  });
+  const panel=tile('#d0d5ce',6,1,g=>{
+    const shade=g.createLinearGradient(0,0,0,512);
+    for(const [p,c] of [[0,'#15243166'],[.15,'#ffffff13'],[.81,'#2b343610'],[1,'#1a302e88']])shade.addColorStop(p,c);
+    g.fillStyle=shade;g.fillRect(0,0,512,512);
+    for(const x of [0,256]){
+      g.fillStyle='#697978';g.fillRect(x,0,2,512);
+      g.fillStyle='#eff2e8';g.fillRect(x+2,0,2,512);
+      for(let y=24;y<512;y+=58){
+        g.fillStyle='#5f6a66';g.beginPath();g.arc(x+10,y,2.4,0,PI*2);g.fill();
+        g.fillStyle='#ffffffaa';g.fillRect(x+9,y-2,2,2);
+      }
+    }
+    for(let j=0;j<90;j++){
+      g.fillStyle='#7044260c';g.fillRect(random()*512,random()*512,1+random()*4,random()*90);
+    }
+  });
+  const enamel=tile('#bd3023',1,1,g=>{
+    for(let j=0;j<750;j++){
+      const x=random()*512,y=random()*512;
+      g.fillStyle='#4c180d77';g.fillRect(x,y,1+random()*6,random()*3);
+      g.fillStyle='#ffdaa654';g.fillRect(x,y+2,2,1);
+    }
+    for(const x of [14,498]){
+      g.fillStyle='#421b1466';g.fillRect(x,0,4,512);
+      g.fillStyle='#ff987866';g.fillRect(x+4,0,3,512);
+    }
+  });
+  mesh(room,new T.BoxGeometry(18,.2,5),mat(white,{map:tread,roughness:.68,metalness:.29}),14,29.9,42.5);
+  mesh(room,new T.BoxGeometry(18,4,.12),mat(white,{map:panel,roughness:.72}),14,32,40.06);
+  box(0xbac3c2,14,34.05,42.5,18.2,.12,5.1);
   box(yellow,14,30.03,43.25,17.8,.02,.08);
   for(let i=0;i<=6;i++){
     const x=5.1+i*2.967;
@@ -170,7 +228,7 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   }
   box(yellow,toe+.35,26.009,zStair,.09,.018,1.55);
   lamp(room,9,33.3,43,22,9);lamp(room,19,33.3,43,22,9);
-  const redPaint=mat(red,{roughness:.32,metalness:.2,envMap:env,envMapIntensity:.45});
+  const redPaint=mat(white,{map:enamel,roughness:.39,metalness:.2,envMap:env,envMapIntensity:.45});
   function pipe(points,r,m=redPaint){
     const p=points.map(a=>V(...a)),path=new T.CurvePath();let from=p[0];
     for(let i=1;i<p.length-1;i++){
@@ -178,20 +236,30 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
       const a=p[i].clone().lerp(p[i-1],cut/p[i].distanceTo(p[i-1])),b=p[i].clone().lerp(p[i+1],cut/p[i].distanceTo(p[i+1]));
       path.add(new T.LineCurve3(from,a));path.add(new T.QuadraticBezierCurve3(a,p[i],b));from=b;
     }
-    path.add(new T.LineCurve3(from,p[p.length-1]));mesh(room,new T.TubeGeometry(path,points.length*22,r,16),m);
+    path.add(new T.LineCurve3(from,p[p.length-1]));const tube=new T.TubeGeometry(path,points.length*22,r,16);
+    const uv=tube.attributes.uv,length=path.getLength();
+    for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*length/1.8);
+    mesh(room,tube,m);
   }
   pipe([[5.1,33.15,40.65],[22.9,33.15,40.65]],.19);pipe([[5.1,30.38,40.5],[22.9,30.38,40.5]],.15);
   pipe([[5.1,32.7,40.4],[22.9,32.7,40.4]],.06,mat(0x2b7e6d));
-  const dial=new T.MeshBasicMaterial({map:canvasTexture(128,128,g=>{
-    g.fillStyle='#f5f4eb';g.fillRect(0,0,128,128);g.translate(64,64);g.strokeStyle='#17242b';g.lineWidth=3;
-    for(let i=0;i<=10;i++){const a=(-225+27*i)*PI/180;g.beginPath();g.moveTo(44*cos(a),44*sin(a));g.lineTo(55*cos(a),55*sin(a));g.stroke()}
-    g.strokeStyle='#d52b1d';g.lineWidth=6;g.beginPath();g.arc(0,0,50,-.2,PI/4);g.stroke();
-    g.fillStyle='#17242b';g.font='bold 17px sans-serif';g.textAlign='center';g.fillText('bar',0,34);
-  })}),disc=new T.CircleGeometry(.5,32),needleGeo=new T.PlaneGeometry(),needleMat=new T.MeshBasicMaterial({color:red}),needles=[],pumps=[];
+  const dial=new T.MeshBasicMaterial({map:canvasTexture(384,384,g=>{
+    g.fillStyle='#fffdf1';g.fillRect(0,0,384,384);g.translate(192,192);
+    g.strokeStyle=g.fillStyle='#102432';g.textAlign='center';g.textBaseline='middle';
+    for(let i=0;i<=50;i++){
+      const a=(-225+5.4*i)*PI/180,r=i%5?158:143;
+      g.lineWidth=i%5?3:6;g.beginPath();g.moveTo(r*cos(a),r*sin(a));g.lineTo(172*cos(a),172*sin(a));g.stroke();
+      if(i%5===0){g.font='bold 36px sans-serif';g.fillText(i/5,115*cos(a),115*sin(a))}
+    }
+    g.font='bold 38px sans-serif';g.fillText('bar',0,97);
+  })}),disc=new T.CircleGeometry(.5,48),needleGeo=new T.PlaneGeometry(),needleMat=new T.MeshBasicMaterial({color:red}),needles=[],pumps=[];
   function gauge(x,y,z,d){
-    alongZ(silver,x,y,z,d*1.16,.07);bar(silver,[x,y-d*.5,z],[x,y-d,z],.03);
-    mesh(room,disc,dial,x,y,z+.037,false).scale.setScalar(d);
-    const n=group(x,y,z+.044,room);mesh(n,needleGeo,needleMat,0,d*.15,0,false).scale.set(d*.045,d*.44,1);needles.push(n);
+    alongZ(silver,x,y,z,d*1.12,.07);alongZ(iron,x,y,z+.035,d*1.045,.01);
+    bar(silver,[x,y-d*.5,z],[x,y-d,z],.03);
+    mesh(room,disc,dial,x,y,z+.042,false).scale.setScalar(d);
+    const n=group(x,y,z+.046,room);
+    mesh(n,needleGeo,needleMat,0,d*.18,0,false).scale.set(d*.022,d*.49,1);
+    alongZ(iron,x,y,z+.05,d*.1,.006);needles.push(n);
   }
   // The four units share tooling. Only draw the service details in the aisle.
   const casting=pumpCasting(T),cast=0xaabdc2,edge=0x697d88,iron=0x405663,brass=0xbe893e;
@@ -311,7 +379,14 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
     pipe([[x+1.20,31,41.5],[x+1.42,31,41.5],[x+1.42,30.4,41.2],[x+1.42,30.38,40.5]],.12);
     for(const y of [31.82,32.02,32.36])cyl(steel,x+.83,y,41.5,.21,.055);
     cyl(red,x+.83,32.19,41.5,.18,.28);bar(silver,[x+.83,32.19,41.6],[x+.83,32.19,41.97],.05);wheel(yellow,x+.83,32.19,41.95,.42);
-    gauge(x-.2,32.15,41.2,.24);gauge(x+.22,32.15,41.2,.24);
+    gauge(x-.24,32.18,41.2,.28);gauge(x+.2,32.18,41.2,.28);
+    label(room,'SUCÇÃO',x-.24,31.93,41.26,.39,.095,'#0b647d');
+    label(room,'DESCARGA',x+.2,31.93,41.26,.4,.095,'#963e1a');
+    // Independent sensing lines run behind the support rail.
+    for(const points of [
+      [[x-.24,31.92,41.2],[x-.24,31.92,41.03],[x-.24,30.54,41.03],[x+1.42,30.54,41.03]],
+      [[x+.2,31.92,41.2],[x+.2,31.92,41.03],[x+.61,31.92,41.03],[x+.61,31.92,41.5],[x+.83,31.92,41.5]]
+    ])for(let j=1;j<points.length;j++)bar(silver,points[j-1],points[j],.016);
     bar(steel,[x-.45,31.9,41.17],[x+.7,31.9,41.17],.05);bar(steel,[x-.45,31.9,41.17],[x-.45,30.2,41.17],.05);
     label(room,'P-20'+(n+1),x-.3,32.62,40.14,.75,.22,'#12313d');
   });
@@ -343,13 +418,16 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   stream.frustumCulled=false;
   const drip=mesh(room,ball,crude,14,exit,42,false),pos=stream.geometry.attributes.position;
 
-  return (t,vibration=1)=>{
+  return (t,vibration=1,sample=t)=>{
     pumps.forEach(([p,spin],i)=>{
       const scale=i===1?vibration:1;
       p.position.y=31+.0025*scale*sin(t*91+i);p.position.z=41.5+.002*scale*sin(t*113+i*2);
       if(scale)spin.rotation.x=t*(19+i);
     });
-    needles.forEach((n,i)=>{n.rotation.z=.75-(i%4)*.38+.035*sin(t*8+i*2)+.02*sin(t*23+i)});
+    needles.forEach((n,i)=>{
+      const pressure=i<8?pumpPressure(Math.floor(i/2),i%2,sample):3.2+.08*sin(sample*.65+5);
+      n.rotation.z=(135-27*pressure)*PI/180;
+    });
     const fill=T.MathUtils.clamp((t-65.4)/5.6,0,1),level=.003+.215*fill,top=floor+level;
     oil.visible=fill>0;oil.scale.y=level;oil.position.y=floor+level/2;
     // The thread falls from the nozzle, thins and coils where it meets the surface.

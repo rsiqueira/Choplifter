@@ -4,9 +4,9 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   const ui=$('hub'),desk=$('desk'),V=(...p)=>new T.Vector3(...p),clamp=T.MathUtils.clamp;
   const assets=[7.4,10.7,17.4,20.7].map((x,i)=>({
     id:'P-20'+(i+1),name:'Bomba '+(i+1),point:V(x,31,41.5),eye:V(x+.98,31.84,44.37),
-    purpose:'Bomba centrífuga horizontal de processo • OH2. Sucção axial e descarga vertical.',
+    purpose:'Bomba centrífuga horizontal de processo • OH2. Sucção na entrada e descarga na saída.',
     manual:'Referência visual • Sulzer OHH. Conjunto ilustrativo com dimensões e leituras simuladas. Motor → acoplamento → eixo → rotor. Nesta simulação, a descarga alimenta o coletor comum. A parada elimina a contribuição desta bomba.',
-    metrics:[['Vibração','mm/s',1.8+i*.1,.08],['Mancal','°C',54,1],['Rotação','rpm',1785,4],['Vazão','m³/h',365,3]]
+    metrics:[['Vibração RMS','mm/s',1.8+i*.1,.08],['Temp. mancal','°C',54,1],['Rotação','rpm',1785,4],['Vazão','m³/h',365,3],['Sucção','bar'],['Descarga','bar']]
   }));
   assets.push(
     {id:'AM-01',name:'Amostragem',point:V(14,31.45,42),eye:V(13.9,31.67,43.25),purpose:'Ponto de coleta para análise do petróleo.',manual:'A amostra representa o líquido da linha. As leituras são ilustrativas.',metrics:[['Temperatura','°C',41,.3],['Pressão','bar',3.2,.08]]},
@@ -21,11 +21,24 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   const pins=[],keys=new Set(),ray=new T.Raycaster(),pos=V(),focus=V();
   const starts=[[10.8,31.62,44,0,-.22],[31.5,27.62,42.75,-Math.PI/2,.28],[-55,40.7,37.9,Math.PI/2,-.05],[-33,43.62,22,0,-.06]];
   let mode,index,chat,model,spread,target,yaw,pitch,zoom,last,clock=0,stamp,weather,flow,door,zone;
-  function reading(id,n,minutes=0){
-    const [, ,base,noise]=assets[id].metrics[n],t=(minutes?0:clock)+60*minutes;
-    const shift=id===1?T.MathUtils.smoothstep(minutes,-180,-45):0;
-    const value=id===1?T.MathUtils.lerp([1.8,54,1785,365][n],[7.6,78,1785,342][n],shift):base;
-    return value+noise*Math.sin(t*(.55+n*.1)+id+n);
+  let trend=0,live=false,closeup=false;
+  // Deterministic samples keep the same past readings as the live window moves.
+  function noise(id,t){
+    const hash=k=>{const v=Math.sin(k*37.91+id*71.73+1)*7159;return (v-Math.floor(v))*2-1};
+    const k=Math.floor(t);
+    return T.MathUtils.lerp(hash(k),hash(k+1),T.MathUtils.smoothstep(t-k,0,1));
+  }
+  function sampleTime(minutes){return minutes?60*minutes:Math.floor(clock*2)/2}
+  function reading(id,n,minutes=0,t=sampleTime(minutes)){
+    const [, ,base,variation]=assets[id].metrics[n];
+    if(id>=4)return base+variation*Math.sin(t*(.55+n*.1)+id+n);
+    if(n>=4)return pumpPressure(id,n-4,t);
+    const shift=id===1?T.MathUtils.smoothstep(t,-10800,-2700):0;
+    const normal=id===1?T.MathUtils.lerp(base,[7.6,78,1785,342][n],shift):base;
+    const key=17*id+n;
+    if(n===0)return normal+(.17+.21*shift)*(.55*noise(key,t*2)+.7*noise(key,t/6)+.32*noise(key,t/90));
+    if(n===3)return normal+5*noise(key,t/17)+2*noise(key,t/4)+.6*noise(key,t*2);
+    return normal+variation*noise(key,t/(n===1?28:2));
   }
   function format(value){return value.toLocaleString('pt-BR',{maximumFractionDigits:1})}
   function measure(id,n,m=0){return format(reading(id,n,m))+' '+assets[id].metrics[n][1]}
@@ -40,22 +53,121 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     pin.classList.toggle('hot',i===1);row.classList.toggle('hot',i===1);
   });
   function telemetry(){
-    const m=+$('past').value,a=assets[index],values=Array.from({length:97},(_,k)=>reading(index,0,k*15-1440));
-    const lo=Math.min(...values)-.25,hi=Math.max(...values)+.25;
-    $('series').setAttribute('points',values.map((v,k)=>[300*k/96,55-50*(v-lo)/(hi-lo)].join(',')).join(' '));
+    const m=+$('past').value,a=assets[index],t=sampleTime(0);
+    const [name,unit]=a.metrics[trend];
+    const values=live?Array.from({length:121},(_,k)=>reading(index,trend,0,t-60+k*.5)):
+      Array.from({length:97},(_,k)=>reading(index,trend,k*15-1440));
+    const selected=reading(index,trend,m);
+    const pad=index<4?(trend===3?1:.1):.25;
+    const lo=Math.min(...values,selected)-pad,hi=Math.max(...values,selected)+pad;
+    $('high').textContent=format(hi);$('low').textContent=format(lo);
+    $('series').setAttribute('points',values.map((v,k)=>[300*k/(values.length-1),59-58*(v-lo)/(hi-lo)].join(',')).join(' '));
     $('cursor').setAttribute('d','M'+(300+m*300/1440)+' 0v60');
-    $('history').textContent=a.metrics[0][0]+' • 24 h / '+(m?Math.floor(-m/60)+' h '+(-m%60)+' min atrás':'agora');
+    $('history').textContent=name+' ('+unit+') · '+(live?'60 s · ao vivo':m?Math.floor(-m/60)+' h '+(-m%60)+' min atrás':'24 h');
+    const d=Number(selected.toFixed(1))-Number(values[0].toFixed(1));
+    $('trendChange').textContent=(d>0?'↑ +':d<0?'↓ ':'→ ')+format(d)+' '+unit+' desde '+(live?'60 s atrás':'o início das 24 h');
     $('assetCode').textContent=a.id+'  /  '+(index===1&&m>=-120?'▲ DESVIO':'● NORMAL');
     $('assetCode').classList.toggle('warning',index===1&&m>=-120);
     a.metrics.forEach((metric,n)=>$('stats').children[n].lastChild.textContent=measure(index,n,m));
   }
-  $('past').oninput=telemetry;
+  function setTrend(n,isLive){
+    trend=n;live=isLive;
+    $('past').hidden=live;
+    if(live)$('past').value=0;
+    for(const [key,on] of [['vibration',!trend],['flowRate',trend===3],['live',live],['day',!live]]){
+      $(key).classList.toggle('chosen',on);$(key).setAttribute('aria-pressed',on);
+    }
+    telemetry();
+  }
+  $('vibration').onclick=()=>setTrend(0,live);
+  $('flowRate').onclick=()=>setTrend(3,live);
+  $('live').onclick=()=>setTrend(trend,true);
+  $('day').onclick=()=>setTrend(trend,false);
+  $('past').oninput=()=>setTrend(trend,false);
+  const notes=[
+    ['Velocidade eficaz da vibração medida no mancal. A tendência mostra o nível RMS ao longo do tempo.',1.5,2.4,'Uma elevação persistente pode indicar folga, desgaste ou desalinhamento. A causa exige inspeção.'],
+    ['O mancal sustenta o eixo. Aqui medimos sua temperatura, que pode subir durante o aquecimento.',50,60,'Após estabilização, calor acima do habitual pode estar ligado à carga, à lubrificação ou ao rolamento. Compare com a vibração.'],
+    ['Número de voltas do eixo por minuto. A referência depende da velocidade solicitada ao motor.',1770,1795,'Uma queda sem mudança no comando pode acompanhar aumento de carga. Em velocidade variável a referência também muda.'],
+    ['Volume de líquido que passa pela linha por hora.',355,375,'Uma queda com a mesma rotação pode acompanhar uma restrição ou mudança na demanda. Compare as pressões.'],
+    ['Pressão antes da bomba, indicada no manômetro esquerdo.',1.8,2.5,'Uma queda pode acompanhar redução do nível de alimentação ou restrição na entrada.'],
+    ['Pressão após a bomba, indicada no manômetro direito.',6.2,7.1,'A diferença em relação à sucção mostra o aumento de pressão entre os dois pontos. Compare também a vazão.']
+  ];
+  const extra=[
+    [['Temperatura do líquido no ponto de coleta.',39,43],['Pressão da linha de amostragem.',3,3.4]],
+    [['Massa estimada da carga suspensa neste içamento.',2.2,2.6],['Velocidade do vento na área do guindaste.',15,21]],
+    [['Velocidade de giro da antena.',23,25],['Escala de distância selecionada no radar.',12,12]],
+    [['Vazão de gás enviada à tocha.',75,95],['Velocidade do vento junto à torre.',14,20]]
+  ];
+  function explain(n){
+    const [name,unit]=assets[index].metrics[n],m=+$('past').value;
+    const [description,min,max,hint]=index<4?notes[n]:extra[index-4][n];
+    const v=reading(index,n,m);
+    $('meaning').textContent=name;
+    $('definition').textContent=description;
+    $('snapshot').textContent=measure(index,n,m)+(m?' · histórico':' · ao abrir')+
+      (v<min||v>max?' · fora da referência':' · dentro da referência');
+    $('reference').textContent=(index<4?'Em regime estável, sob a mesma carga':'Nesta cena')+' esperamos '+format(min)+(max===min?'':' a '+format(max))+' '+unit+'.';
+    $('interpretation').textContent=hint||'Uma mudança pode refletir outra condição de operação. Compare com a atividade e o histórico.';
+    $('metricHelp').showModal();
+  }
   function part(i){
     const item=model.parts[i].userData;
     $('partName').textContent=item.name;$('partInfo').textContent=item.text;
     [...$('parts').children].forEach((b,j)=>b.classList.toggle('chosen',i===j));model.select(i);
   }
+  function gauges(on){
+    closeup=on;zoom=1;yaw=pitch=0;
+    $('gaugeView').textContent=on?'← Ver bomba inteira':'Aproximar manômetros';
+    $('gaugeView').setAttribute('aria-pressed',on);
+  }
+  $('gaugeView').onclick=()=>gauges(!closeup);
+  // Keep the host page URL. Back and Forward restore the local inspection.
+  const session=Date.now();
+  let restoring=false;
+  function current(){
+    return history.state?.rigSession===session?history.state:null;
+  }
+  function record(view,id){
+    if(restoring)return;
+    const prev=current();
+    if(prev?.view===view&&prev.id===id)return;
+    if(view==='assembly'&&(prev?.view!=='asset'||prev.id!==id))record('asset',id);
+    const replace=prev?.view==='walk'&&view==='walk';
+    history[replace?'replaceState':'pushState']({rigSession:session,view,id,root:prev?.root||view,depth:(current()?.depth||0)+(replace?0:1)},'');
+  }
+  function toMap(){
+    const depth=current()?.depth||0;
+    if(depth>1&&history.state.root==='map')history.go(1-depth);
+    else open('map');
+  }
+  function leave(){
+    const depth=current()?.depth;
+    choose('water');
+    if(depth)history.go(-depth);
+  }
+  addEventListener('popstate',()=>{
+    const state=current();
+    if($('metricHelp').open)$('metricHelp').close();
+    if(!state){
+      if(!ui.hidden||!$('case').hidden)choose('water');
+      return;
+    }
+    restoring=true;
+    try{
+      if(state.view==='training')choose('training');
+      else{
+        if(ui.hidden)choose('twin');
+        open(state.view,state.id);
+      }
+    }finally{restoring=false}
+  });
   function open(view,id=1,withChat=false){
+    record(view,id);
+    $('deskBack').hidden=view!=='asset'&&view!=='assembly';
+    $('backAsset').hidden=view!=='assembly';
+    $('backMap').hidden=view!=='asset';
+    $('mapBtn').textContent=view==='map'?'Mapa':'← Mapa';
+    gauges(false);
     mode=view;index=id;chat=withChat;stamp=-1;yaw=pitch=0;zoom=1;keys.clear();
     pins.forEach(pin=>pin.hidden=true);
     const walk=mode==='walk',inside=mode==='assembly';
@@ -68,6 +180,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('hint').textContent=walk?'WASD ou setas • arraste para olhar':'Arraste para girar • roda para zoom';
     $('walkBtn').hidden=walk;$('chat').hidden=!chat;
     $('guideBtn').classList.toggle('chosen',chat);
+    $('guideBtn').setAttribute('aria-expanded',chat);
     if(flow)flow.visible=false;
     $('manual').parentElement.open=false;
     $('flow').textContent='Ver fluxo';
@@ -85,21 +198,24 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       $('assetName').textContent=a.name;$('purpose').textContent=a.purpose;$('manual').textContent=a.manual;
       $('inside').hidden=$('flow').hidden=$('pumpSource').hidden=id>=4;$('past').value=0;
       $('stats').replaceChildren();
-      a.metrics.forEach(([label])=>{
-        const cell=document.createElement('div');cell.textContent=label;cell.append(document.createElement('b'));$('stats').append(cell);
+      a.metrics.forEach(([label],n)=>{
+        const cell=document.createElement('div');const help=document.createElement('button');
+        help.textContent='?';help.setAttribute('aria-label','Entender '+label);help.onclick=()=>explain(n);
+        cell.append(help,label,document.createElement('b'));$('stats').append(cell);
       });
-      telemetry();
+      $('trendTools').hidden=$('gaugeView').hidden=id>=4;
+      setTrend(0,id<4);
     }
     desk.scrollTop=0;
   }
   $('walkBtn').onclick=()=>open('walk',0);
   for(const id of ['light','weather'])$(id).onchange=e=>e.target.blur();
   $('zone').onchange=e=>{open('walk',e.target.selectedIndex);e.target.blur()};
-  $('mapBtn').onclick=()=>open('map');
+  $('backMap').onclick=$('mapBtn').onclick=toMap;
   $('inside').onclick=()=>open('assembly',index);
-  $('backAsset').onclick=()=>open('asset',index);
-  $('practice').onclick=()=>choose('training');
-  $('hubExit').onclick=()=>choose('water');
+  $('backAsset').onclick=()=>history.back();
+  $('practice').onclick=()=>{record('training',1);choose('training')};
+  $('hubExit').onclick=leave;
   $('assemble').onclick=()=>{target=target>.5?0:1};
   $('spread').oninput=e=>spread=target=e.target.value/100;
   function showFlow(){
@@ -122,37 +238,40 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   $('guideBtn').onclick=()=>{
     if(mode==='walk')open('map');
     chat=!chat;$('chat').hidden=!chat;$('guideBtn').classList.toggle('chosen',chat);
-    $('reply').textContent='Posso localizar equipamentos, mostrar leituras e explicar a bomba. Experimente “Qual é a vibração da P-202?”';
+    $('guideBtn').setAttribute('aria-expanded',chat);
+    $('reply').textContent='Escolha uma pergunta ou use um dos atalhos.';
     desk.scrollTop=0;if(chat)$('query').focus();
   };
-  function ask(raw){
-    const q=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[- ]/g,'');
-    const found=assets.findIndex(a=>q.includes(a.id.toLowerCase().replace('-',''))||q.includes(a.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f ]/g,'')));
-    let id=found>=0?found:mode==='map'?1:index,view='asset',answer,trace=false;
-    if(found<0&&id>=4&&q.includes('bomba'))id=1;
-    if(/falha|anomalia|errad|alerta|problema|desvio/.test(q)){
-      id=1;answer='A P-202 está em alerta. Compare a vibração com o histórico. A causa depende da inspeção.';
-    }else if(/dentro|explod|desmont|pecas|rolamento|rotor|eixo|motor/.test(q)&&(id<4||found<0)){
-      if(id>=4)id=1;
-      view='assembly';answer='Separei os componentes. Selecione uma peça para ver a função dela.';
-    }else if(/parar|parada|consequencia|fluxo|caminho/.test(q)&&(id<4||found<0)){
-      if(id>=4)id=1;
-      trace=true;answer='Na hipótese de parada, o coletor perde a contribuição da '+assets[id].id+' de cerca de '+measure(id,3)+'. O traçado mostra o fluxo local antes da parada.';
-    }else if(/mapa|visaogeral|plataforma/.test(q)){view='map';answer='O mapa mostra os oito pontos instrumentados deste exercício.'}
-    else if(found>=0||/leitura|temperatura|vibracao|vazao|bomba|pressao|medicao/.test(q)){
-      const a=assets[id];answer=a.id+' • '+a.metrics.map(([name],n)=>name+' '+measure(id,n)).join(' · ');
-    }else{
-      $('reply').textContent='Não reconheci a pergunta. Posso explicar o alerta, localizar o radar ou mostrar a bomba por dentro.';return;
-    }
-    open(view,id,true);$('reply').textContent=answer;
-    if(trace)showFlow();
-    if(view==='assembly'){
-      const i=model.parts.findIndex(p=>q.includes(p.userData.name.toLowerCase()));
-      if(i>=0)part(i);
-    }
+  // The select and quick replies share commands, with no free-text inference.
+  const commands=[
+    ['Há falhas?',()=>{
+      open('asset',1,true);
+      return 'A P-202 está em alerta. Compare a vibração com o histórico. A causa depende da inspeção.';
+    }],
+    ['Se a bomba parar?',id=>{
+      open('asset',id,true);showFlow();
+      return 'Uma parada da '+assets[id].id+' retira cerca de '+measure(id,3)+' do coletor nesta simulação. O traçado mostra o fluxo antes da parada.';
+    }],
+    ['Mostrar por dentro',id=>{
+      open('assembly',id,true);
+      return 'Separei os componentes da '+assets[id].id+'. Selecione uma peça para ver sua função.';
+    }],
+    ['Ver radar',()=>{
+      open('asset',6,true);
+      return 'RD-01 • '+assets[6].metrics.map(([name],n)=>name+' '+measure(6,n)).join(' · ');
+    }]
+  ];
+  function ask(){
+    const command=commands[$('query').selectedIndex-1];
+    if(!command)return;
+    $('reply').textContent=command[1](mode==='map'||index>=4?1:index);
+    $('query').selectedIndex=0;$('query').blur();
   }
-  $('ask').onsubmit=e=>{e.preventDefault();ask($('query').value);$('query').value='';$('query').blur()};
-  for(const b of $('examples').children)b.onclick=()=>ask(b.textContent);
+  $('ask').onsubmit=e=>{e.preventDefault();ask()};
+  commands.forEach(([text],i)=>{
+    $('query').add(new Option(text,text));
+    button('examples',text,()=>{$('query').selectedIndex=i+1;ask()});
+  });
   // Walkable strips follow the two stair flights, deck edges and the CCR aisle.
   function floor(x,z){
     function inside(l,r,a,b){return x>=l&&x<=r&&z>=a&&z<=b}
@@ -185,7 +304,15 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   const moveKey=e=>e.key.toLowerCase();
   addEventListener('keydown',e=>{
     if(ui.hidden)return;
-    if(e.key==='Escape'){choose('water');return}
+    if($('metricHelp').open)return;
+    if(e.key==='Escape'){
+      if(chat)$('guideBtn').click();
+      else if(closeup)gauges(false);
+      else if(mode==='assembly')$('backAsset').click();
+      else if(mode==='asset'||mode==='walk'&&current()?.root==='map')toMap();
+      else leave();
+      return;
+    }
     if(mode!=='walk'||e.target.tagName==='SELECT'||e.metaKey||e.altKey||e.ctrlKey)return;
     if(['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright'].includes(moveKey(e))){
       e.preventDefault();keys.add(moveKey(e));
@@ -219,7 +346,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     hemi.intensity=(night?.53:1.75)*(cloudy?.78:1);
     sun.intensity=(night?.22:2.5)*(cloudy?.36:1);
     updateSea(clock,night,light===0?0:1,0,0,[0,.95,.8][climate]);updateFlare(clock);updateShips(clock,night);animateEquipment(clock,false);
-    updateOps(clock%60,4);
+    const sample=sampleTime(mode==='asset'?+$('past').value:0);
+    updateOps(clock%60,4,sample);
     if(climate===2&&!weather)weather=rain();
     if(weather){
       weather.visible=climate===2&&!roof;
@@ -270,8 +398,9 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       if(walk)walkStep(dt);
       else{
         const map=mode==='map',a=assets[index];
-        if(map)focus.set(8,43,-8);else focus.copy(a.point);
-        const offset=map?V(0,193,132):a.eye.clone().sub(focus);
+        if(closeup)focus.copy(a.point).add(V(-.02,1.12,-.3));
+        else if(map)focus.set(8,43,-8);else focus.copy(a.point);
+        const offset=closeup?V(0,.02,.86):map?V(0,193,132):a.eye.clone().sub(focus);
         const r=offset.length(),az=Math.atan2(offset.x,offset.z)+yaw;
         const el=clamp(Math.asin(offset.y/r)+pitch,map?.15:-1.18,1.52);
         const fit=map?Math.max(1,h/area,h/available*.9):Math.max(1,h/area*.94,h/available*.63);
@@ -288,7 +417,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     }
     showPins(w,h,area,top);
   }
-  return {draw,
+  return {draw,toMap,leave,
     start(id){
       clock=0;last=null;camera.near=.045;
       document.body.classList.add('inspecting');ui.hidden=false;

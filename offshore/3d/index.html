@@ -92,7 +92,9 @@ html[data-cover] nav{gap:12px}
 #case button:focus-visible,#case input:focus-visible{outline:3px solid #82eced}
 #caseTop{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:18px;background:#061927f5;padding:12px 2vw;border-bottom:1px solid #324958}
 #caseTop b{font-size:16px}#caseTop small{color:#83e4dd;font-size:11px}
-#caseExit{margin-left:auto}
+#caseTop small{margin-right:auto}
+#caseMap{white-space:nowrap}
+@media(max-width:630px){#caseTop:has(#caseMap:not([hidden])) small{display:none}#caseTop b{margin-right:auto}}
 #case aside{position:absolute;right:2vw;top:53%;transform:translateY(-50%);width:min(370px,36vw);max-height:calc(100% - 84px);overflow:auto;border-radius:17px;border:1px solid #496072;background:#061c2bf7;box-shadow:0 8px 36px #00112055;padding:clamp(14px,1.5vw,24px)}
 #case aside small{color:var(--accent);font-size:11px}
 #case h2{font-size:clamp(20px,1.7vw,27px);line-height:1.14;letter-spacing:-.025em;margin:12px 0}
@@ -157,13 +159,34 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
 #hub #assetList button{display:flex;justify-content:space-between;gap:5px;align-items:center;text-align:left;padding:9px}
 #assetList span{color:var(--mint);font-size:12px}
 #assetList .hot span,#hub .warning{color:var(--amber)}
+#deskBack{position:sticky;top:0;z-index:1;background:#051927;padding-bottom:9px}
+#hub #deskBack button{width:100%;text-align:left;color:#062332;background:var(--mint);padding:10px 13px;font-weight:750;border:0}
+#hub #deskBack button:hover{background:#acfff1}
+#hub #stats button{float:right;padding:0;width:22px;height:22px;border-radius:50%;color:var(--mint);font-weight:bold}
+#metricHelp{width:min(400px,92vw);padding:24px;background:#092437;color:#eefaff;border:1px solid #608295;border-radius:16px;line-height:1.5;box-shadow:0 15px 60px #001b2b99;pointer-events:auto}
+#metricHelp::backdrop{background:#02131ebd}
+#metricHelp h2{margin:0}
+#metricHelp small{letter-spacing:.04em;color:#b7cfdf}
+#snapshot{color:#ffcf81}
+#metricHelp form{margin-top:16px;text-align:right}
+#hub #gaugeView{width:100%;padding:6px;margin:0 0 12px}
+#trendTools{display:flex;gap:4px;margin-bottom:8px}
+#hub #trendTools button{font-size:12px;padding:6px 8px}
+#trendTools #live{margin-left:auto}
+#trendGraph{display:flex;align-items:stretch;gap:7px;margin:5px 0}
+#bounds{display:flex;flex-direction:column;justify-content:space-between;color:#acbfcc;font:11px monospace}
+#trendChange{font-size:12px;color:#c7dbe6}
+#plot{min-width:0}
 #stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
 #stats div{background:#102e40;border-radius:9px;padding:9px;color:#b8d4df;font-size:12px}
 #stats b{display:block;color:#fff;font:600 16px monospace;margin-top:6px}
 #plot{width:100%;height:53px;background:repeating-linear-gradient(#284756 0 1px,transparent 1px 17px)}
 #hub input[type=range]{width:100%;accent-color:var(--mint)}
 #ask{flex-wrap:nowrap;margin:10px 0}
-#ask input{width:0;flex:1;padding:11px;background:#fff;border-radius:8px;border:0;font-size:16px}
+#hub #ask select{width:0;min-width:0;flex:1;padding:10px 6px;background:#fff;color:#132e3e;border-radius:8px;font:14px system-ui}
+#hub #ask select:invalid{color:#506775}
+#guideBtn svg{width:17px;height:17px;vertical-align:middle;margin-right:5px}
+@media(max-width:370px){#hub #hubTop button{padding-inline:4px}#guideBtn svg{margin-right:2px}}
 #reply{border-left:3px solid var(--mint);padding-left:10px}
 #hub details{margin:12px 0;color:#cee4ef;font-size:13px}
 #hub summary{cursor:pointer}
@@ -218,7 +241,7 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
 <section id="hub" hidden aria-label="Operação virtual">
  <div id="pins"></div>
  <div id="hubTop"><strong id="hubTitle">Digital Twin</strong><small>RIG 02　/　SIMULAÇÃO LOCAL</small>
-  <button id="mapBtn">Mapa</button><button id="guideBtn">Assistente</button><button id="walkBtn">Explorar</button><button id="hubExit">Sair ×</button>
+  <button id="mapBtn">Mapa</button><button id="guideBtn" aria-controls="chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-6 4v-4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M7 9h10M7 13h6"/></svg>Assistente</button><button id="walkBtn">Explorar</button><button id="hubExit">Sair ×</button>
  </div>
  <div id="hubBar">
   <select id="zone" aria-label="Ir para"><option>Casa de bombas</option><option>Convés</option><option>Heliponto</option><option>Controle</option></select>
@@ -227,11 +250,18 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
   <span id="hint"></span>
  </div>
  <div id="walkPad" hidden><button data-move="a" aria-label="Esquerda">←</button><button data-move="w" aria-label="Avançar">↑</button><button data-move="s" aria-label="Recuar">↓</button><button data-move="d" aria-label="Direita">→</button><button id="hatch" hidden>Porta</button></div>
+ <dialog id="metricHelp" aria-labelledby="meaning">
+  <h2 id="meaning"></h2><p id="definition"></p><b id="snapshot"></b>
+  <p id="reference"></p><p id="interpretation"></p>
+  <small>Dados simulados. As faixas ilustram este cenário. Consulte a documentação do equipamento para limites reais.</small>
+  <form method="dialog"><button class="primary">Fechar</button></form>
+ </dialog>
  <aside id="desk">
+  <div id="deskBack" hidden><button id="backMap">← Voltar ao mapa</button><button id="backAsset" hidden>← Voltar à bomba</button></div>
   <div id="chat" hidden>
    <small>ASSISTENTE SIMULADO</small><p id="reply" role="status"></p>
-   <form id="ask"><input id="query" type="text" aria-label="Pergunta" placeholder="Pergunte sobre a operação" maxlength="180"><button class="primary">Enviar</button></form>
-   <div class="buttonRow" id="examples"><button>Há falhas?</button><button>Se a bomba parar?</button><button>Mostrar por dentro</button><button>Ver radar</button></div>
+   <form id="ask"><select id="query" aria-label="Pergunta" required><option value="" disabled selected>Pergunte sobre a operação</option></select><button class="primary">Enviar</button></form>
+   <div class="buttonRow" id="examples"></div>
   </div>
   <div id="overview">
    <small>CONDIÇÃO DOS ATIVOS</small><h2>Mapa da plataforma</h2>
@@ -241,8 +271,12 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
   <div id="assetInfo" hidden>
    <small id="assetCode"></small><h2 id="assetName"></h2><p id="purpose"></p>
    <div id="stats"></div>
+   <button id="gaugeView">Aproximar manômetros</button>
+   <div id="trendTools"><button id="vibration">Vibração</button><button id="flowRate">Vazão</button><button id="live">60 s</button><button id="day">24 h</button></div>
    <small id="history"></small>
+   <div id="trendGraph"><div id="bounds"><span id="high"></span><span id="low"></span></div>
    <svg id="plot" viewBox="0 0 300 60" preserveAspectRatio="none"><polyline id="series" stroke="#78e6d2" stroke-width="2" fill="none"/><path id="cursor" stroke="white"/></svg>
+   </div><div id="trendChange"></div>
    <input id="past" type="range" min="-1440" max="0" value="0" aria-label="Minutos em relação ao presente">
    <details><summary>Ficha técnica e dependências</summary><p id="manual"></p><a id="pumpSource" style="color:inherit" href="https://www.sulzer.com/en/shared/products/ohh-overhung-single-stage-pumps" target="_blank" rel="noopener noreferrer">Catálogo Sulzer OHH ↗</a></details>
    <div class="buttonRow"><button id="inside">Vista explodida</button><button id="flow">Ver fluxo</button></div>
@@ -251,13 +285,13 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
    <small>MODELO DIDÁTICO • SEM ESCALA</small><h2 id="partName"></h2>
    <p id="partInfo"></p><div id="parts" class="buttonRow"></div>
    <p>Separação dos componentes</p><input type="range" min="0" max="100" id="spread" value="100" aria-label="Separação">
-   <div class="buttonRow"><button id="assemble">Montar</button><button id="backAsset">Voltar à bomba</button></div>
+   <div class="buttonRow"><button id="assemble">Montar</button></div>
   </div>
   <div class="buttonRow"><button class="alarm" id="practice">Treinar ocorrência da P-202</button></div>
  </aside>
 </section>
 <section id="case" hidden aria-label="Simulador de manutenção">
-  <div id="caseTop"><b>Rig 02　/　Treinamento</b><small>DADOS SIMULADOS</small><button id="caseExit">Sair ×</button></div>
+  <div id="caseTop"><b>Rig 02　/　Treinamento</b><small>DADOS SIMULADOS</small><button id="caseMap" hidden>← Mapa</button><button id="caseExit">Sair ×</button></div>
   <div id="casePin"></div>
   <aside>
     <small id="caseStep"></small><div id="caseTrack"><div id="caseProgress"></div></div>
