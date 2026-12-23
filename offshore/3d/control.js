@@ -1,6 +1,6 @@
 'use strict';
 // The bridge sits on the roof at Y=42. Access from +Z and exit towards -X.
-function controlRoom({T,monitors,rig,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}){
+function controlRoom({T,monitors,rig,interior,V,prim,ball,box,cyl,bar,label,finish,scene,renderer}){
   const {sin,cos}=Math, dark=0x283743;
   const ivory=0xe1e0d6,steel=0x728998,ink=0x12232f,silver=0xbdcace,blue=0x175c93;
   const wall=(x,y,z,w,h,d)=>box(ivory,x,y,z,w,h,d);
@@ -273,6 +273,7 @@ function controlRoom({T,monitors,rig,V,prim,ball,box,cyl,bar,label,finish,scene,
   box(steel,.056,2.084,-.272,.047,.101,.378);
   label(leaf,'CONTROLE',.044,1.126,portZ,.466,.092,'#164556','#fff',facing);
   finish(leaf);
+  const furnitureStart=rig.children.length;
   for(let i=0;i<24;i++){
     const pt=a=>[-33.694+1.37*cos(a),42.064,24.39-1.37*sin(a)];
     bar(0xc22920,pt(i*(facing-.278)/24),pt((i+1)*(facing-.278)/24),.017,true);
@@ -502,6 +503,7 @@ function controlRoom({T,monitors,rig,V,prim,ball,box,cyl,bar,label,finish,scene,
     tex.needsUpdate=true;
   }
   finish(rig);
+  interior.add(...rig.children.slice(furnitureStart));
   // Hinged port-side weather door, built around its aft jamb.
   const door=new T.Group();door.position.set(-41.57,42.06,18.26);rig.add(door);
   box(steel,0,1.14,.74,.11,2.28,1.48);
@@ -682,7 +684,7 @@ function controlRoom({T,monitors,rig,V,prim,ball,box,cyl,bar,label,finish,scene,
     };
     return person;
   }
-  const team=[];
+  const team=[],crewStart=rig.children.length;
   for(const [x,z,angle,seated] of [[-34.19,21.43,.52,false],[-36.96,17.33,3.1,true],[-39.04,17.33,3.25,true],[-36.96,22.78,3.06,true],[-29.04,17.33,3.18,true],[-29.04,22.78,3.14,true],[-34.1,17.34,3.14,true]]){
     const operator=seated?consoleOperator(team.length+1,x===-36.96&&z===17.33)
       :crew({T,prim,ball,box,bar,cyl,finish,rig},team.length+1);
@@ -690,6 +692,8 @@ function controlRoom({T,monitors,rig,V,prim,ball,box,cyl,bar,label,finish,scene,
     const contact=new T.Mesh(new T.PlaneGeometry(.96,.68),shadow);
     contact.rotation.x=-Math.PI/2;contact.position.set(x,42.065,z+.05);rig.add(contact);
   }
+  interior.add(...rig.children.slice(crewStart));
+  rig.add(interior);
   const viewport=new T.Vector4(),origin=new T.Vector2();
   // Static screens for the fly-through. Keep the time-based drawing routines
   // available for an interactive version without uploading textures each frame.

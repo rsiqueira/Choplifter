@@ -36,22 +36,24 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const times=await p.evaluate(()=>ticks);
   assert.ok(times.length>=6);
   for(let i=1;i<times.length;i++)assert.ok(times[i]>times[i-1]&&times[i]-times[i-1]<.067);
-  const shaderCounts=[];
+  const shaderCounts=[],textureCounts=[];
   for(const n of [0,36,58,76,96,130]){
-    const [xyz,png,programs]=await p.evaluate(n=>{
+    const [xyz,png,programs,textures]=await p.evaluate(n=>{
       const renderer=window.render,draw=renderer.render;
       renderer.render=()=>{};
       while(window.step<n)frame(start+3000+50*window.step++);
       renderer.render=draw;frame(start+3000+50*n);window.step=n+1;
-      return [cam.position.toArray(),renderer.domElement.toDataURL().split(",")[1],renderer.info.programs.length];
+      return [cam.position.toArray(),renderer.domElement.toDataURL().split(",")[1],renderer.info.programs.length,renderer.info.memory.textures];
     },n);
-    shaderCounts.push(programs);
+    shaderCounts.push(programs);textureCounts.push(textures);
     if(n===0)assert.ok(xyz[2]<-60);
     if(n===130)assert.ok(xyz[2]>160);
     if(process.env.PREVIEW)fs.writeFileSync('sunrise-'+n+'.png',Buffer.from(png,'base64'));
   }
   console.log('Shader counts during pullback',shaderCounts);
   assert.ok(shaderCounts.at(-1)-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
+  console.log('Textures during pullback',textureCounts);
+  assert.ok(textureCounts.at(-1)-textureCounts[3]<=3,'Avoid texture uploads at the helipad');
   await p.locator('#query').evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true})));
   assert.ok(!await p.isVisible('#fps'));
   await p.keyboard.press('?');
@@ -63,7 +65,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   });
   assert.equal(count,2,'Cover should draw on consecutive frames');
   await p.evaluate(()=>frame(Math.max(start+11000,performance.now()+600)));
-  assert.match(await p.textContent('#fps'),/^\d+ FPS$/);
+  assert.match(await p.textContent('#fps'),/^\d+ FPS .*chamadas.*triângulos[\s\S]*Pico \d+ ms[\s\S]*Δ texturas/);
   await p.keyboard.press('?');
   assert.ok(!await p.isVisible('#fps'));
   assert.deepEqual(errors,[]);console.log('Live sea and orbit OK');

@@ -11,27 +11,51 @@ try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})}
 catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twin','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
 // Count presented scene updates, not RAF callbacks or individual CCTV passes.
 const fps=$('fps');
-let sampleStart,frames,renderId;
+const info=renderer.info;
+let sampleStart,frames,renderId,lastTick,peak,peakUntil,lastTextures,lastPrograms,lastStats;
 function resetFPS(){
-  frames=0;sampleStart=performance.now();renderId=renderer.info.render.frame;
+  info.reset();
+  frames=0;sampleStart=performance.now();renderId=info.render.frame;
+  lastTick=peak=peakUntil=0;lastStats='';
+  lastTextures=info.memory.textures;lastPrograms=info.programs.length;
   fps.textContent='… FPS';
 }
 addEventListener('keydown',e=>{
   if(e.key!=='?'||e.repeat||e.ctrlKey||e.metaKey||e.target.isContentEditable||
     e.target.matches?.('textarea,input:not([type=range])'))return;
   fps.hidden=!fps.hidden;
+  // Accumulate shadows, displays and water passes until the next frame.
+  info.autoReset=fps.hidden;
   if(!fps.hidden)resetFPS();
 });
 document.addEventListener('visibilitychange',()=>{if(!fps.hidden)resetFPS()});
 function sampleFPS(now){
   if(fps.hidden)return;
-  const id=renderer.info.render.frame;
-  if(id!==renderId){frames++;renderId=id}
+  const {frame,calls,triangles}=info.render;
+  const textures=info.memory.textures,programs=info.programs.length;
+  const stats=()=>calls+' chamadas · '+Math.round(triangles/1000)+' mil triângulos';
+  if(frame!==renderId){
+    frames++;renderId=frame;
+    const dt=now-lastTick;
+    if(lastTick&&dt>0&&(dt>peak||now>=peakUntil)){
+      peak=dt;peakUntil=now+10000;
+      const location=reveal<1?'recuo '+Math.round(reveal*100)+'%':
+        document.body.classList.contains('touring')?$('elapsed').textContent:'';
+      const delta=n=>n>0?'+'+n:n;
+      lastStats='Pico '+Math.round(dt)+' ms  '+location+'\n'+stats()+
+        '\nΔ texturas '+delta(textures-lastTextures)+' · shaders '+delta(programs-lastPrograms);
+    }
+    lastTick=now;
+  }else lastTick=0;
+  if(now>=peakUntil)lastStats='';
   const elapsed=now-sampleStart;
   if(elapsed>=500){
-    fps.textContent=Math.round(1000*frames/elapsed)+' FPS';
+    fps.textContent=Math.round(1000*frames/elapsed)+' FPS  ·  '+stats()+
+      '\n'+textures+' texturas · '+programs+' shaders'+(lastStats?'\n'+lastStats:'');
     sampleStart=now;frames=0;
   }
+  lastTextures=textures;lastPrograms=programs;
+  info.reset();
 }
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,4500);
 const hull=new T.Group(),rig=new T.Group(),sea=new T.Group();
@@ -264,7 +288,8 @@ finish(rig);
 const bridgeStart=rig.children.length;
 if(poster)await constructionFrame();
 const monitors=baked.length===2?baked:null;
-const updateRoom=controlRoom({T,monitors,rig,V,prim,ball:new T.SphereGeometry(.5,16,12),box,cyl,bar,label,finish,scene,renderer});
+const interior=new T.Group(),bridgeCenter=V(-33,44,18);
+const updateRoom=controlRoom({T,monitors,rig,interior,V,prim,ball:new T.SphereGeometry(.5,16,12),box,cyl,bar,label,finish,scene,renderer});
 // Also expose the enclosed bridge on its own camera layer. Preserve the
 // normal rig parent so its painted materials and shadows stay unchanged.
 for(const obj of rig.children.slice(bridgeStart))obj.traverse(m=>m.layers.enable(1));
@@ -868,6 +893,7 @@ function choose(id){
   if(sea.visible){range=205;focus.y=39;el=.23;az=-.42}
   $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.id===id);
+  interior.visible=!poster||id!=='water';
   classroom.visible=!poster&&id!=='tour';
   collars.visible=!sea.visible;
   resetMission();
@@ -927,12 +953,13 @@ if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
 if(poster&&view==='water'&&!reduced.matches)reveal=0;
 // Prepare one representative of each shader variant before the corresponding
 // meshes fill the view. Keep the real geometry, light set and fog for compilation.
-const warmup=[];
+const warmup=[],uploads=[];
 if(reveal<1){
-  const variants=new Set(),reflections=new Map();
+  const variants=new Set(),reflections=new Map(),textures=new Set();
   scene.traverseVisible(obj=>{
     const m=obj.material;
     if(!obj.isMesh||!m||Array.isArray(m)||!m.visible||obj.children.length)return;
+    if(m.map?.image?.width&&!m.map.isRenderTargetTexture)textures.add(m.map);
     if(m.envMap?.mapping===T.EquirectangularReflectionMapping){
       if(!reflections.has(m.envMap))reflections.set(m.envMap,new Set());
       reflections.get(m.envMap).add(m);
@@ -942,6 +969,8 @@ if(reveal<1){
       !!obj.geometry.attributes.color,m.isShaderMaterial?m.fragmentShader:''].join('|');
     if(!variants.has(key)){variants.add(key);warmup.push(()=>renderer.compile(obj,camera,scene))}
   });
+  // Upload the large deck markings separately from the small sign canvases.
+  uploads.push(...[...textures].sort((a,b)=>b.image.width*b.image.height-a.image.width*a.image.height));
   // Equirectangular conversion issues its own draw calls. Run it outside
   // compile() so the nested render cannot invalidate the active light state.
   if(reflections.size){
@@ -990,7 +1019,17 @@ function draw(now){
     horizon(reveal,az,el,range);
     const prepare=warmup.shift();
     if(prepare)prepare();
+    else if(uploads.length){
+      // Finish before the helipad enters view, even on slower displays.
+      let pixels=0;
+      while(uploads.length&&pixels<131072){
+        const map=uploads.shift();
+        renderer.initTexture(map);
+        pixels+=map.image.width*map.image.height;
+      }
+    }
   }
+  if(cover)interior.visible=camera.position.y<50||camera.position.distanceToSquared(bridgeCenter)<2500;
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
 }
 if(poster){
