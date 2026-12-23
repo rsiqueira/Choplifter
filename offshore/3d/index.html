@@ -110,7 +110,7 @@ html[data-cover] nav{gap:12px}
 #readings{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 8px}
 #readings div{padding:10px;border:1px solid #294857;background:#102d3d;border-radius:9px;color:#b2cbd6;font-size:12px}
 #readings b{display:inline-block;color:white;font:600 24px monospace;margin:5px 3px 0 0}
-#case svg{display:block;width:100%;height:58px;background:repeating-linear-gradient(#304a58 0 1px,transparent 1px 18px)}
+#case #telemetry svg{display:block;width:100%;height:58px;background:repeating-linear-gradient(#304a58 0 1px,transparent 1px 18px)}
 #caseLegend{display:flex;justify-content:space-between;font:11px monospace;color:#a8c2cf;margin:5px 0 13px}
 #caseActions{display:flex;gap:8px;margin-top:15px}
 #caseNext{flex:1;background:var(--accent);color:#071a27;font-size:14px;border:0;padding:12px 6px}
@@ -125,11 +125,11 @@ html[data-cover] nav{gap:12px}
  #case aside{top:auto;bottom:0;right:0;width:100%;max-height:55%;transform:none;border-radius:16px 16px 0 0;padding:14px 18px}
  #case h2{margin:7px 0}#case p{margin:7px 0;font-size:13px}#caseTrack{margin:7px 0}
  #readings{margin:8px 0}#readings div{padding:6px 9px}#readings b{font-size:20px}
- #case svg{height:36px}#caseLegend{margin:3px 0}#caseActions{margin-top:9px}
+ #case #telemetry svg{height:36px}#caseLegend{margin:3px 0}#caseActions{margin-top:9px}
 }
 @media(max-height:540px) and (orientation:landscape){
  #caseTop{padding:5px 12px}#case aside{top:49px;transform:none;max-height:calc(100% - 55px);width:41vw}
- #case svg,#caseLegend{display:none}#case h2{font-size:18px}#case p{font-size:12px}#readings div{padding:5px}
+ #case #telemetry svg,#caseLegend{display:none}#case h2{font-size:18px}#case p{font-size:12px}#readings div{padding:5px}
 }
 html[data-cover] body nav > :is(#explore,#ia,#training){pointer-events:auto}
 html[data-cover] nav :is(#explore,#ia,#training){border-radius:40px;background:#08283af5;border-color:#a8d8eb;padding:16px 22px;font-size:16px}
@@ -164,12 +164,6 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
 #walkPad button:active{background:#237988}
 #hub #pins button{position:absolute;transform:translate(-50%,-50%);font:700 12px monospace;white-space:nowrap;border:1px solid var(--mint);padding:6px 8px;background:#051927eb;color:var(--mint);box-shadow:0 2px 10px #001d29aa}
 #hub #pins button.hot{background:#ffbe63;color:#362407;border-color:#fff2b2}
-#agentNote{margin-top:14px;padding:12px;background:#0a2636;border-radius:10px;border-left:3px solid var(--amber)}
-#desk #agentNote small{color:var(--amber)}
-#agentNote h3{font-size:17px;margin:6px 0}
-#agentAction{width:100%}
-#desk #agentOther{font-size:12px;margin-bottom:0}
-#agentChart{display:block;width:100%;height:48px;margin-bottom:10px}
 #assetList{display:grid;gap:5px}
 #hub #assetList button{display:flex;justify-content:space-between;gap:5px;align-items:center;text-align:left;padding:9px}
 #assetList span{color:var(--mint);font-size:12px}
@@ -219,10 +213,6 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
 #quizNote{line-height:1.4;margin:8px 0;color:#ffda91}
 #assessment{white-space:pre-line;font-size:13px;color:#b6e7dd}
 @media(max-width:760px) and (orientation:portrait){
-
- #agents #agentNote{margin-top:9px;padding:9px}
- #agents #agentNote p{margin:5px 0}
- #agents #agentChart{height:40px;margin-bottom:6px}
 
  #hubTop{gap:4px;padding:6px;justify-content:space-between}#hubTop strong{display:none}#hubTop small{width:100%;order:5;font-size:10px}
  #hub #hubTop button{font-size:12px;padding:7px 6px}#hint{display:none}
@@ -302,7 +292,7 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
  #caption.intro h2{font-size:16px}
  #case:has(#demo:not([hidden])) aside{top:49px;max-height:calc(100% - 114px)}
 }
-#hub[data-view=gallery] #hubTop,#hub[data-view=ia] #hubTop{z-index:1}
+#hub[data-view=gallery] #hubTop{z-index:1}
 #gallery{position:absolute;inset:64px 0 0;overflow:auto;pointer-events:auto;padding:clamp(12px,3vh,36px) 4vw 30px;background:radial-gradient(ellipse at 50% 0,#2b9aa51a,transparent 68%)}
 #gallery>div{max-width:1120px;margin:auto}
 #gallery h1{font-size:clamp(24px,3vw,38px);margin:0 0 6px;letter-spacing:-.035em}
@@ -314,9 +304,6 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
 #agentChoices i{width:100%;height:clamp(106px,calc(50vh - 194px),208px)}
 #agentChoices b{font-size:clamp(16px,1.55vw,22px);letter-spacing:-.025em;margin-bottom:5px}
 #agentChoices span{color:#b8d4df;font-size:clamp(13px,1vw,15px);line-height:1.4;font-weight:400}
-#aiArt{position:absolute;inset:16% 48% 12% 2%}
-#hub[data-view=ia] #desk{width:min(460px,42vw);top:53%;right:5vw;transform:translateY(-50%);max-height:calc(100% - 108px);padding:24px}
-#agentOther{border-left:2px solid var(--mint);padding-left:12px}
 @media(max-width:760px){
  #gallery{padding:14px 12px 22px}
  #agentChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -324,10 +311,69 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
  #hub #agentChoices button{padding:0 10px 12px}
  #agentChoices span{font-size:12px}
 }
+/* The same application selector stays above both the twin and the training exercise. */
+:is(#hub,#case):not([hidden]):has(#agents:not([hidden])){display:grid;grid-template-rows:auto minmax(0,1fr)}
+:is(#hubTop,#caseTop):has(#agents:not([hidden])){position:relative;grid-row:1;display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;padding:9px 1.5vw;background:#061927;z-index:2}
+:is(#hubTop,#caseTop):has(#agents:not([hidden]))>:is(strong,b,small){display:none}
+#agents{display:contents}
+#appTabs{grid-area:1/2;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#agents #appTabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px 8px;background:#102b3e;color:#c5ddeb;border:1px solid #29475b;border-radius:9px;font:600 clamp(12px,1vw,15px)/1.2 system-ui}
+#agents #appTabs button:is(:hover,:focus-visible){border-color:#78e6d2}
+#agents #appTabs button[aria-pressed=true]{background:#78e6d2;color:#062532;border-color:#78e6d2}
+#appTabs svg{width:21px;flex:none}
+#agents #brief{grid-column:1/-1;grid-row:2;pointer-events:auto;min-width:0;color:#f1faff;margin:0;font-size:14px}
+#brief summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+#brief summary::-webkit-details-marker{display:none}
+#brief summary:after{content:'⌄';margin-left:auto;color:#78e6d2;font:21px/1 system-ui}
+#brief[open] summary:after{transform:rotate(180deg)}
+#aiTitle{font-size:clamp(16px,1.4vw,22px);font-weight:720;letter-spacing:-.02em}
+#proposal,#agentType{font:700 11px/1.25 monospace;color:#78e6d2;letter-spacing:.07em}
+#briefBody{max-height:36vh;overflow:auto;overscroll-behavior:contain}
+#modules{display:grid;grid-template-columns:repeat(3,1fr);gap:2.2vw;margin:10px 0 12px;counter-reset:module}
+#modules div{counter-increment:module;padding-left:30px;position:relative}
+#modules div:before{content:counter(module,decimal-leading-zero);position:absolute;left:0;color:#78e6d2;font:600 14px monospace}
+#agents h3{margin:0 0 3px;font:650 clamp(14px,1.1vw,17px)/1.2 system-ui;letter-spacing:-.015em}
+#agents p{font-size:clamp(13px,1vw,16px);color:#c4d9e7;line-height:1.4;margin:0}
+#agentNote{display:flex;align-items:center;gap:2vw;padding:10px 1vw;background:#0d2a3d;border-radius:10px}
+#agentType{color:#ffc469;display:block;margin-bottom:4px}
+#agentOther{max-width:26%;padding-left:12px;border-left:2px solid #4e6b7d;order:2}
+#agentChart{width:min(20vw,285px);height:52px;flex:none}
+#hub:has(#agents:not([hidden])) #assetInfo{display:flex;flex-direction:column}
+#hub:has(#agents:not([hidden])) #assetInfo>:is(#assetCode,#assetName,#trendTools,#history,#trendGraph,#trendChange,#past){order:-1}
+#hub:has(#agents:not([hidden])) #assetInfo>*{flex-shrink:0}
+#hub:has(#agents:not([hidden])) #assetInfo #past{margin:10px 0}
+:is(#hub,#case):has(#agents:not([hidden])) :is(#desk,aside){grid-row:2;top:12px;transform:none;max-height:calc(100% - 24px)}
+#hub:has(#agents:not([hidden])) #desk{width:clamp(350px,36vw,470px);padding:14px 18px}
+@media(max-width:1000px){
+ #agents #appTabs button{flex-direction:column;gap:3px;padding:5px 2px}
+ #agentNote{gap:12px}
+}
+@media(max-width:760px),(max-height:525px){
+ #appTabs span{display:none}
+ #agents #appTabs button{min-height:36px}
+ :is(#hubTop,#caseTop):has(#agents:not([hidden])){gap:7px;padding:7px}
+ :is(#hubTop,#caseTop):has(#agents:not([hidden]))>button{padding:7px 6px;font-size:12px}
+ #brief summary{gap:7px}
+ #proposal,#agentType{font-size:10px;letter-spacing:0}
+ #agents p{font-size:12px}
+ #modules div{padding-left:22px}
+ #modules div:before{font-size:12px}
+ #agentNote h3{font-size:14px}
+}
 @media(max-width:760px) and (orientation:portrait){
- #hub[data-view=ia] #desk{inset:auto 0 0;transform:none;width:100%;max-height:60%;padding:16px}
  #hub[data-view=gallery] #hubTitle{display:block;font-size:16px}
- #aiArt{top:68px;bottom:auto;left:0;right:0;height:calc(100% - 68px - var(--detail-height,60vh))}
+ #modules{grid-template-columns:1fr;gap:8px}
+ #modules div{display:grid;grid-template-columns:29% 1fr;gap:8px}
+ #modules h3{font-size:12px}
+ #agentNote{flex-direction:column;gap:6px;padding:9px}
+ #agentOther{max-width:100%}
+ #agentChart{width:100%;height:39px}
+ #agentOther{padding-left:8px}
+ #hub #trendTools button{padding:6px 5px}
+ #hub:has(#agents:not([hidden])) #desk,#case:has(#agents:not([hidden])) aside{inset:auto 0 0;width:100%;max-height:60%;padding:12px 15px}
+}
+@media(orientation:landscape) and (max-width:850px){
+ #hub:has(#agents:not([hidden])) #desk{width:42vw}
 }
 </style>
 <canvas></canvas>
@@ -367,6 +413,23 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
  <div id="hubTop"><strong id="hubTitle">Digital Twin</strong><small>RIG 02　/　SIMULAÇÃO LOCAL</small>
   <button id="mapBtn">Mapa</button><button id="guideBtn" aria-controls="chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-6 4v-4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M7 9h10M7 13h6"/></svg>Assistente IA</button><button id="walkBtn">Explorar</button><button id="hubExit">Sair ×</button>
  </div>
+ <section id="agents" hidden>
+  <div id="appTabs" role="group" aria-label="Aplicações de IA"></div>
+  <details id="brief" open>
+   <summary><span id="aiTitle"></span><span id="proposal"></span></summary>
+   <div id="briefBody">
+   <div id="modules"></div>
+   <div id="agentNote" aria-live="polite">
+    <p id="agentOther"></p>
+    <div><span id="agentType"></span><h3 id="agentTitle"></h3><p id="agentText"></p></div>
+    <svg id="agentChart" viewBox="0 0 288 48" preserveAspectRatio="none" role="img" aria-label="Histórico simulado de vibração nas últimas 24 horas">
+     <path d="M0 31H288 M0 17H288" stroke="#385062"/>
+     <polyline id="agentLine" stroke="#ffc469" stroke-width="2" fill="none"/>
+     <g fill="#bdced8" font-size="10"><text y="46">−24 h</text><text x="287" y="46" text-anchor="end">agora</text></g>
+    </svg>
+   </div></div>
+  </details>
+ </section>
  <div id="hubBar">
   <select id="zone" aria-label="Ir para"><option>Casa de bombas</option><option>Convés</option><option>Heliponto</option><option>Controle</option></select>
   <select id="light" aria-label="Iluminação"><option>Dia</option><option>Entardecer</option><option>Noite</option></select>
@@ -404,23 +467,8 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
    <div id="agentChoices"></div>
   </div>
  </section>
- <div id="aiArt" hidden></div>
  <aside id="desk">
   <div id="deskBack" hidden><button id="backMap">← Voltar ao mapa</button><button id="backAsset" hidden>← Voltar à bomba</button></div>
-  <section id="agents" hidden>
-   <small>IA SIMULADA</small><h2 id="aiTitle"></h2>
-   <p id="agentOther"></p>
-   <div id="agentNote" aria-live="polite">
-    <small id="agentType"></small><h3 id="agentTitle"></h3>
-    <p id="agentText"></p>
-    <svg id="agentChart" viewBox="0 0 288 48" preserveAspectRatio="none" role="img" aria-label="Histórico simulado de vibração nas últimas 24 horas">
-     <path d="M0 31H288 M0 17H288" stroke="#385062"/>
-     <polyline id="agentLine" stroke="#ffc469" stroke-width="2" fill="none"/>
-     <g fill="#bdced8" font-size="10"><text y="46">−24 h</text><text x="287" y="46" text-anchor="end">agora</text></g>
-    </svg>
-    <button class="primary" id="agentAction"></button>
-   </div>
-  </section>
   <div id="chat" hidden>
    <small>ASSISTENTE SIMULADO</small><p id="reply" role="status"></p>
    <form id="ask"><select id="query" aria-label="Pergunta" required><option value="" disabled selected>Pergunte sobre a operação</option></select><button class="primary">Enviar</button></form>

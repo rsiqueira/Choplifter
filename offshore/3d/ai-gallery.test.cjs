@@ -25,6 +25,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     assert.equal(await p.locator('#agentChoices button').count(),6);
     assert.ok(await p.isHidden('#desk'));
     await click('#agentChoices button');await shot('ai-detail-mobile');
+    assert.ok(await p.isVisible('#history'));
+    await click('#brief summary');assert.ok(!await p.isVisible('#modules'));
+    await click('#brief summary');
     await p.goBack();await p.waitForSelector('#gallery');
     await p.setViewportSize({width:1040,height:640});
     await p.waitForFunction(()=>document.querySelector('canvas').width===1040,null,{polling:50});
@@ -32,20 +35,30 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     assert.ok(await p.evaluate(()=>document.querySelectorAll('#agentChoices i').length===6&&
       [...document.querySelectorAll('#agentChoices i')].every(el=>el.clientHeight>0)));
     for(let i=0;i<6;i++){
-      await click('#agentChoices button:nth-child('+(i+1)+')');
-      await step();if(i===2)await snap('ai-detail');
+      await click((i?'#appTabs':'#agentChoices')+' button:nth-child('+(i+1)+')');
+      await step();await snap('demo-'+i);
+      assert.equal(await p.locator('#appTabs button:visible').count(),6);
+      assert.equal(await p.locator('#appTabs button[aria-pressed=true]').count(),1);
+      assert.equal(await p.textContent('#aiTitle'),await p.textContent('#agentChoices button:nth-child('+(i+1)+') b'));
+      assert.ok(await p.evaluate(()=>{
+        const rect=document.querySelector('#case:not([hidden]) aside,#hub:not([hidden]) #desk').getBoundingClientRect();
+        return rect.top>=document.querySelector('#brief').getBoundingClientRect().bottom&&rect.bottom<=innerHeight+1;
+      }));
+      assert.equal(await p.locator('#modules h3:visible').count(),3);
       assert.equal(await p.isVisible('#agentChart'),i===0);
-      await click('#agentAction');await step();
+      assert.equal(await p.locator('#agentAction').count(),0);
       if(i===0)assert.match(await p.textContent('#history'),/24 h/);
       if(i===1)assert.match(await p.textContent('#reply'),/P-202/);
       if(i===2||i===4)assert.equal(await p.textContent('#partName'),i===2?'Rolamento':'Acoplamento');
       if(i===3)assert.match(await p.textContent('#flow'),/Ocultar/);
       if(i===5)assert.ok(await p.isVisible('#case'));
-      await click(i===5?'#caseMap':'#mapBtn');
-      await p.waitForSelector('#agents');await step();
-      assert.equal(await p.textContent('#aiTitle'),await p.textContent('#agentChoices button:nth-child('+(i+1)+') b'));
-      await click('#mapBtn');await p.waitForSelector('#gallery');
     }
+    await click('#appTabs button');await step();assert.match(await p.textContent('#history'),/24 h/);
+    await click('#mapBtn');await p.waitForSelector('#gallery');
+    await p.goForward();await p.waitForSelector('#agents');await step();
+    assert.match(await p.textContent('#history'),/24 h/);
+    await click('#appTabs button:last-child');await step();
+    await click('#caseMap');await p.waitForSelector('#gallery');
     await click('#hubExit');await step();assert.ok(await p.isVisible('#ia'));
     assert.deepEqual(errors,[]);console.log('AI gallery, mobile layout, six demos and return navigation OK');
   }finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir)}

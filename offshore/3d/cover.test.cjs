@@ -76,6 +76,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     assert.match(await p.textContent('#gallery h1'),/AI applications/);
     await p.click('#agentChoices button');await step();
     assert.match(await p.textContent('#agentText'),/vibration rose/);
+    assert.match(await p.textContent('#history'),/24 h/);
+    await p.click('#appTabs button:nth-child(2)');await step();
+    assert.equal(await p.textContent('#aiTitle'),'Digital Twin Assistant');
+    assert.match(await p.textContent('#reply'),/P-202/);
+    await p.click('#appTabs button:nth-child(3)');await step();
+    assert.match(await p.textContent('#modules'),/classifier/);
+    if(process.env.PREVIEW)await p.screenshot({path:'hub-risk.png'});
     assert.deepEqual(errors,[]);console.log('Cover, early click, playback, monitors, exit and replay OK');
   }finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir)}
 })();

@@ -85,20 +85,18 @@ function createAIGallery(T,renderer,reduced){
   stroke(training,gold,[[0,.52,0],[1.21,.52,.43],[1.32,.41,.47],[1.32,-.18,.47]],.032);
   add(training,new T.CylinderGeometry(.063,.12,.38,16),gold,1.32,-.32,.47);
   let last=0;
-  return function draw(now,tiles,selected,detail,yaw,pitch,zoom){
+  return function draw(now,tiles){
     const dt=Math.min(50,now-last);last=now;
     const w=innerWidth,h=innerHeight;
     camera.right=w;camera.left=0;camera.top=h;camera.bottom=0;camera.updateProjectionMatrix();
     models.forEach((obj,i)=>{
-      obj.visible=selected===null||selected===i;
-      if(!obj.visible)return;
-      const tile=tiles[i],rect=(selected===null?tile.firstElementChild:detail).getBoundingClientRect();
+      const tile=tiles[i],rect=tile.firstElementChild.getBoundingClientRect();
       const hover=tile.matches(':hover,:focus-visible');
-      const angle=(i%2?.34:-.38)+(selected!==null?yaw:hover?.36:0);
-      obj.rotation.x=.29+(selected===null?0:pitch);
+      const angle=(i%2?.34:-.38)+(hover?.36:0);
+      obj.rotation.x=.29;
       obj.rotation.y+=reduced.matches?angle-obj.rotation.y:(angle-obj.rotation.y)*(1-Math.exp(-dt*.009));
       obj.position.set(rect.left+rect.width/2,h-rect.top-rect.height*.45,0);
-      obj.scale.setScalar(Math.min(rect.width/4.6,rect.height/3.58)*(selected===null?1:1/Math.max(.9,zoom)));
+      obj.scale.setScalar(Math.min(rect.width/4.6,rect.height/3.58));
     });
     renderer.render(stage,camera);
   };

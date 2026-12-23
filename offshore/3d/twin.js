@@ -101,13 +101,15 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     const rect=aside.getBoundingClientRect(),mobile=rect.width>innerWidth*.8;
     const w=innerWidth,h=innerHeight,area=mobile?w:rect.left;
     camera.fov=part?48:mobile?68:53;
-    camera.setViewOffset(w,h,(w-area)/2,((mobile?rect.height:0)-55)/2,w,h);
+    const ai=panel.contains($('agents'))&&!$('agents').hidden;
+    const inset=ai?$('caseTop').offsetHeight:55;
+    camera.setViewOffset(w,h,(w-area)/2,((mobile?rect.height:0)-inset)/2,w,h);
     const presenting=hub.presenting();
     if(presenting){
       const cap=$('caption').offsetHeight+62;
       camera.setViewOffset(w,h,(w-area)/2,((mobile?h-rect.top:60)-cap)/2,w,h);
     }
-    const fit=Math.max(1,h/area)*zoom*(presenting?1.18:1);
+    const fit=Math.max(1,h/area,ai?h*.62/Math.max(100,(mobile?rect.top:h)-inset):1)*zoom*(presenting?1.18:1);
     if(part){
       const phase=stage===3?0:reduced.matches?1:ease(t/2.2);
       detail.old.position.x=-3.8*ease(phase*1.35);
@@ -150,6 +152,7 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     },
     stop(){
       hub.stopDemo();
+      if(panel.contains($('agents')))$('agents').hidden=true;
       document.body.classList.remove('inspecting');panel.hidden=true;
       camera.near=.2;camera.fov=42;camera.clearViewOffset();updateOps(0);
     },
