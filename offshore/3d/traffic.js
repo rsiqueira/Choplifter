@@ -1,11 +1,12 @@
 // Local bow points to -Z. The tanker receives oil in a fictional offloading scene.
-function shipping({T,sea,immersion,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
+function shipping({T,sea,immersion,sunBlockers,shipPad,paint:coatings,prim,box,cyl,bar,finish,label}){
   const ivory=0xf4eee1,ink=0x142439,red=0xc5351a,orange=0xff651b,gold=0xffbb40,
     steel=0x89969d,glass=0x163447,green=0x186759,ships=[],sides=[-1,1];
   const glow=new T.MeshBasicMaterial({color:0xffdf9c,transparent:true,depthWrite:false});
   const edge=49,gap=90,L=235,beam=41,freeboard=13;
   let cabinWindows;
-  const keel=new T.Group();immersion.add(keel);
+  const keel=new T.Group(),keelBounds=new T.Box3(),shadowBounds=new T.Box3();
+  sunBlockers.push(shadowBounds);immersion.add(keel);
   function ship(x,z,angle,length,width,h,paint,pad=false){
     const group=new T.Group(),big=length>120;
     group.position.set(x,0,z);group.rotation.y=angle;sea.add(group);ships.push(group);
@@ -41,6 +42,7 @@ function shipping({T,sea,immersion,shipPad,paint:coatings,prim,box,cyl,bar,finis
     if(!big&&!pad){
       // Share the supply vessel shell with the submerged pass, without deck clutter.
       keel.add(new T.Mesh(shell,coatings.ship));
+      shell.computeBoundingBox();keelBounds.copy(shell.boundingBox);
       const blade=new T.SphereGeometry(.5,12,8);
       for(const s of sides){
         const x=s*2.8;
@@ -373,6 +375,8 @@ function shipping({T,sea,immersion,shipPad,paint:coatings,prim,box,cyl,bar,finis
     glow.opacity=night;glow.visible=night>0;
     ships.forEach((m,i)=>{m.position.y=.27*Math.sin(t*.73+i);m.rotation.z=.009*Math.sin(t*.57+i)});
     keel.position.copy(ships[2].position);keel.quaternion.copy(ships[2].quaternion);
+    keel.updateMatrix();
+    shadowBounds.copy(keelBounds).applyMatrix4(keel.matrix);
     const time=touring?t:169;
     const heave=ships[0].position.y;
     const previous=time>148&&time<169?layout(time-.05,heave):0;

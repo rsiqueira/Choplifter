@@ -67,12 +67,16 @@ function label(group,s,x,y,z,w,h,bg,fg='#fff',angle=0,painted=false){
   const m=new T.Mesh(new T.PlaneGeometry(w,h),face);
   m.position.set(x,y,z);m.rotation.y=angle;group.add(m);
 }
-const signs=[-1,1];
+const signs=[-1,1],sunBlockers=[];
+function pontoon(color,x,y,z,w,h,d){
+  box(color,x,y,z,w,h,d);
+  sunBlockers.push(new T.Box3().setFromCenterAndSize(V(x,y,z),V(w,h,d)));
+}
 // All dimensions in metres. Ring exterior and draft are documented.
 // Pontoon width, column spacing and freeboard are visual estimates.
 for(const s of signs){
-  box(rust,0,-23.5,s*34.5,85,8,16);
-  box(rust,s*34.5,-23.5,0,16,8,53);
+  pontoon(rust,0,-23.5,s*34.5,85,8,16);
+  pontoon(rust,s*34.5,-23.5,0,16,8,53);
   for(let i=-40;i<=40;i+=4){
     for(const y of [-22,-25]){
       box(steel,i,y,s*42.56,.78,.32,.16);
@@ -81,8 +85,8 @@ for(const s of signs){
   }
   for(const v of signs){
     const x=s*34.5,z=v*34.5;
-    box(0x84392c,x,-10.75,z,16,17.5,16);
-    box(0x222e37,x,8,z,16,20,16);
+    pontoon(0x84392c,x,-10.75,z,16,17.5,16);
+    pontoon(0x222e37,x,8,z,16,20,16);
     for(const side of signs){
       const X=x+side*8.04,Z=z+side*8.04;
       for(let i=-7;i<=7;i+=2){
@@ -195,7 +199,7 @@ const updateRoom=controlRoom({T,monitors,rig,V,prim,ball:new T.SphereGeometry(.5
 for(const obj of rig.children.slice(bridgeStart))obj.traverse(m=>m.layers.enable(1));
 const shipPad=new T.Group();
 const immersion=new T.Group();immersion.visible=false;scene.add(immersion);
-const updateShips=shipping({T,sea,immersion,shipPad,paint,prim,box,cyl,bar,finish,label});
+const updateShips=shipping({T,sea,immersion,sunBlockers,shipPad,paint,prim,box,cyl,bar,finish,label});
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
   cyl(white,-37,43,z,1.5,2);
@@ -761,7 +765,7 @@ function updateFlight(t){
 }
 // Keep the lighting and shader variants identical across the threshold.
 scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
-const tour=createTour({T,monitors,updateFlight,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
+const tour=createTour({T,sunBlockers,monitors,updateFlight,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 const twin=createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
   if(view==='twin')twin.stop();

@@ -1,5 +1,5 @@
 'use strict';
-function createTour({T,monitors,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateFlight,updateShips,updateRoom,updateSea,updateFlare,choose,$}){
+function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateFlight,updateShips,updateRoom,updateSea,updateFlare,choose,$}){
   // Seconds, eye (metres), unwrapped heading, pitch and vertical field of view.
   const keys=[
     [0,-161,70,142,52,-12,44],[5,-106,55,90,38,-11,44],
@@ -80,18 +80,37 @@ function createTour({T,monitors,renderer,camera,scene,sea,immersion,collars,sun,
     });
   }
   const fog=new T.FogExp2(0x09536b,.031),lens=wetLens(T,renderer),split=waterline(T,renderer);
+  // An expanded hull envelope fades direct light just before the refracted
+  // sightline hits steel. Independent of playback direction and camera zoom.
+  const sunRay=new T.Ray(new T.Vector3(),new T.Vector3(.27,1,-.34).normalize());
+  const envelope=new T.Box3();
+  function sunlight(eye){
+    sunRay.origin.copy(eye);
+    let clearance=3;
+    for(const bounds of sunBlockers){
+      if(!sunRay.intersectsBox(envelope.copy(bounds).expandByScalar(clearance)))continue;
+      if(sunRay.intersectsBox(bounds))return 0;
+      let low=0;
+      for(let i=0;i<8;i++){
+        const mid=(low+clearance)*.5;
+        if(sunRay.intersectsBox(envelope.copy(bounds).expandByScalar(mid)))clearance=mid;
+        else low=mid;
+      }
+    }
+    return T.MathUtils.smoothstep(clearance,0,3);
+  }
   // Looking up through the moving surface. The bright refracted sky is
   // confined to Snell's window and attenuated by the water column.
   const underwater=new T.Mesh(new T.PlaneGeometry(1400,1400),new T.ShaderMaterial({
-    side:T.DoubleSide,uniforms:{seconds:{value:0},tint:{value:fog.color}},
+    side:T.DoubleSide,uniforms:{seconds:{value:0},tint:{value:fog.color},sun:{value:sunRay.direction},direct:{value:0},weight:{value:0}},
     vertexShader:`varying vec3 world;
       void main(){
         world=(modelMatrix*vec4(position,1.)).xyz;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader:`varying vec3 world;
-      uniform vec3 tint;
-      uniform float seconds;
+      uniform vec3 tint,sun;
+      uniform float seconds,direct,weight;
       float hash(vec2 p){
         vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
         q+=dot(q,q.yzx+33.33);
@@ -112,35 +131,25 @@ function createTour({T,monitors,renderer,camera,scene,sea,immersion,collars,sun,
         float w=noise(p+vec2(.41*t,0.))+.48*noise(p*3.2-.47*t)+.24*noise(p*8.+t);
         float window=smoothstep(.55,.83,ray.y+.19*(w-.83));
         float caustic=pow(max(0.,1.-abs(w-.86)*3.),5.);
-        vec3 sun=normalize(vec3(.27,1.,-.34));
-        float beam=pow(max(0.,dot(ray,sun)),16.);
+        float beam=direct*pow(max(0.,dot(ray,sun)),16.);
         vec3 c=vec3(.018,.19,.24)+vec3(.21,.55,.59)*window*(.34+.7*w)
           +vec3(.62,.86,.88)*(beam*.54+.21*caustic);
         vec3 ambient=linearToOutputTexel(vec4(tint,1.)).rgb;
-        gl_FragColor=vec4(mix(ambient,c,exp(-.038*d)*smoothstep(.03,.42,ray.y)),1.);
+        // Shade only the water surface, so opaque geometry at any distance
+        // masks the shafts using the same depth test as the refracted sky.
+        vec3 sky=mix(ambient,c,exp(-.038*d)*smoothstep(.03,.42,ray.y));
+        if(weight>0.){
+          vec2 offset=ray.xz-ray.y*sun.xz/sun.y;
+          float radius=length(offset);
+          float a=atan(offset.y,offset.x);
+          float bands=.5+.23*sin(19.*a+t)+.16*sin(37.*a-1.3*t)+.11*sin(71.*a+t);
+          float v=weight*smoothstep(.04,.35,radius)*bands*bands*smoothstep(.03,.59,ray.y)*(1.-smoothstep(.12,1.2,radius));
+          sky+=vec3(.28,.76,1.)*v;
+        }
+        gl_FragColor=vec4(sky,1.);
       }`
   }));
   underwater.rotation.x=Math.PI/2;immersion.add(underwater);
-  // Soft light shafts converge toward the refracted sun. Keep the
-  // scattering behind nearby geometry so the keel occludes the light.
-  const shafts=new T.Mesh(new T.SphereGeometry(1,24,12),new T.ShaderMaterial({
-    side:T.BackSide,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,
-    uniforms:{seconds:underwater.material.uniforms.seconds,weight:{value:0}},
-    vertexShader:`varying vec3 dir;
-      void main(){dir=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*18.,1.);}`,
-    fragmentShader:`varying vec3 dir;
-      uniform float seconds,weight;
-      void main(){
-        vec3 r=normalize(dir);
-        vec2 p=r.xz-r.y*vec2(.27,-.34);
-        float a=atan(p.y,p.x);
-        float t=seconds*.24;
-        float bands=.5+.23*sin(19.*a+t)+.16*sin(37.*a-1.3*t)+.11*sin(71.*a+t);
-        float v=weight*smoothstep(.04,.35,length(p))*bands*bands*smoothstep(-.26,.59,r.y)*(1.-smoothstep(.12,1.2,length(p)));
-        gl_FragColor=vec4(.28,.76,1.,v);
-      }`
-  }));
-  shafts.frustumCulled=false;shafts.renderOrder=8;immersion.add(shafts);
   const abyss=new T.Color(0x01091a);
   const routeEnd=keys[keys.length-1][0];
   const seek=$('seek'),end=+seek.max;
@@ -354,7 +363,9 @@ function createTour({T,monitors,renderer,camera,scene,sea,immersion,collars,sun,
       }
       const depth=T.MathUtils.smoothstep(-eyeHeight,10,88);
       plankton.position.set(x,-38,z-20);plankton.scale.y=2.45;
-      shafts.material.uniforms.weight.value=.135*(1-depth)*T.MathUtils.smoothstep(-eyeHeight,1,9);
+      const surface=underwater.material.uniforms;
+      surface.direct.value=eyeHeight<1?sunlight(camera.position):0;
+      surface.weight.value=surface.direct.value*.135*(1-depth)*T.MathUtils.smoothstep(-eyeHeight,1,9);
       plankton.material.opacity=.54-.36*depth;
       underwater.material.uniforms.seconds.value=time;
       fog.color.set(0x09536b).lerp(abyss,depth);
