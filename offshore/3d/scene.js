@@ -72,13 +72,12 @@ let reveal=1,tourFrames=0;
 function horizon(progress,yaw=-.42,pitch=.23,zoom=205){
   const blend=T.MathUtils.smoothstep(progress,0,1);
   const radius=zoom*Math.max(1,1.34/camera.aspect);
-  const angle=yaw-.13*(1-blend);
-  const distance=radius*cos(pitch)*blend;
-  const rise=T.MathUtils.smoothstep(blend,0,.36);
-  const descend=T.MathUtils.smoothstep(blend,.36,1);
-  const height=T.MathUtils.lerp(43+67*rise,39+radius*sin(pitch),descend);
-  camera.position.set(distance*sin(angle),height,distance*cos(angle)-86*(1-blend));
-  camera.rotation.set(-T.MathUtils.lerp(.093,pitch,blend),angle,0,'YXZ');
+  // A single inclined dolly track. Height and horizontal displacement
+  // use the same easing so the climb never flattens or reverses mid-shot.
+  const distance=T.MathUtils.lerp(-94,radius*cos(pitch),blend);
+  const height=T.MathUtils.lerp(69,39+radius*sin(pitch),blend);
+  camera.position.set(distance*sin(yaw),height,distance*cos(yaw));
+  camera.rotation.set(-T.MathUtils.lerp(.093,pitch,blend),yaw,0,'YXZ');
 }
 // Keep one simulation clock through the handoff. Never catch up a long
 // upload or shader compilation in a single wave step.
@@ -982,7 +981,7 @@ if(reveal<1){
     warmup.unshift(...prepare,()=>generator.dispose());
   }
 }
-let cameraStep=0;
+let cameraStep=0,orbitRamp=1;
 function coverDelta(now){
   // A slow frame should not cause a large displacement in the next one.
   const dt=clamp(now-lastFrame,0,50);
@@ -1004,9 +1003,13 @@ function draw(now){
   if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||(!cover&&now-lastFrame<50))))return;
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   if(reveal<1){
+    orbitRamp=0;
     if(!dirty)reveal=Math.min(1,reveal+coverDelta(now)/6400);
-  }else if(poster&&view==='water'&&!pointers.size&&!reduced.matches&&!dirty)
-    az+=coverDelta(now)*.000032;
+  }else if(cover&&!pointers.size&&!reduced.matches&&!dirty){
+    const dt=coverDelta(now);
+    orbitRamp=Math.min(1,orbitRamp+dt/800);
+    az+=dt*.000032*T.MathUtils.smoothstep(orbitRamp,0,1);
+  }
   lastFrame=now;
   const t=cover?coverSeconds(now):now/1000;
   waterTime.value=t;animateEquipment(t,false);updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);

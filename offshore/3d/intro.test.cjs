@@ -36,7 +36,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const times=await p.evaluate(()=>ticks);
   assert.ok(times.length>=6);
   for(let i=1;i<times.length;i++)assert.ok(times[i]>times[i-1]&&times[i]-times[i-1]<.067);
-  const shaderCounts=[],textureCounts=[];
+  const shaderCounts=[],textureCounts=[],track=[];
   for(const n of [0,36,58,76,96,130]){
     const [xyz,png,programs,textures]=await p.evaluate(n=>{
       const renderer=window.render,draw=renderer.render;
@@ -46,9 +46,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       return [cam.position.toArray(),renderer.domElement.toDataURL().split(",")[1],renderer.info.programs.length,renderer.info.memory.textures];
     },n);
     shaderCounts.push(programs);textureCounts.push(textures);
+    if(n<130)track.push(xyz);
     if(n===0)assert.ok(xyz[2]<-60);
     if(n===130)assert.ok(xyz[2]>160);
     if(process.env.PREVIEW)fs.writeFileSync('sunrise-'+n+'.png',Buffer.from(png,'base64'));
+  }
+  const [x0,y0,z0]=track[0], [x1,y1,z1]=track.at(-1);
+  for(let i=1;i<track.length;i++){
+    const [x,y,z]=track[i],u=(z-z0)/(z1-z0);
+    assert.ok(z>track[i-1][2]&&y>track[i-1][1],'Continuous retreat and climb');
+    assert.ok(Math.abs(x-x0-u*(x1-x0))<1e-5&&Math.abs(y-y0-u*(y1-y0))<1e-5,
+      'Opening camera stays on one inclined line');
   }
   console.log('Shader counts during pullback',shaderCounts);
   assert.ok(shaderCounts.at(-1)-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
