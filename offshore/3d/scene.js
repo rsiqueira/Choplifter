@@ -32,21 +32,42 @@ function horizon(progress,yaw=-.42,pitch=.23,zoom=205){
   camera.position.set(distance*sin(angle),height,distance*cos(angle)-86*(1-blend));
   camera.rotation.set(-T.MathUtils.lerp(.093,pitch,blend),angle,0,'YXZ');
 }
-function seaFrame(){
-  const now=performance.now();
-  updateSea(now/1000);
-  horizon(0);renderer.render(scene,camera);
+// Keep one simulation clock through the handoff. Never catch up a long
+// upload or shader compilation in a single wave step.
+let seaTick,seaSeconds=0;
+function coverSeconds(now){
+  if(seaTick===undefined)seaSeconds=now/1000;
+  else seaSeconds+=clamp(now-seaTick,0,66)/1000;
+  seaTick=now;
+  return seaSeconds;
+}
+function seaFrame(now){
+  updateSea(coverSeconds(now));
+  horizon(0);
+  camera.layers.set(2);
+  renderer.render(scene,camera);
+  camera.layers.set(0);
+}
+// Give the compositor a frame between construction batches. A mode chosen
+// during startup takes priority over drawing further preview frames.
+function constructionFrame(){
+  if(!poster||reduced.matches||document.querySelector('nav button:disabled'))return;
+  return new Promise(resolve=>requestAnimationFrame(now=>{
+    seaFrame(now);
+    setTimeout(resolve,0);
+  }));
 }
 if(poster){
-  resize();seaFrame();poster.classList.add('ready');
+  // Only sky and water belong to this layer, even after ships join sea.
+  for(const obj of sea.children)if(obj.isMesh)obj.layers.enable(2);
+  resize();seaFrame(performance.now());poster.classList.add('ready');
   await decoded;
   for(const img of previews)if(img.naturalWidth){
     const texture=new T.Texture(img);
     texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
     texture.needsUpdate=true;baked.push(texture);
   }
-  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-  seaFrame();
+  await new Promise(resolve=>requestAnimationFrame(now=>{seaFrame(now);setTimeout(resolve,0)}));
 }
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -130,6 +151,7 @@ for(const s of signs){
   }
 }
 finish(hull);
+if(poster)await constructionFrame();
 function rail(a,b,h=1.15){
   const cnt=Math.ceil(V(...a).distanceTo(V(...b))/2.3);
   for(let i=0;i<=cnt;i++){
@@ -215,20 +237,17 @@ for(let k=0;k<4;k++){
 level(-32,42,11,24,40,white,true);
 finish(rig);
 const bridgeStart=rig.children.length;
+if(poster)await constructionFrame();
 const monitors=baked.length===2?baked:null;
 const updateRoom=controlRoom({T,monitors,rig,V,prim,ball:new T.SphereGeometry(.5,16,12),box,cyl,bar,label,finish,scene,renderer});
 // Also expose the enclosed bridge on its own camera layer. Preserve the
 // normal rig parent so its painted materials and shadows stay unchanged.
 for(const obj of rig.children.slice(bridgeStart))obj.traverse(m=>m.layers.enable(1));
-if(poster&&!reduced.matches){
-  hull.visible=rig.visible=false;
-  seaFrame();
-  await new Promise(resolve=>setTimeout(resolve,0));
-  hull.visible=rig.visible=true;
-}
+if(poster)await constructionFrame();
 const shipPad=new T.Group();
 const immersion=new T.Group();immersion.visible=false;scene.add(immersion);
 const updateShips=shipping({T,sea,immersion,sunBlockers,shipPad,paint,prim,box,cyl,bar,finish,label});
+if(poster)await constructionFrame();
 box(dark,-33,46,19,18,.42,12);
 for(const z of [-3,9]){
   cyl(white,-37,43,z,1.5,2);
@@ -415,12 +434,15 @@ finish(rig);
 
 
 const updateFlare=buildFlare(T,rig);
+if(poster)await constructionFrame();
 // Three small simulator exercises. All vehicles share the rig coordinate frame.
 const fleet={heli:new T.Group(),drone:new T.Group(),rov:new T.Group()};
 for(const craft of Object.values(fleet))scene.add(craft);
 const ball=new T.SphereGeometry(.5,24,16);
 const animateEquipment=tourEquipment({T,rig,scene,box,bar,cyl,prim,ball,label,finish});animateEquipment(0,false);
+if(poster)await constructionFrame();
 const updateOps=operations({T,rig,prim,ball,box,bar,cyl,label,finish});updateOps(0);
+if(poster)await constructionFrame();
 function rotor(parent,x,y,z,r){
   const rotor=new T.Group();rotor.position.set(x,y,z);parent.add(rotor);
   box(black,0,0,0,r*2,.05,r*.046);
@@ -432,6 +454,7 @@ function rotor(parent,x,y,z,r){
   finish(rotor);return rotor;
 }
 const {main,tail}=offshoreHeli({T,heli:fleet.heli,prim,box,bar,cyl,ball,finish,label});
+if(poster)await constructionFrame();
 // Moving parts use the contact shadow instead of baking their initial pose into the rig.
 fleet.heli.traverse(part=>{part.castShadow=false});
 const rotors=[main];
@@ -492,6 +515,7 @@ for(let j=0;j<4;j++){
   for(let y=2;y<6;y++)cyl(black,x,floorY+y,-10,1.53,.17);
 }
 finish(deep);
+if(poster)await constructionFrame();
 const lines=new T.Group(),collars=new T.Group();scene.add(lines);lines.add(collars);
 // Keep only the dry spans in the exterior pass. The sea writes opaque depth.
 for(let i=0;i<5;i++)for(let j=0;j<17;j++){
@@ -753,6 +777,7 @@ function drive(dt){
 let lastFrame=-Infinity;
 let view,az,el,range,focus=V(),dirty=true;
 const updateFish=curiousFish(T,scene);
+if(poster)await constructionFrame();
 // The outbound curve clears the south crane before turning over open water.
 const outbound=new T.CubicBezierCurve3(V(-56,0,35),V(-16,0,82),V(163,0,67),V(161,0,-127));
 const landing=V(),tangent=V(),deckRotation=new T.Quaternion();
@@ -892,7 +917,7 @@ function draw(now){
   }else if(poster&&view==='water'&&!pointers.size&&!reduced.matches&&!dirty)
     az+=Math.min(100,now-lastFrame)*.000032;
   lastFrame=now;
-  const t=now/1000;
+  const t=poster&&view==='water'?coverSeconds(now):now/1000;
   waterTime.value=t;animateEquipment(t,false);updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);
 
   const r=range*Math.max(1,1.34/camera.aspect);
