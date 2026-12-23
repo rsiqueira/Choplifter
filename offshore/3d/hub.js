@@ -151,7 +151,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   }
   function toMap(){
     const depth=current()?.depth||0;
-    if(depth>1&&history.state.root==='map')history.go(1-depth);
+    if(depth>1&&['map','ia'].includes(history.state.root))history.go(1-depth);
     else if(ui.hidden)choose('twin');
     else open('map');
   }
@@ -180,10 +180,15 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   });
   function open(view,id=1,withChat=false){
     record(view,id);
+    const ai=view==='ia',fromAI=current()?.root==='ia'&&!ai;
+    $('agents').hidden=!ai;
+    $('guideBtn').hidden=ai;
+    $('backMap').textContent=fromAI?'← Voltar à IA':'← Voltar ao mapa';
+    if(ai)selectApplication(application);
     $('deskBack').hidden=view!=='asset'&&view!=='assembly';
     $('backAsset').hidden=view!=='assembly';
     $('backMap').hidden=view!=='asset';
-    $('mapBtn').textContent=view==='map'?'Mapa':'← Mapa';
+    $('mapBtn').textContent=fromAI?'← IA':view==='map'||ai?'Mapa':'← Mapa';
     $('partTag').hidden=true;
     mode=view;index=id;chat=withChat;stamp=-1;yaw=pitch=0;zoom=1;keys.clear();
     gaugeProgress=0;gauges(false);
@@ -191,10 +196,10 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     pins.forEach(pin=>pin.hidden=true);
     const walk=mode==='walk',inside=mode==='assembly';
     ui.classList.toggle('walk',walk);ui.dataset.view=mode;
-    $('hubTitle').textContent=walk?'Explorar':'Digital Twin';
+    $('hubTitle').textContent=walk?'Explorar':ai?'Agentes de IA':'Digital Twin';
     $('overview').hidden=mode!=='map';$('assetInfo').hidden=mode!=='asset';
     $('assembly').hidden=!inside;$('hubBar').hidden=inside;
-    $('practice').hidden=inside||mode==='asset'&&id!==1;
+    $('practice').hidden=ai||inside||mode==='asset'&&id!==1;
     $('walkPad').hidden=$('zone').hidden=!walk;desk.hidden=walk;
     $('hint').textContent=walk?'WASD ou setas • arraste para olhar':'Arraste para girar • roda para zoom';
     $('walkBtn').hidden=walk;$('chat').hidden=!chat;
@@ -234,7 +239,11 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   $('backMap').onclick=$('mapBtn').onclick=toMap;
   $('inside').onclick=()=>open('assembly',index);
   $('backAsset').onclick=()=>history.back();
-  $('practice').onclick=()=>{record('training',1);choose('training')};
+  $('practice').onclick=()=>{
+    record('training',1);
+    $('caseMap').textContent=current()?.root==='ia'?'← IA':'← Mapa';
+    choose('training');
+  };
   $('hubExit').onclick=leave;
   $('assemble').onclick=()=>{target=target>.5?0:1};
   $('spread').oninput=e=>spread=target=e.target.value/100;
@@ -281,6 +290,51 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       return 'RD-01 • '+assets[6].metrics.map(([name],n)=>name+' '+measure(6,n)).join(' · ');
     }]
   ];
+  // Scripted examples share P-202's simulated sensor history and inspection tools.
+  let application=0;
+  const applications=[
+    ['Monitoramento','Alerta automático','Vibração acima do habitual',
+      ()=>`A vibração da P-202 passou de ${measure(1,0,-180)} para ${measure(1,0)} em três horas. O mancal também aqueceu. O agente sinaliza a mudança para a equipe investigar.`,
+      'Investigar no histórico',()=>{open('asset',1);setTrend(0,false)},
+      'Em um centro de dados, um agente pode detectar aquecimento anormal nos servidores.'],
+    ['Assistente','Consulta operacional','Onde há um alerta?',
+      ()=>'O assistente localiza a Bomba 2 no modelo e reúne as leituras que motivaram o alerta. Experimente as perguntas prontas.',
+      'Abrir conversa',()=>$('examples').children[0].click(),
+      'Em um armazém, a equipe pode perguntar quais esteiras estão paradas.'],
+    ['Manutenção','Manutenção preditiva','Vale antecipar a inspeção?',
+      ()=>`O mancal passou de ${measure(1,1,-180)} para ${measure(1,1)}. A tendência junto com a vibração sugere priorizar a inspeção. Os dados não confirmam a causa nem quando haverá falha.`,
+      'Localizar o rolamento',()=>{open('assembly',1);part(3)},
+      'Na mineração, o histórico dos motores pode ajudar a programar inspeções de britadores.'],
+    ['Cenários','Simulação de impacto','E se a bomba parar por 4 horas?',
+      ()=>`Com a vazão atual de ${measure(1,3)}, a bomba deixaria de enviar cerca de ${format(Math.round(reading(1,3)*4))} m³ ao coletor em 4 horas, se a vazão permanecesse constante e nenhuma outra bomba compensasse a parada.`,
+      'Ver o caminho do fluido',()=>{open('asset',1);setTrend(3,true);showFlow()},
+      'Em uma fábrica, a equipe pode estimar o efeito da parada de uma linha na produção.'],
+    ['Documentação','Consulta técnica','Como o motor gira o rotor?',
+      ()=>'O acoplamento transmite o movimento do motor ao eixo da bomba. A vista explodida mostra onde a peça fica. O exemplo usa a ficha técnica ilustrativa do modelo.',
+      'Destacar o acoplamento',()=>{open('assembly',1);part(1)},
+      'Em um edifício, o assistente pode localizar uma peça no manual do elevador.'],
+    ['Treinamento','Instrutor virtual','O alerta já indica qual peça trocar?',
+      ()=>'No exercício, você interpreta o alerta e escolhe o que investigar. O instrutor explica cada resposta e indica o que revisar no final.',
+      'Iniciar exercício',()=>$('practice').click(),
+      'Na indústria de alimentos, a equipe pode praticar a resposta a um desvio na refrigeração.']
+  ];
+  function selectApplication(i){
+    application=i;
+    const [,type,title,describe,label,act,other]=applications[i];
+    Array.from($('agentChoices').children).forEach((b,j)=>{
+      b.classList.toggle('chosen',j===i);b.setAttribute('aria-pressed',j===i);
+    });
+    $('agentType').textContent=type.toUpperCase();
+    $('agentTitle').textContent=title;
+    $('agentText').textContent=describe();
+    $('agentAction').textContent=label;
+    $('agentAction').onclick=act;
+    $('agentOther').textContent=other;
+    $('agentChart').toggleAttribute('hidden',i!==0);
+    if(i===0)$('agentLine').setAttribute('points',Array.from({length:97},(_,k)=>
+      [k*3,34-reading(1,0,k*15-1440)*3.8].join(',')).join(' '));
+  }
+  applications.forEach(([label],i)=>button('agentChoices',label,()=>selectApplication(i)));
   function ask(){
     const command=commands[$('query').selectedIndex-1];
     if(!command)return;
@@ -358,7 +412,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   function atmosphere(){
     const climate=$('weather').selectedIndex,light=$('light').selectedIndex;
     const night=light===2?1:0;
-    const roof=mode==='asset'&&index<5||mode==='walk'&&(zone>=2&&pos.z<30&&pos.x>-41.7||zone<2&&pos.x<23);
+    const roof=mode==='ia'||mode==='asset'&&index<5||mode==='walk'&&(zone>=2&&pos.z<30&&pos.x>-41.7||zone<2&&pos.x<23);
     const cloudy=climate&&!roof;
     fog.color.setHex(night?0x101e31:0x9badbd);
     fog.density=cloudy?(mode==='map'?.004:climate===1?.018:.009):0;
@@ -388,7 +442,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     camera.updateMatrixWorld();
     assets.forEach((asset,i)=>{
       const pin=pins[i],cluster=mode==='map'&&i===1;
-      pin.hidden=mode==='assembly'||mode==='map'&&i<5&&!cluster||mode==='asset';
+      pin.hidden=mode==='ia'||mode==='assembly'||mode==='map'&&i<5&&!cluster||mode==='asset';
       if(pin.hidden)return;
       const p=asset.point.clone(),d=p.distanceTo(camera.position);
       if(mode==='walk'&&(d>16||i>=5)){pin.hidden=true;return}
@@ -640,7 +694,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       clock=0;last=null;camera.near=.045;
       document.body.classList.add('inspecting');ui.hidden=false;
       $('weather').selectedIndex=$('light').selectedIndex=0;
-      open(id==='explore'?'walk':'map',id==='explore'?0:1);
+      if(id==='ia')application=0;
+      open(id==='ia'?'ia':id==='explore'?'walk':'map',id==='explore'?0:1);
       if(id==='twin'&&!restoring&&!reduced.matches)beginDemo();
     },
     stop(){
@@ -655,6 +710,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     },
     zoom(f){zoom=clamp(zoom*f,.44,mode==='asset'&&index<5?1.1:1.6)},
     pick(x,y){
+      if(mode==='ia')return;
       ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);
       if(mode!=='assembly'){
         let distance=mode==='walk'?16:Infinity,nearest=-1;

@@ -8,7 +8,7 @@ const T=THREE,$=id=>document.getElementById(id),canvas=document.querySelector('c
 const V=(...a)=>new T.Vector3(...a),{PI,sin,cos}=Math,clamp=T.MathUtils.clamp;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})}
-catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twin','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
+catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twin','ia','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
 // Count presented scene updates, not RAF callbacks or individual CCTV passes.
 const fps=$('fps');
 const info=renderer.info;
@@ -941,7 +941,7 @@ function updateFlight(t){
 scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
 const tour=createTour({T,sunBlockers,monitors,updateFlight,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
 const hub=createHub({T,renderer,camera,scene,choose,$,reduced,updateOps,updateSea,updateFlare,updateRoom,updateShips,animateEquipment,sun,hemi});
-const hubView=()=>view==='twin'||view==='explore';
+const hubView=()=>view==='twin'||view==='ia'||view==='explore';
 const twin=createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
   const fromTwin=hubView();
@@ -951,7 +951,7 @@ function choose(id){
   tourFrames=0;reveal=1;
   $('starting').hidden=id!=='tour';
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
-  sea.visible=['water','heli','drone','twin','training','explore'].includes(id);rig.visible=id!=='hull';
+  sea.visible=['water','heli','drone','twin','ia','training','explore'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
   if(sea.visible){range=205;focus.y=39;el=.23;az=-.42}
   $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
@@ -1103,8 +1103,8 @@ if(poster){
   $('tour').textContent='Iniciar passeio';
   $('tour').disabled=$('twin').disabled=false;
   $('twin').textContent='Digital Twin';
-  $('explore').disabled=$('training').disabled=false;
-  $('explore').textContent='Explorar';$('training').textContent='Treinamento';
+  $('ia').disabled=$('explore').disabled=$('training').disabled=false;
+  $('ia').textContent='IA';$('explore').textContent='Explorar';$('training').textContent='Treinamento';
   requestAnimationFrame(now=>{
     draw(now);
     poster.classList.add('ready');
