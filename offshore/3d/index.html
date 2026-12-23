@@ -182,8 +182,10 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
  #hub #hubBar select{font-size:11px;padding:6px 3px} #desk h2{font-size:19px}#desk p{font-size:13px}#hub #pins button{font-size:10px;padding:5px}
 }
 @media(max-height:525px){#hubTop{padding:4px}#hubTop small{display:none}#desk{top:54px;max-height:calc(100% - 60px)}#hub.walk #hubBar{top:50px}#hubBar{font-size:11px;padding:4px}}
+#fps{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;background:#041b2be6;color:#a5f5de;border:1px solid #b4ffef47;border-radius:6px;padding:4px 8px;font:600 13px/1.2 monospace}
 </style>
 <canvas></canvas>
+<output id="fps" aria-live="off" hidden></output>
 <header><small>BACIA DE CAMPOS &nbsp; / &nbsp; 3D</small><strong>Rig 02</strong></header>
 <nav><button id="tour">▶ Passeio automático</button><button id="explore">Explorar</button><button id="twin">Digital Twin</button><button id="training">Treinamento</button><button id="hull">Casco</button><button id="rig">Plataforma</button><button id="water">Mar</button><button id="heli">Helicóptero</button><button id="drone">Drone</button><button id="rov">ROV</button><a href="../index.html">Jogo 2D ↗</a></nav>
 <div id="data"></div><footer id="tip">Arraste para girar · Roda do mouse para aproximar · Clique na vista para redefinir</footer>

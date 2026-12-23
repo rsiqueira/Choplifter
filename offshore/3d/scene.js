@@ -9,6 +9,30 @@ const V=(...a)=>new T.Vector3(...a),{PI,sin,cos}=Math,clamp=T.MathUtils.clamp;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})}
 catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twin','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
+// Count presented scene updates, not RAF callbacks or individual CCTV passes.
+const fps=$('fps');
+let sampleStart,frames,renderId;
+function resetFPS(){
+  frames=0;sampleStart=performance.now();renderId=renderer.info.render.frame;
+  fps.textContent='… FPS';
+}
+addEventListener('keydown',e=>{
+  if(e.key!=='?'||e.repeat||e.ctrlKey||e.metaKey||e.target.isContentEditable||
+    e.target.matches?.('textarea,input:not([type=range])'))return;
+  fps.hidden=!fps.hidden;
+  if(!fps.hidden)resetFPS();
+});
+document.addEventListener('visibilitychange',()=>{if(!fps.hidden)resetFPS()});
+function sampleFPS(now){
+  if(fps.hidden)return;
+  const id=renderer.info.render.frame;
+  if(id!==renderId){frames++;renderId=id}
+  const elapsed=now-sampleStart;
+  if(elapsed>=500){
+    fps.textContent=Math.round(1000*frames/elapsed)+' FPS';
+    sampleStart=now;frames=0;
+  }
+}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,4500);
 const hull=new T.Group(),rig=new T.Group(),sea=new T.Group();
 scene.add(hull,rig,sea);
@@ -42,6 +66,7 @@ function coverSeconds(now){
   return seaSeconds;
 }
 function seaFrame(now){
+  sampleFPS(now);
   updateSea(coverSeconds(now));
   horizon(0);
   camera.layers.set(2);
@@ -900,8 +925,44 @@ const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-t
 choose(document.querySelector('nav button:disabled')?.id||(autoplay?'tour':'water'));
 if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
 if(poster&&view==='water'&&!reduced.matches)reveal=0;
+// Prepare one representative of each shader variant before the corresponding
+// meshes fill the view. Keep the real geometry, light set and fog for compilation.
+const warmup=[];
+if(reveal<1){
+  const variants=new Set(),reflections=new Map();
+  scene.traverseVisible(obj=>{
+    const m=obj.material;
+    if(!obj.isMesh||!m||Array.isArray(m)||!m.visible||obj.children.length)return;
+    if(m.envMap?.mapping===T.EquirectangularReflectionMapping){
+      if(!reflections.has(m.envMap))reflections.set(m.envMap,new Set());
+      reflections.get(m.envMap).add(m);
+    }
+    const key=[m.type,m.customProgramCacheKey(),m.side,m.transparent,m.vertexColors,
+      !!m.map,!!m.envMap,!!m.alphaTest,!!obj.isInstancedMesh,!!obj.instanceColor,
+      !!obj.geometry.attributes.color,m.isShaderMaterial?m.fragmentShader:''].join('|');
+    if(!variants.has(key)){variants.add(key);warmup.push(()=>renderer.compile(obj,camera,scene))}
+  });
+  // Equirectangular conversion issues its own draw calls. Run it outside
+  // compile() so the nested render cannot invalidate the active light state.
+  if(reflections.size){
+    const generator=new T.PMREMGenerator(renderer);
+    const prepare=Array.from(reflections,([source,materials])=>()=>{
+      const target=generator.fromEquirectangular(source);
+      for(const m of materials){m.envMap=target.texture;m.needsUpdate=true}
+    });
+    warmup.unshift(...prepare,()=>generator.dispose());
+  }
+}
+let cameraStep=0;
+function coverDelta(now){
+  // A slow frame should not cause a large displacement in the next one.
+  const dt=clamp(now-lastFrame,0,50);
+  cameraStep=cameraStep?cameraStep*.8+dt*.2:dt;
+  return cameraStep;
+}
 function draw(now){
   requestAnimationFrame(draw);
+  sampleFPS(now);
   if(hubView()||view==='training'){(hubView()?hub:twin).draw(now);dirty=false;$('error').hidden=true;return}
   if(view==='tour'){
     // Give the browser a paint opportunity before submitting the first tour frame.
@@ -910,21 +971,26 @@ function draw(now){
     if(tourFrames>2)$('starting').hidden=true;
     dirty=false;$('error').hidden=true;return;
   }
-  if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||now-lastFrame<50)))return;
+  const cover=poster&&view==='water';
+  if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||(!cover&&now-lastFrame<50))))return;
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   if(reveal<1){
-    if(!dirty)reveal=Math.min(1,reveal+Math.min(100,now-lastFrame)/6400);
+    if(!dirty)reveal=Math.min(1,reveal+coverDelta(now)/6400);
   }else if(poster&&view==='water'&&!pointers.size&&!reduced.matches&&!dirty)
-    az+=Math.min(100,now-lastFrame)*.000032;
+    az+=coverDelta(now)*.000032;
   lastFrame=now;
-  const t=poster&&view==='water'?coverSeconds(now):now/1000;
+  const t=cover?coverSeconds(now):now/1000;
   waterTime.value=t;animateEquipment(t,false);updateShips(t);updateSea(t);updateFlare(reduced.matches?0:t);
 
   const r=range*Math.max(1,1.34/camera.aspect);
   camera.position.set(r*sin(az)*cos(el),r*sin(el),r*cos(az)*cos(el)).add(focus);
   if(view==='rov')camera.position.y=clamp(camera.position.y,floorY+1,-.3);
   camera.lookAt(focus);
-  if(reveal<1)horizon(reveal,az,el,range);
+  if(reveal<1){
+    horizon(reveal,az,el,range);
+    const prepare=warmup.shift();
+    if(prepare)prepare();
+  }
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
 }
 if(poster){

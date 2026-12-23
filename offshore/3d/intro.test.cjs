@@ -36,18 +36,36 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const times=await p.evaluate(()=>ticks);
   assert.ok(times.length>=6);
   for(let i=1;i<times.length;i++)assert.ok(times[i]>times[i-1]&&times[i]-times[i-1]<.067);
-  for(const n of [0,18,29,38,48,65]){
-    const [xyz,png]=await p.evaluate(n=>{
+  const shaderCounts=[];
+  for(const n of [0,36,58,76,96,130]){
+    const [xyz,png,programs]=await p.evaluate(n=>{
       const renderer=window.render,draw=renderer.render;
       renderer.render=()=>{};
-      while(window.step<n)frame(start+3000+100*window.step++);
-      renderer.render=draw;frame(start+3000+100*n);window.step=n+1;
-      return [cam.position.toArray(),renderer.domElement.toDataURL().split(',')[1]];
+      while(window.step<n)frame(start+3000+50*window.step++);
+      renderer.render=draw;frame(start+3000+50*n);window.step=n+1;
+      return [cam.position.toArray(),renderer.domElement.toDataURL().split(",")[1],renderer.info.programs.length];
     },n);
+    shaderCounts.push(programs);
     if(n===0)assert.ok(xyz[2]<-60);
-    if(n===65)assert.ok(xyz[2]>160);
+    if(n===130)assert.ok(xyz[2]>160);
     if(process.env.PREVIEW)fs.writeFileSync('sunrise-'+n+'.png',Buffer.from(png,'base64'));
   }
+  console.log('Shader counts during pullback',shaderCounts);
+  assert.ok(shaderCounts.at(-1)-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
+  await p.locator('#query').evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true})));
+  assert.ok(!await p.isVisible('#fps'));
+  await p.keyboard.press('?');
+  assert.ok(await p.isVisible('#fps'));
+  const count=await p.evaluate(()=>{
+    const before=render.info.render.frame;
+    frame(start+9516);frame(start+9532);
+    return render.info.render.frame-before;
+  });
+  assert.equal(count,2,'Cover should draw on consecutive frames');
+  await p.evaluate(()=>frame(Math.max(start+11000,performance.now()+600)));
+  assert.match(await p.textContent('#fps'),/^\d+ FPS$/);
+  await p.keyboard.press('?');
+  assert.ok(!await p.isVisible('#fps'));
   assert.deepEqual(errors,[]);console.log('Live sea and orbit OK');
  }finally{await b.close();fs.unlinkSync(file);fs.rmdirSync(dir)}
 })();
