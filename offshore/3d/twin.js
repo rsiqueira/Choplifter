@@ -92,7 +92,10 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     $('vib').textContent=v.toFixed(1).replace('.',',');
     $('temp').textContent=stage<2?'78':'54';
   }
+  let lastDraw;
   function draw(now){
+    if(hub.paused()&&startTime!==null)startTime+=now-lastDraw;
+    lastDraw=now;
     startTime??=now;
     const t=(now-startTime)/1000,part=stage===3||stage===4;
     const rect=aside.getBoundingClientRect(),mobile=rect.width>innerWidth*.8;
@@ -102,7 +105,7 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     const presenting=hub.presenting();
     if(presenting){
       const cap=$('caption').offsetHeight+62;
-      camera.setViewOffset(w,h,(w-area)/2,((mobile?rect.height:0)-cap)/2,w,h);
+      camera.setViewOffset(w,h,(w-area)/2,((mobile?h-rect.top:60)-cap)/2,w,h);
     }
     const fit=Math.max(1,h/area)*zoom*(presenting?1.18:1);
     if(part){

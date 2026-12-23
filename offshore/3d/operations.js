@@ -2,7 +2,9 @@
 // Lifeboat, open pump gallery and crude sampling point. Units: metres and absolute seconds.
 // Illustrative pressures in bar, shared by the dial and telemetry.
 function pumpPressure(id,outlet,t){
-  return (outlet?6.6:2.1)+id*.05+.09*Math.sin(t*.57+id)+.04*Math.cos(t*1.32+outlet);
+  const load=.085*Math.sin(.57*t+id);
+  const ripple=outlet?.095*Math.sin(2.6*t+id):.065*Math.sin(2.1*t+id+.8);
+  return (outlet?6.6:2.1)+id*.05+load+ripple+.018*Math.cos(5*t+outlet);
 }
 function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   const {PI,sin,cos,abs,sign,pow,min,max}=Math,V=(...a)=>new T.Vector3(...a);
@@ -276,13 +278,40 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
     g.fillRect(18,96,476,3);g.fillText('MOTOR  /  3~     60 Hz',28,141);
     g.fillText('1785 rpm    •    IP 56',28,188);
   })});
+  // Local metric UVs keep pores and scratches at the same scale on every face.
+  function baseBlock(w,h,d,colour,metal){
+    const geo=new T.BoxGeometry(w,h,d),{uv,normal,position}=geo.attributes;
+    for(let i=0;i<uv.count;i++){
+      uv.setXY(i,normal.getX(i)?position.getZ(i):position.getX(i),normal.getY(i)?position.getZ(i):position.getY(i));
+    }
+    const map=tile(colour,1,1,g=>{
+      for(let i=0;i<380;i++){
+        const x=512*random(),y=512*random(),r=6+random()*58;
+        const shade=g.createRadialGradient(x,y,0,x,y,r);
+        shade.addColorStop(0,i%2?'#30231721':'#d2e7f31d');shade.addColorStop(1,'#24232000');
+        g.fillStyle=shade;g.fillRect(x-r,y-r,r*2,r*2);
+      }
+      for(let i=0;i<(metal?690:6200);i++){
+        const x=512*random(),y=512*random(),r=1+random()*3;
+        g.fillStyle=metal?'#c1d2dc60':'#1e232555';
+        g.fillRect(x,y,r,metal?1:r*.65);
+        if(metal&&i%5===0){
+          g.strokeStyle='#e1f2fa44';g.beginPath();g.moveTo(x,y);
+          g.lineTo(x+random()*46,y+random()*8-4);g.stroke();
+        }
+      }
+    });
+    return [geo,mat(white,{map,roughness:metal?.58:.95,metalness:metal?.18:0})];
+  }
+  const plinth=baseBlock(2.67,.28,1.26,'#919da0',false);
+  const skid=baseBlock(2.59,.12,1.05,'#445d69',true);
   [7.4,10.7,17.4,20.7].forEach((x,n)=>{
-    box(0x76858a,x,30.14,41.45,2.67,.28,1.26);
+    mesh(room,...plinth,x,30.14,41.45);
     finish(room,false);
     const p=group(x,31,41.5,room),spin=group(-.04,0,0,p),body=n%2?0x185682:0x186659;
     const lod=new T.LOD(),detail=new T.Group();
     lod.addLevel(detail,0);lod.addLevel(new T.Group(),17);detail.visible=false;p.add(lod);
-    box(iron,0,-.66,0,2.59,.12,1.05);
+    mesh(p,...skid,0,-.66,0);
     for(const side of [-1,1]){
       box(black,0,-.664,side*.527,2.57,.077,.01);
       for(const a of [-1,-.49]){

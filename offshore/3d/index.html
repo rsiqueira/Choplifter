@@ -239,6 +239,42 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
  #caption h2{font-size:16px;margin:4px 0}
  #demo #skipDemo{padding-top:5px}
 }
+#caption.intro{width:min(440px,45vw);font-size:15px}
+#caption.intro h2{font-size:23px}
+#demoUses{padding-left:19px;margin:10px 0 0;line-height:1.4}
+#demoUses li{margin:6px 0}
+#demoUses li::marker{color:var(--mint)}
+#demoBar{position:absolute;pointer-events:auto;bottom:8px;left:50%;transform:translateX(-50%);width:min(98vw,1100px);background:#051928f7;border:1px solid #456175;border-radius:13px;padding:7px 10px;display:flex;align-items:center;gap:7px}
+#demoBar button,#demoBar select{font:600 12px system-ui;padding:6px 8px;border:1px solid #456175;border-radius:8px;background:#102d40;color:white}
+#demoBar button:hover,#demoBar button[aria-current]{color:#051928;background:#78e6d2}
+#demoBar #demoPause{color:#122535;background:#ffc469;min-width:70px}
+#demoSteps{display:flex;gap:4px}
+#demoJump{display:none}
+#demoTrack{flex:1;min-width:0}
+#demoReadout{display:flex;justify-content:space-between;align-items:center;gap:6px;font:600 12px system-ui;color:#99f1df}
+#demoReadout span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#demoReadout time{font:600 12px monospace;color:white;white-space:nowrap}
+#demoProgress{width:100%;display:block;height:7px;accent-color:#ffc469;margin-top:3px}
+#hub:has(#demo:not([hidden])) #desk{max-height:calc(100% - 140px)}
+#case:has(#demo:not([hidden])) aside{top:50%;max-height:calc(100% - 148px)}
+#metricHelp[open]:not(:modal){position:fixed;inset:0 0 60px;z-index:4;max-height:calc(100% - 80px);box-shadow:0 0 0 100vmax #02131e88}
+@media(max-width:1070px){
+ #demoSteps{display:none}
+ #demoBar #demoJump{display:block;max-width:34vw}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #hub:has(#demo:not([hidden])) #desk{bottom:60px;max-height:39%}
+ #case:has(#demo:not([hidden])) aside{top:auto;bottom:60px;max-height:43%}
+ #caption.intro{width:min(94vw,420px);font-size:13px}
+ #caption.intro h2{font-size:18px}
+ #demoBar{padding:6px;gap:5px}
+ #demoReadout span{display:none}
+}
+@media(max-height:530px){
+ #caption.intro{width:min(48vw,420px);font-size:12px;max-height:calc(100vh - 134px);overflow:auto;pointer-events:auto}
+ #caption.intro h2{font-size:16px}
+ #case:has(#demo:not([hidden])) aside{top:49px;max-height:calc(100% - 114px)}
+}
 </style>
 <canvas></canvas>
 <output id="fps" aria-live="off" hidden></output>
@@ -285,7 +321,18 @@ html[data-cover] nav #ia::before{content:"✦";margin-right:6px}
  <div id="walkPad" hidden><button data-move="a" aria-label="Esquerda">←</button><button data-move="w" aria-label="Avançar">↑</button><button data-move="s" aria-label="Recuar">↓</button><button data-move="d" aria-label="Direita">→</button><button id="hatch" hidden>Porta</button></div>
  <div id="partTag" hidden></div>
  <div id="demo" hidden>
-  <div id="caption"><small>VISITA GUIADA · SIMULAÇÃO</small><h2 id="captionTitle"></h2><p id="captionBody"></p><button id="skipDemo">Pular demonstração</button></div>
+  <div id="caption"><small>VISITA GUIADA · SIMULAÇÃO</small><h2 id="captionTitle"></h2><p id="captionBody"></p><ul id="demoUses" hidden>
+   <li>Acompanhar a vibração de um motor na fábrica.</li>
+   <li>Estimar a perda de produção se uma linha parar.</li>
+   <li>Treinar a equipe para responder a um alerta sem interromper a operação.</li>
+  </ul><button id="skipDemo">Pular demonstração</button></div>
+  <div id="demoBar" role="group" aria-label="Demonstração do Digital Twin">
+   <button id="demoPause">Pausar</button>
+   <div id="demoTrack"><div id="demoReadout"><span id="demoCurrent"></span><time id="demoTime"></time></div>
+    <progress id="demoProgress" aria-label="Progresso da demonstração"></progress>
+   </div>
+   <div id="demoSteps"></div><select id="demoJump" aria-label="Ir para etapa da demonstração"></select>
+  </div>
   <svg id="demoArrow" aria-hidden="true"><defs><marker id="demoTip" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#ffc468"/></marker></defs><path id="demoLine" stroke="#ffc468" stroke-width="3" fill="none" marker-end="url(#demoTip)"/></svg>
   <svg id="demoPointer" viewBox="0 0 32 40" aria-hidden="true"><path d="M3 3L28 23L17 24L23 35L17 38L11 26L3 34Z" fill="white" stroke="#081f2d" stroke-width="2.5" stroke-linejoin="round"/></svg>
  </div>

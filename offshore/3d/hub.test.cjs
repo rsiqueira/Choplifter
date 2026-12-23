@@ -34,7 +34,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     },n);
     assert.ok(await p.isVisible('#demo'));
     assert.match(await p.textContent('#captionTitle'),/gêmeo digital/);
-    await advanceDemo(130);assert.ok(await p.isVisible('#demoPointer'));
+    assert.ok(await p.isVisible('#demoUses'));
+    await click('#demoPause');
+    const paused=await p.inputValue('#demoJump');
+    await advanceDemo(180);assert.equal(await p.inputValue('#demoJump'),paused);
+    await click('#demoPause');
+    await advanceDemo(200);assert.ok(await p.isVisible('#demoPointer'));
     await advanceDemo(64);await shot('remote');
     assert.match(await p.textContent('#assetCode'),/P-202/);
     assert.match(await p.textContent('#captionTitle'),/Acompanhamento remoto/);
@@ -71,6 +76,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await click('#caseMap');await p.waitForSelector('#overview');await step();
     assert.ok(await p.isHidden('#demo'));
     await click('#replayDemo');await step();
+    await p.selectOption('#demoJump',{label:'Cabine'});await advanceDemo(40);
+    assert.equal(await p.textContent('#assetName'),'Guindaste');
+    await p.selectOption('#demoJump',{label:'Treinamento'});await p.waitForSelector('#case');await step();
+    await p.selectOption('#demoJump',{label:'Mapa'});await p.waitForSelector('#overview');await step();
     await click('#pins .hot');await shot('pump');
     const first=await p.getAttribute('#series','points');
     await step();await step();await step();await step();await step();await step();

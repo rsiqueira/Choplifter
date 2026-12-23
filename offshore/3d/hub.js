@@ -112,7 +112,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('interpretation').textContent=hint||'Uma mudança pode refletir outra condição de operação. Compare com a atividade e o histórico.';
     const dialog=$('metricHelp');
     const from=source.getBoundingClientRect();
-    dialog.showModal();
+    if(demo.hidden)dialog.showModal();else dialog.show();
     const to=dialog.getBoundingClientRect();
     if(!reduced.matches){
       const dx=from.left+from.width/2-to.left-to.width/2;
@@ -177,6 +177,9 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
         open(state.view,state.id);
       }
     }finally{restoring=false}
+    if(pendingChapter!==null){
+      const i=pendingChapter;pendingChapter=null;startChapter(i);
+    }
   });
   function open(view,id=1,withChat=false){
     record(view,id);
@@ -420,7 +423,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     hemi.intensity=(night?.53:1.75)*(cloudy?.78:1);
     sun.intensity=(night?.22:2.5)*(cloudy?.36:1);
     updateSea(clock,night,light===0?0:1,0,0,[0,.95,.8][climate]);updateFlare(clock);updateShips(clock,night);animateEquipment(clock,false,mode==='asset'&&index===5?(reduced.matches?13:5+clock-craneStart):0);
-    const sample=sampleTime(mode==='asset'?+$('past').value:0);
+    const sample=mode==='asset'&&+$('past').value?sampleTime(+$('past').value):clock;
     updateOps(clock%60,4,sample);
     if(climate===2&&!weather)weather=rain();
     if(weather){
@@ -457,6 +460,67 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   const demo=$('demo'),caption=$('caption'),pointer=$('demoPointer');
   const rows=[...$('assetList').children];
   let nextStep=0,returning=false,elapsed=0,highlight,captionKey,clickAge,px,py;
+  const introSeconds=16;
+  // Seconds relative to the first map caption. Land just before the corresponding click.
+  const chapters=[[-introSeconds,'Introdução'],[0,'Mapa'],[9.5,'Bomba 2'],[16.2,'Manômetros'],
+    [25,'Mancal'],[38,'Vista explodida'],[61,'Montagem'],[77,'Guindaste'],[85,'Cabine'],[97,'IA'],[118,'Treinamento']];
+  const trainingStart=chapters.at(-1)[0];
+  const trainingDelays=[[9,5],[7,5],[6,2,2,5],[7,5],[5],[7,5],[10]];
+  const sum=times=>times.reduce((a,b)=>a+b,0);
+  const duration=introSeconds+trainingStart+sum(trainingDelays.flat());
+  const formatTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  const progress=$('demoProgress'),jump=$('demoJump');
+  progress.max=duration;
+  let paused=false,pendingChapter=null,activeChapter=-1,previousSecond=-1;
+  function updateBar(t){
+    const seconds=clamp(t+introSeconds,0,duration);
+    progress.value=seconds;
+    if(previousSecond!==Math.floor(seconds)){
+      previousSecond=Math.floor(seconds);
+      $('demoTime').textContent=formatTime(seconds)+' / '+formatTime(duration);
+    }
+    const i=chapters.findLastIndex(([at])=>at<=t);
+    if(i===activeChapter||i<0)return;
+    activeChapter=i;jump.selectedIndex=i;
+    $('demoCurrent').textContent=chapters[i][1];
+    Array.from($('demoSteps').children).forEach((b,j)=>{
+      if(i===j)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+    });
+  }
+  function pauseDemo(value){
+    paused=value;$('demoPause').textContent=value?'Retomar':'Pausar';
+  }
+  $('demoPause').onclick=()=>pauseDemo(!paused);
+  function startChapter(i){
+    beginDemo();
+    const at=chapters[i][0];
+    elapsed=at;
+    nextStep=steps.findIndex(([time])=>time>=at);
+    if(at>=85)open('asset',5);
+    else if(at>=61){open('assembly',1);spread=1}
+    else if(at>=16.2)open('asset',1);
+    if(at===trainingStart){
+      $('case').append(demo);$('practice').click();
+    }
+    updateBar(at);
+  }
+  function goChapter(i){
+    if(pendingChapter!==null)return;
+    pointAt(null);
+    if($('metricHelp').open)$('metricHelp').close();
+    // Return through the existing history entry, so manual Back still reaches the map.
+    const state=current();
+    if(state?.root==='map'&&state.depth>1){
+      pendingChapter=i;returning=true;paused=true;toMap();
+    }else{
+      open('map');startChapter(i);
+    }
+  }
+  chapters.forEach(([at,label],i)=>{
+    button('demoSteps',label,()=>goChapter(i));
+    jump.add(new Option(label,String(i)));
+  });
+  jump.onchange=()=>{goChapter(jump.selectedIndex);jump.blur()};
   function pointAt(el){
     if(highlight===el)return;
     highlight?.classList.remove('demoFocus');
@@ -464,19 +528,19 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     highlight?.classList.add('demoFocus');
   }
   function stopDemo(){
-    demo.hidden=true;pointAt(null);
+    demo.hidden=true;paused=false;pointAt(null);
     if(!ui.contains(demo))ui.append(demo);
   }
   function beginDemo(){
     nextStep=0;returning=false;caseStage=-1;lastCaseTick=null;$('skipDemo').textContent='Pular demonstração';
-    elapsed=-9;highlight=captionKey=null;clickAge=1;
+    pauseDemo(false);elapsed=-introSeconds;activeChapter=-1;updateBar(elapsed);highlight=captionKey=null;clickAge=1;
     px=innerWidth*.49;py=innerHeight*.52;
     demo.hidden=false;pointer.toggleAttribute('hidden',true);
   }
   $('skipDemo').onclick=stopDemo;
   $('replayDemo').onclick=()=>{open('map');beginDemo()};
   function interrupt(e){
-    if(demo.hidden||e.target===$('skipDemo')||e.key==='?')return;
+    if(demo.hidden||$('demoBar').contains(e.target)||e.target===$('skipDemo')||e.key==='?')return;
     stopDemo();
   }
   for(const event of ['pointerdown','wheel','keydown'])addEventListener(event,interrupt,true);
@@ -524,11 +588,13 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     [118,()=>$('practice')]
   ];
   function demonstrate(dt,rect,mobile){
-    elapsed+=dt;clickAge+=dt;
+    elapsed+=dt;clickAge+=dt;updateBar(elapsed);
+    caption.classList.toggle('intro',elapsed<0);
+    $('demoUses').hidden=elapsed>=0;
     let dest=null;
     const step=steps[nextStep];
     if(elapsed<0){
-      explainStep('O que é um gêmeo digital?', 'É uma representação virtual de um equipamento ou processo real. Com dados de sensores, a equipe pode acompanhar a operação, investigar mudanças e simular cenários.',null,rect,mobile);
+      explainStep('O que é um gêmeo digital?', 'É um modelo virtual de um equipamento ou processo real, atualizado com dados de sensores. Com ele, você pode',null,rect,mobile);
       pointer.toggleAttribute('hidden',true);
       return;
     }
@@ -587,9 +653,10 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   function guideTraining(now,stage,answer){
     if(demo.hidden||ui.contains(demo))return;
     const panel=$('case').querySelector('aside'),rect=panel.getBoundingClientRect();
-    const dt=Math.min(.1,(now-(lastCaseTick??now))/1000);
+    const dt=paused?0:Math.min(.1,(now-(lastCaseTick??now))/1000);
     lastCaseTick=now;clickAge+=dt;
     if(caseStage!==stage){
+      caption.classList.remove('intro');$('demoUses').hidden=true;
       caseStage=stage;caseAction=0;caseAge=0;pointAt(null);
       const titles=['Treinamento com simulação de equipamento em operação','Comparação com o histórico','Parada simulada','Inspeção do componente','Troca simulada','Validação do resultado','Do monitoramento ao treinamento'];
       const copy=['O participante interpreta os dados e escolhe uma resposta.','O exercício dá retorno após cada escolha.','O exercício exige a confirmação dos registros simulados.','Reconheça a peça a partir da representação em 3D.','A animação mostra a substituição do rolamento.','Compare as leituras antes e depois do reparo.','Em qualquer setor, a equipe pode praticar decisões com os dados, modelos e procedimentos da sua operação.'];
@@ -600,16 +667,18 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     }
     caseAge+=dt;
     const records=$('permits').querySelectorAll('input');
-    let dest=$('caseNext'),delay=5;
+    const delay=trainingDelays[stage][caseAction];
+    updateBar(trainingStart+sum(trainingDelays.slice(0,stage).flat())+sum(trainingDelays[stage].slice(0,caseAction))+Math.min(caseAge,delay));
+    let dest=$('caseNext');
     if(stage===6){
       $('skipDemo').textContent='Concluir';
-      if(caseAge>10)stopDemo();
+      if(caseAge>=delay)stopDemo();
       return;
     }
     if(stage===2&&caseAction<3){
-      dest=records[caseAction];delay=caseAction?2:6;
+      dest=records[caseAction];
     }else if(answer!==undefined&&!caseAction){
-      dest=$('choices').children[answer];delay=stage===0?9:7;
+      dest=$('choices').children[answer];
     }
     if(!dest||dest.disabled||caseAge<delay-1.5){
       pointer.toggleAttribute('hidden',clickAge>.35);return;
@@ -628,14 +697,14 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     }
   }
   function draw(now){
-    const dt=Math.min(.1,Math.max(0,(now-(last??now))/1000));last=now;
+    const dt=paused?0:Math.min(.1,Math.max(0,(now-(last??now))/1000));last=now;
     if(!reduced.matches)clock+=dt;
     const w=innerWidth,h=innerHeight,rect=desk.getBoundingClientRect(),mobile=rect.width>w*.8;
     if(!demo.hidden){demonstrate(dt,rect,mobile);if(ui.hidden)return}
-    const walk=mode==='walk',area=walk||mobile?w:rect.left,top=mobile?rect.top:h;
+    const walk=mode==='walk',area=walk||mobile?w:rect.left,top=mobile?rect.top:h-(demo.hidden?0:60);
     const baseInset=mobile&&mode!=='assembly'?108:75;
     const showCard=!demo.hidden&&mode!=='map';
-    $('hubBar').hidden=showCard||mode==='assembly';
+    $('hubBar').hidden=!demo.hidden||mode==='assembly';
     const inset=showCard?Math.min(top*.52,(mobile?62:68)+caption.offsetHeight+5):baseInset;
     const available=Math.max(100,top-(walk?0:inset));
     camera.fov=walk?70:mode==='asset'?58:46;
@@ -689,7 +758,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     showPins(w,h,area,top);
   }
   return {draw,toMap,leave,guideTraining,stopDemo,
-    presenting:()=>!demo.hidden,
+    presenting:()=>!demo.hidden,paused:()=>paused,
     start(id){
       clock=0;last=null;camera.near=.045;
       document.body.classList.add('inspecting');ui.hidden=false;
