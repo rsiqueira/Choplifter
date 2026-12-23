@@ -962,7 +962,8 @@ const hubView=()=>view==='catalog'||view==='twin'||view==='ia'||view==='explore'
 const twin=createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
   if(view||id!=='water'||reduced.matches)finishDeck();
-  restorePaint();
+  previewPrograms.length=0;
+  while(refine.length)refine.shift()();
   const fromTwin=hubView();
   if(hubView())hub.stop();
   if(view==='training')twin.stop();
@@ -1034,71 +1035,71 @@ canvas.onwheel=e=>{
   else range=clamp(range*factor,craft?6:20,440);
   dirty=true;
 };
-const coatings=new Map();
+const refine=[],previewPrograms=[];
 const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
 navigate(document.querySelector('nav button:disabled,#explore:disabled')?.id||(autoplay?'tour':'water'));
 if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
 if(poster&&view==='water'&&!reduced.matches)reveal=0;
-// Draw exposed steel with its real instance colours and standard lighting
-// until the shared corrosion shaders are ready. Never gate camera progress.
-function restorePaint(coating){
-  for(const [finish,meshes] of coatings){
-    if(coating&&finish!==coating)continue;
-    for(const mesh of meshes)if(mesh.material===material)mesh.material=finish;
-    coatings.delete(finish);
-  }
-}
-const warmup=[],uploads=[];
+// During the fly-in keep the sea and sky intact, but draw the exterior
+// using solid colours and diffuse lighting. No shadow pass, environment
+// convolution, deck decals or surface texture uploads on the flight path.
 if(reveal<1){
-  const textures=new Set(),variants=new Map(),reflections=new Map();
-  scene.traverseVisible(obj=>{
-    const m=obj.material;
-    if(!obj.isMesh||!m?.visible)return;
-    if(m.map?.image?.width&&!m.map.isRenderTargetTexture&&m.map!==pendingDeck?.tex)textures.add(m.map);
-    if(m.envMap?.mapping===T.EquirectangularReflectionMapping){
-      if(!reflections.has(m.envMap))reflections.set(m.envMap,new Set());
-      reflections.get(m.envMap).add(m);
+  renderer.shadowMap.needsUpdate=false;
+  const finishes=new Map(),simple=new Map(),receivers=[];
+  const hidden=new T.MeshBasicMaterial({visible:false});
+  const pipes=new T.CylinderGeometry(.5,.5,1,7);
+  const rails=new T.CylinderGeometry(.5,.5,1,4,1,true);
+  const cylinders=[];
+
+  scene.traverseVisible(mesh=>{
+    const m=mesh.material;
+    if(!mesh.isMesh||!m?.visible||m.isShaderMaterial)return;
+    if(mesh.isInstancedMesh&&(mesh.geometry===round||mesh.geometry===fine)){
+      cylinders.push([mesh,mesh.geometry]);
+      mesh.geometry=mesh.geometry===round?pipes:rails;
     }
-    if(!obj.isInstancedMesh||![paint.box,paint.round,paint.hull].includes(m)){
-      if(obj.children.length)return;
-      const key=[m.type,m.customProgramCacheKey(),m.side,m.transparent,m.vertexColors,
-        !!m.map,!!m.envMap,!!m.alphaTest,!!obj.isInstancedMesh,!!obj.instanceColor,
-        !!obj.geometry.attributes.color,m.isShaderMaterial?m.fragmentShader:''].join('|');
-      if(!variants.has(key))variants.set(key,obj);
-      return;
+    if(mesh.receiveShadow){receivers.push(mesh);mesh.receiveShadow=false}
+    if(m.isMeshBasicMaterial&&!m.map)return;
+    if(!simple.has(m)){
+      // Signs and deck markings sit over painted geometry. Skip the decal
+      // entirely instead of drawing a white rectangle without its texture.
+      const decal=m.map&&mesh.geometry.type==='PlaneGeometry';
+      simple.set(m,decal?hidden:new T.MeshLambertMaterial({
+        color:m.color,side:m.side,vertexColors:m.vertexColors,
+        transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite
+      }));
     }
-    if(!coatings.has(m))coatings.set(m,[]);
-    coatings.get(m).push(obj);
-    obj.material=material;
+    const key=m.map||[m.type,m.customProgramCacheKey(),m.side,m.transparent,
+      m.vertexColors,!!m.envMap,!!mesh.isInstancedMesh].join('|');
+    if(!finishes.has(key))finishes.set(key,[]);
+    finishes.get(key).push([mesh,m]);
+    mesh.material=simple.get(m);
   });
-  for(const [finish,meshes] of coatings){
-    // Compile using a representative mesh without rendering the unfinished program.
-    warmup.push(()=>{
-      const mesh=meshes[0];
-      mesh.material=finish;
-      try{
-        if(renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile')){
-          renderer.compileAsync(mesh,camera,scene).then(()=>restorePaint(finish),()=>restorePaint(finish));
-        }else{
-          renderer.compile(mesh,camera,scene);
-          restorePaint(finish);
-        }
-      }finally{
-        if(coatings.has(finish))mesh.material=material;
-      }
-    });
-  }
-  // Submit the other shared variants over successive frames. Convert
-  // reflections outside compile(), before materials that sample them.
-  for(const obj of variants.values())if(!obj.material.envMap)warmup.push(()=>renderer.compile(obj,camera,scene));
-  for(const [source,materials] of reflections)warmup.push(()=>{
-    const generator=new T.PMREMGenerator(renderer);
-    const target=generator.fromEquirectangular(source);
-    for(const m of materials){m.envMap=target.texture;m.needsUpdate=true}
-    generator.dispose();
+  // Prepare only the small diffuse/basic variants used on this flight.
+  const variants=new Set();
+  scene.traverseVisible(mesh=>{
+    const m=mesh.material;
+    if(!mesh.isMesh||!m?.visible||mesh.children.length||m.isShaderMaterial)return;
+    const key=[m.type,m.side,m.transparent,m.vertexColors,!!mesh.isInstancedMesh,!!mesh.instanceColor].join('|');
+    if(!variants.has(key)){variants.add(key);previewPrograms.push(mesh)}
   });
-  for(const obj of variants.values())if(obj.material.envMap)warmup.push(()=>renderer.compile(obj,camera,scene));
-  uploads.push(...[...textures].sort((a,b)=>b.image.width*b.image.height-a.image.width*a.image.height));
+  // Restore a single finish or texture per orbit frame. Changing modes
+  // drains the same queue before any tour or interaction can draw.
+  refine.push(finishDeck,()=>{
+    for(const [mesh,g] of cylinders){
+      mesh.geometry=g;
+      mesh.boundingSphere=null;
+    }
+    pipes.dispose();rails.dispose();
+  });
+  for(const batch of finishes.values())refine.push(()=>{
+    for(const [mesh,m] of batch)mesh.material=m;
+  });
+  refine.push(()=>{
+    for(const mesh of receivers)mesh.receiveShadow=true;
+    renderer.shadowMap.needsUpdate=true;
+    for(const m of new Set(simple.values()))m.dispose();
+  });
 }
 let cameraStep=0,orbitRamp=1;
 function coverDelta(now){
@@ -1139,21 +1140,9 @@ function draw(now){
   camera.lookAt(focus);
   if(reveal<1){
     horizon(reveal,az,el,range);
-    if(reveal>.36&&pendingDeck){
-      const {tex}=pendingDeck;
-      finishDeck();
-      renderer.initTexture(tex);
-    }else if(reveal>.08&&warmup.length)warmup.shift()();
-    else if(reveal>.14&&uploads.length){
-      let pixels=0;
-      while(uploads.length&&pixels<131072){
-        const map=uploads.shift();
-        renderer.initTexture(map);
-        pixels+=map.image.width*map.image.height;
-      }
-    }
-  }
-  if(cover)interior.visible=camera.position.y<50||camera.position.distanceToSquared(bridgeCenter)<2500;
+    if(previewPrograms.length)renderer.compile(previewPrograms.shift(),camera,scene);
+  }else if(refine.length)refine.shift()();
+  if(cover)interior.visible=reveal===1&&(camera.position.y<50||camera.position.distanceToSquared(bridgeCenter)<2500);
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
 }
 if(poster){

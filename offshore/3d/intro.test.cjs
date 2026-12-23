@@ -15,21 +15,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   });
   await p.goto(require('node:url').pathToFileURL(file).href,{timeout:90000});
   await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
-  await p.evaluate(simulate=>{
+  await p.evaluate(()=>{
     const create=window.createHub;
     window.createHub=opts=>{window.world=opts.scene;window.cam=opts.camera;window.render=opts.renderer;
-      // Hold coating shaders on software GPUs without the parallel extension.
-      if(simulate){
-        const has=render.extensions.has.bind(render.extensions);
-        render.extensions.has=name=>name==='KHR_parallel_shader_compile'||has(name);
-        window.queue=[];
-        render.compileAsync=function(...args){
-          this.compile(...args);
-          return new Promise(resolve=>{
-            queue.push({mesh:args[0],finish:args[0].material,resolve});
-          });
-        };
-      }
+      window.shadow=world.children.find(o=>o.isDirectionalLight).shadow;
       return create(opts);
     };
     window.start=performance.now()+100;
@@ -41,7 +30,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       }
       original.apply(this,args);
     };
-  },!!process.env.SIMULATE_PARALLEL);
+  });
   for(let i=0;i<24;i++){
     const ready=await p.evaluate(i=>{
       if(window.cam)return true;
@@ -73,14 +62,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     if(n===0){
       assert.ok(xyz[2]>lead.at(-1)&&xyz[2]-lead.at(-1)<.6,'No jump at scene handoff');
     }
-    if(n===36){
-      assert.ok(xyz[2]>0,'Camera must advance even with all coating programs pending');
-      if(process.env.SIMULATE_PARALLEL){
-        assert.equal(await p.evaluate(()=>queue.filter(q=>q.mesh.material!==q.finish).length),3);
-        await p.evaluate(()=>queue.forEach(q=>q.resolve()));
-        assert.ok(await p.evaluate(()=>queue.every(q=>q.mesh.material===q.finish)));
-      }
-    }
+    if(n===36)assert.ok(xyz[2]>0,'Camera advances during the initial flight');
+    if(n<130)assert.ok(await p.evaluate(()=>{
+      let diffuse=0,mapped=0;
+      world.traverseVisible(o=>{
+        if(!o.isMesh||!o.material.visible||o.material.isShaderMaterial)return;
+        if(o.material.isMeshLambertMaterial)diffuse++;
+        if(o.material.map||o.material.envMap)mapped++;
+      });
+      return diffuse>0&&!mapped&&!shadow.map;
+    }),'No surface texture, reflection or shadow pass during the fly-in');
     if(n===130)assert.ok(xyz[2]>160);
     if(process.env.PREVIEW)fs.writeFileSync('sunrise-'+n+'.png',Buffer.from(png,'base64'));
   }
@@ -92,9 +83,25 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       'Opening camera stays on one inclined line');
   }
   console.log('Shader counts during pullback',shaderCounts);
-  assert.ok(shaderCounts.at(-1)-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
+  assert.ok(shaderCounts[4]-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
   console.log('Textures during pullback',textureCounts);
-  assert.ok(textureCounts.at(-1)-textureCounts[3]<=3,'Avoid texture uploads at the helipad');
+  assert.ok(textureCounts[4]===textureCounts[0],'Avoid texture uploads at the helipad');
+  const restored=await p.evaluate(()=>{
+    const draw=render.render;
+    render.render=()=>{};
+    for(let i=0;i<220;i++)frame(start+9600+i*17);
+    render.render=draw;
+    window.start+=4000;
+    frame(start+9400);
+    let mapped=0,reflective=0;
+    world.traverseVisible(o=>{
+      if(o.material?.map)mapped++;
+      if(o.material?.envMap)reflective++;
+    });
+    return [mapped,reflective,!!shadow.map];
+  });
+  console.log('Orbit maps, reflections, shadows',restored);
+  assert.ok(restored[0]>10&&restored[1]>0&&restored[2]);
   await p.locator('#query').evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true})));
   assert.ok(!await p.isVisible('#fps'));
   await p.keyboard.press('?');
