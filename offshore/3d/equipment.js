@@ -177,14 +177,14 @@ function tourEquipment({T,rig,scene,box,bar,cyl,prim,ball,label,finish}){
     finish(arm);arms.push(arm);
   }
   for(const obj of [load,radar,rov])obj.traverse(m=>{m.castShadow=false});
-  return (t,onTour)=>{
+  return (t,onTour,hoistAge=0)=>{
     beacon.color.set(sin(t*4)>.58?0xffefad:0xdd160a);
     radar.rotation.y=t*1.42;
     fire.intensity=onTour?(170+50*sin(t*13))*smooth(t,175,197):0;
-    const lift=onTour?smooth(t,129,142):0;
+    const age=onTour?Math.max(0,t-129):hoistAge;
+    const lift=smooth(age,0,13);
     // Clear the neighbouring containers before the first broad pendulum swing.
     // Integrate an increasing swing rate as the hoist shortens, then damp it.
-    const age=onTour?Math.max(0,t-129):0;
     const swing=smooth(age,.65,4.2)*Math.exp(-.095*Math.max(0,age-4));
     const phase=.42*age+.005*Math.min(age,13)**2+.13*Math.max(0,age-13);
     const dx=1.19*swing*sin(phase),dz=.68*swing*sin(phase+.98);

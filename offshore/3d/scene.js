@@ -460,10 +460,73 @@ for(const s of signs)for(const x of [-16,0,16,32]){
   for(let j=-2;j<=2;j++)box(glass,x+j*1.08,20.6,z+s*1.08,.8,.62,.15);
   box(white,x,18.7,z+s*1.7,9,.16,.12);
 }
+// Glazed operator pod on the outboard side of the machinery house.
+function craneCabin(x,z){
+  finish(rig);
+  const cab=new T.Group();
+  cab.position.set(x+1.62,43.38,z+3.33);rig.add(cab);
+  const frame=0x344955,seat=0x24333d;
+  box(yellow,0,-.32,0,3.22,.65,2.28);
+  box(frame,0,.02,0,3.28,.12,2.32);
+  box(yellow,0,2.08,0,3.4,.19,2.45);
+  box(dark,0,1.96,0,3.31,.07,2.36);
+  box(yellow,0,.96,-1.08,3.2,1.94,.1);
+  for(const s of signs){
+    for(const b of signs)box(yellow,s*1.56,1,b*1.08,.105,1.92,.105);
+    bar(dark,[s*1.23,-.61,1],[s*1.23,-1.21,-1.2],.14,true);
+    box(steel,s*1.15,2.22,.92,.49,.15,.23);
+    box(white,s*1.15,2.22,1.043,.4,.1,.02);
+  }
+  // Both end windows face across the crane, with a front visor.
+  const tint=new T.MeshPhongMaterial({color:0x74bbce,transparent:true,opacity:.21,
+    specular:0xc7efff,shininess:64,side:T.DoubleSide,depthWrite:false});
+  const pane=new T.PlaneGeometry(1,1);
+  for(const s of signs){
+    box(frame,s*1.53,1,0,.09,1.88,.08);
+    const window=new T.Mesh(pane,tint);window.position.set(s*1.54,1,0);
+    window.rotation.y=s*PI/2;window.scale.set(2.08,1.85,1);cab.add(window);
+  }
+  const windscreen=new T.Mesh(pane,tint);windscreen.position.set(0,1,1.085);
+  windscreen.scale.set(3.08,1.84,1);cab.add(windscreen);
+  for(const a of [-.72,.95])box(frame,a,1,1.087,.067,1.88,.065);
+  for(const h of [.15,1.88])box(frame,0,h,1.09,3.12,.06,.055);
+  bar(black,[.88,1.88,1.134],[.31,1.26,1.134],.026);
+  bar(black,[.02,1.13,1.134],[.59,1.4,1.134],.036);
+  // Seat, suspended pedestal, paired joystick consoles and instrumentation.
+  cyl(steel,-.36,.32,-.12,.12,.55);
+  box(seat,-.36,.62,-.12,.63,.17,.65);
+  box(seat,-.36,1.02,.18,.61,.86,.15);
+  box(seat,-.36,1.54,.18,.38,.23,.13);
+  for(const s of signs){
+    const a=-.36+s*.44;
+    box(frame,a,.55,-.12,.2,.87,.62);box(black,a,1,-.12,.22,.08,.64);
+    cyl(steel,a,1.14,.08,.025,.23);cyl(black,a,1.28,.08,.052,.13);
+    for(let j=0;j<3;j++)cyl([red,yellow,green][j],a,1.06,-.32+j*.11,.035,.038);
+  }
+  box(dark,.62,.58,.28,.74,1.06,.57);
+  box(frame,.62,1.24,.34,.59,.43,.12);
+  const screen=document.createElement('canvas');screen.width=384;screen.height=256;
+  const g=screen.getContext('2d');
+  g.fillStyle='#082c3d';g.fillRect(0,0,384,256);
+  g.font='bold 32px monospace';g.fillStyle='#71eccf';g.fillText('GR-01   /   ONLINE',15,42);
+  g.fillStyle='#fff';g.font='bold 25px monospace';g.fillText('CARGA      VENTO',18,86);
+  g.font='bold 38px monospace';g.fillText('2,4 t',18,136);g.fillText('18 km/h',191,136);
+  for(let j=0;j<22;j++){g.fillStyle=j<15?'#65e6cf':'#38667a';g.fillRect(17+j*16,169,11,48)}
+  const map=new T.CanvasTexture(screen);map.colorSpace=T.SRGBColorSpace;
+  const display=new T.Mesh(pane,new T.MeshBasicMaterial({map}));
+  display.scale.set(.54,.36,1);display.position.set(.62,1.24,.408);cab.add(display);
+  for(let i=0;i<4;i++)box([green,green,yellow,red][i],.39+.153*i,.97,.57,.094,.056,.025);
+  label(cab,'GR-01',0,-.31,1.152,1.07,.27,'#172e3a');
+  finish(cab);
+}
 function crane(x,z,dx,dz){
   cyl(yellow,x,34,z,2.2,16);
   for(const y of [27,40,42])cyl(dark,x,y,z,2.55,.5);
-  box(yellow,x,44,z,7,4,5);box(glass,x,45,z+2.56,4,1.7,.22);
+  box(yellow,x,44,z,7,4,5);
+  if(x===34){
+    for(let j=0;j<10;j++)box(dark,x-1.85,44.7+j*.083,z+2.522,1.98,.041,.058);
+    craneCabin(x,z);
+  }else box(glass,x,45,z+2.56,4,1.7,.22);
   const tip=[x+dx,65,z+dz];
   truss([x,45,z],tip,3.2,1,12,yellow);
   for(const s of signs){

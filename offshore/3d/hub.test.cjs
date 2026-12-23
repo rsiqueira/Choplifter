@@ -14,7 +14,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await p.goto(process.argv[2]||require('node:url').pathToFileURL(file).href,{timeout:90000});
     const step=()=>p.evaluate(()=>window.frame(window.testTime=(window.testTime||0)+100));
     await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
-    const snap=async name=>{if(process.env.PREVIEW)await p.screenshot({path:'hub-'+name+'.png'})};
+    const snap=async name=>{if(process.env.PREVIEW?.split(",").includes(name)||process.env.PREVIEW==="1")await p.screenshot({path:'hub-'+name+'.png'})};
     p.on('pageerror',e=>console.log(e.message));
     const click=async s=>p.locator(s).first().click({timeout:7000});
     const shot=async n=>{await step();await snap(n)};
@@ -33,7 +33,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       try{while(n--)frame(window.testTime+=100)}finally{r.render=render}
     },n);
     assert.ok(await p.isVisible('#demo'));
-    await advanceDemo(40);assert.ok(await p.isVisible('#demoPointer'));
+    assert.match(await p.textContent('#captionTitle'),/gêmeo digital/);
+    await advanceDemo(130);assert.ok(await p.isVisible('#demoPointer'));
     await advanceDemo(64);await shot('remote');
     assert.match(await p.textContent('#assetCode'),/P-202/);
     assert.match(await p.textContent('#captionTitle'),/Acompanhamento remoto/);
@@ -56,7 +57,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await advanceDemo(47);assert.ok(+await p.inputValue('#spread')===0);
     await advanceDemo(23);await p.waitForSelector('#assetInfo');await shot('demo-end');
     assert.match(await p.textContent('#captionTitle'),/inspeção/);
-    await click('#backMap');await p.waitForSelector('#overview');await step();
+    await advanceDemo(75);await p.waitForSelector('#overview');await step();
+    await advanceDemo(78);await shot('crane');
+    assert.match(await p.textContent('#assetCode'),/GR-01/);
+    await advanceDemo(90);await shot('cabin');
+    await advanceDemo(128);await shot('assistant');
+    assert.match(await p.textContent('#reply'),/P-202/);
+    await advanceDemo(60);assert.match(await p.textContent('#captionBody'),/bomba parar/);
+    await advanceDemo(115);await p.waitForSelector('#case');await shot('guided-quiz');
+    assert.match(await p.textContent('#captionTitle'),/Treinamento/);
+    await advanceDemo(865);await shot('guided-end');
+    assert.match(await p.textContent('#assessment'),/Demonstração concluída/);
+    await click('#caseMap');await p.waitForSelector('#overview');await step();
     assert.ok(await p.isHidden('#demo'));
     await click('#replayDemo');await step();
     await click('#pins .hot');await shot('pump');

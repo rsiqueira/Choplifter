@@ -22,12 +22,16 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     5:['Qual evidência permite avaliar o resultado?',['A nova pintura','Leituras estabilizadas sob carga equivalente','O tempo gasto na troca'],1,'Compare medições equivalentes e acompanhe a tendência.','Validação do reparo']
   };
   const answers=new Map();
-  let began;
+  let began,guided;
   function assess(i){
     const q=questions[i];
     $('quiz').hidden=!q;
     $('assessment').textContent='';
     if(i===0){answers.clear();began=performance.now()}
+    if(i===6&&guided){
+      $('assessment').textContent='Demonstração concluída. Para fazer sua própria avaliação, reinicie o exercício.';
+      return;
+    }
     if(i===6){
       const review=[...answers].filter(([,ok])=>!ok).map(([id])=>questions[id][4]);
       const seconds=Math.round((performance.now()-began)/1000);
@@ -67,7 +71,7 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     assess(i);aside.scrollTop=0;
   }
   $('permits').onchange=()=>{next.disabled=!permits.every(c=>c.checked)};
-  $('caseRestart').onclick=()=>enter(0);
+  $('caseRestart').onclick=()=>{hub.stopDemo();guided=false;enter(0)};
   $('caseMap').onclick=hub.toMap;
   $('caseExit').onclick=hub.leave;
   next.onclick=()=>stage===steps.length-1?hub.leave():enter(stage+1);
@@ -95,7 +99,12 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     const w=innerWidth,h=innerHeight,area=mobile?w:rect.left;
     camera.fov=part?48:mobile?68:53;
     camera.setViewOffset(w,h,(w-area)/2,((mobile?rect.height:0)-55)/2,w,h);
-    const fit=Math.max(1,h/area)*zoom;
+    const presenting=hub.presenting();
+    if(presenting){
+      const cap=$('caption').offsetHeight+62;
+      camera.setViewOffset(w,h,(w-area)/2,((mobile?rect.height:0)-cap)/2,w,h);
+    }
+    const fit=Math.max(1,h/area)*zoom*(presenting?1.18:1);
     if(part){
       const phase=stage===3?0:reduced.matches?1:ease(t/2.2);
       detail.old.position.x=-3.8*ease(phase*1.35);
@@ -128,13 +137,16 @@ function createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced}){
     $('casePin').style.left=x+'px';
     $('casePin').hidden ||= x<68||x>area-68;
     $('casePin').style.top=(1-pin.y)*h/2+30+'px';
+    if(presenting)hub.guideTraining(now,stage,questions[stage]?.[2]);
   }
   return {draw,
     start(fromTwin){
+      guided=hub.presenting();
       $('caseMap').hidden=!fromTwin;
       document.body.classList.add('inspecting');panel.hidden=false;camera.near=.045;camera.fov=48;enter(0);
     },
     stop(){
+      hub.stopDemo();
       document.body.classList.remove('inspecting');panel.hidden=true;
       camera.near=.2;camera.fov=42;camera.clearViewOffset();updateOps(0);
     },

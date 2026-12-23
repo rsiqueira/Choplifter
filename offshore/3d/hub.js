@@ -10,7 +10,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   }));
   assets.push(
     {id:'AM-01',name:'Amostragem',point:V(14,31.45,42),eye:V(13.9,31.67,43.25),purpose:'Ponto de coleta para análise do petróleo.',manual:'A amostra representa o líquido da linha. As leituras são ilustrativas.',metrics:[['Temperatura','°C',41,.3],['Pressão','bar',3.2,.08]]},
-    {id:'GR-01',name:'Guindaste',point:V(34,45,36),eye:V(17,56,70),purpose:'Transfere suprimentos entre a plataforma e o navio de apoio.',manual:'A lança sustenta o conjunto de cabos, gancho e carga. O painel acompanha a massa suspensa e o vento.',metrics:[['Carga','t',2.4,.08],['Vento','km/h',18,3]]},
+    {id:'GR-01',name:'Guindaste',point:V(48,41,40),eye:V(53,48,99),purpose:'Transfere suprimentos entre a plataforma e o navio de apoio.',manual:'A lança sustenta o conjunto de cabos, gancho e carga. O painel acompanha a massa suspensa e o vento.',metrics:[['Carga','t',2.4,0],['Vento','km/h',18,0]]},
     {id:'RD-01',name:'Radar',point:V(-26,69,5),eye:V(-33,73,19),purpose:'Monitora o tráfego marítimo no entorno da plataforma.',manual:'A antena gira sobre o mastro e alimenta o sistema de visualização da sala de controle.',metrics:[['Rotação','rpm',24,.1],['Alcance','MN',12,0]]},
     {id:'FL-01',name:'Flare',point:V(83,92,-54),eye:V(58,96,-32),purpose:'Queima gases encaminhados ao sistema de tocha.',manual:'A tocha recebe gás do coletor. Os valores do painel são fictícios e não representam limites de operação.',metrics:[['Vazão','kg/h',245,9],['Vento','km/h',18,3]]}
   );
@@ -31,6 +31,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   function sampleTime(minutes){return minutes?60*minutes:Math.floor(clock*2)/2}
   function reading(id,n,minutes=0,t=sampleTime(minutes)){
     const [, ,base,variation]=assets[id].metrics[n];
+    // Earlier lifts vary. The current load and wind match the cabin instruments.
+    if(id===5&&t<0)return base+(n?2:.18)*noise(id+n,Math.floor(t/1800));
     if(id>=4)return base+variation*Math.sin(t*(.55+n*.1)+id+n);
     if(n>=4)return pumpPressure(id,n-4,t);
     const shift=id===1?T.MathUtils.smoothstep(t,-10800,-2700):0;
@@ -126,10 +128,10 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('partName').textContent=item.name;$('partInfo').textContent=item.text;
     [...$('parts').children].forEach((b,j)=>b.classList.toggle('chosen',i===j));model.select(i);
   }
-  let gaugeProgress=0;
+  let gaugeProgress=0,craneStart=0;
   function gauges(on){
     closeup=on;zoom=1;yaw=pitch=0;
-    $('gaugeView').textContent=on?'← Ver bomba inteira':'Aproximar manômetros';
+    $('gaugeView').textContent=mode==='asset'&&index===5?(on?'← Ver guindaste inteiro':'Aproximar cabine'):on?'← Ver bomba inteira':'Aproximar manômetros';
     $('gaugeView').setAttribute('aria-pressed',on);
   }
   $('gaugeView').onclick=()=>gauges(!closeup);
@@ -183,8 +185,9 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('backMap').hidden=view!=='asset';
     $('mapBtn').textContent=view==='map'?'Mapa':'← Mapa';
     $('partTag').hidden=true;
-    gaugeProgress=0;gauges(false);
     mode=view;index=id;chat=withChat;stamp=-1;yaw=pitch=0;zoom=1;keys.clear();
+    gaugeProgress=0;gauges(false);
+    if(mode==='asset'&&index===5)craneStart=clock;
     pins.forEach(pin=>pin.hidden=true);
     const walk=mode==='walk',inside=mode==='assembly';
     ui.classList.toggle('walk',walk);ui.dataset.view=mode;
@@ -219,7 +222,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
         help.textContent='?';help.setAttribute('aria-label','Entender '+label);help.onclick=()=>explain(n,help);
         cell.append(help,label,document.createElement('b'));$('stats').append(cell);
       });
-      $('trendTools').hidden=$('gaugeView').hidden=id>=4;
+      $('trendTools').hidden=id>=4;
+      $('gaugeView').hidden=id>=4&&id!==5;
       setTrend(0,id<4);
     }
     desk.scrollTop=0;
@@ -361,7 +365,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     scene.fog=fog;
     hemi.intensity=(night?.53:1.75)*(cloudy?.78:1);
     sun.intensity=(night?.22:2.5)*(cloudy?.36:1);
-    updateSea(clock,night,light===0?0:1,0,0,[0,.95,.8][climate]);updateFlare(clock);updateShips(clock,night);animateEquipment(clock,false);
+    updateSea(clock,night,light===0?0:1,0,0,[0,.95,.8][climate]);updateFlare(clock);updateShips(clock,night);animateEquipment(clock,false,mode==='asset'&&index===5?(reduced.matches?13:5+clock-craneStart):0);
     const sample=sampleTime(mode==='asset'?+$('past').value:0);
     updateOps(clock%60,4,sample);
     if(climate===2&&!weather)weather=rain();
@@ -407,12 +411,13 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   }
   function stopDemo(){
     demo.hidden=true;pointAt(null);
+    if(!ui.contains(demo))ui.append(demo);
   }
   function beginDemo(){
-    nextStep=0;returning=false;$('skipDemo').textContent='Pular demonstração';
-    elapsed=0;highlight=captionKey=null;clickAge=1;
+    nextStep=0;returning=false;caseStage=-1;lastCaseTick=null;$('skipDemo').textContent='Pular demonstração';
+    elapsed=-9;highlight=captionKey=null;clickAge=1;
     px=innerWidth*.49;py=innerHeight*.52;
-    demo.hidden=false;pointer.hidden=true;
+    demo.hidden=false;pointer.toggleAttribute('hidden',true);
   }
   $('skipDemo').onclick=stopDemo;
   $('replayDemo').onclick=()=>{open('map');beginDemo()};
@@ -422,7 +427,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   }
   for(const event of ['pointerdown','wheel','keydown'])addEventListener(event,interrupt,true);
   function explainStep(title,body,target,rect,mobile){
-    if(captionKey!==title){
+    if(captionKey!==title||$('captionBody').textContent!==body){
       captionKey=title;
       $('captionTitle').textContent=title;
       $('captionBody').textContent=body;
@@ -432,7 +437,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     const aim=(target||desk).getBoundingClientRect();
     const endY=clamp(aim.top+aim.height/2,rect.top+14,rect.bottom-14);
     if(mobile){
-      const x=Math.max(8,(innerWidth-w)/2),y=mode==='map'?Math.max(66,rect.top-h-44):105;
+      const x=Math.max(8,(innerWidth-w)/2),y=mode==='map'?Math.max(66,rect.top-h-44):62;
       caption.style.left=x+'px';caption.style.top=y+'px';
       $('demoArrow').style.display=mode==='map'?'':'none';
       $('demoLine').setAttribute('d','M'+(x+w*.65)+' '+(y+h)+' L'+(x+w*.65)+' '+(rect.top-6));
@@ -453,24 +458,44 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     [38,()=>$('inside')],
     ...Array.from({length:7},(_,i)=>[40+3*i,()=>$('parts').children[i]]),
     [61,()=>$('assemble')],
-    [65,()=>$('backAsset')]
+    [65,()=>$('backAsset')],
+    [73,()=>$('backMap')],
+    [77,()=>rows[5]],
+    [85,()=>$('gaugeView')],
+    [92,()=>$('gaugeView')],
+    [97,()=>$('guideBtn')],
+    [101,()=>$('examples').children[0]],
+    [107,()=>$('examples').children[1]],
+    [114,()=>$('guideBtn')],
+    [118,()=>$('practice')]
   ];
   function demonstrate(dt,rect,mobile){
     elapsed+=dt;clickAge+=dt;
     let dest=null;
     const step=steps[nextStep];
-    if(mode==='map'){
+    if(elapsed<0){
+      explainStep('O que é um gêmeo digital?', 'É uma representação virtual de um equipamento ou processo real. Com dados de sensores, a equipe pode acompanhar a operação, investigar mudanças e simular cenários.',null,rect,mobile);
+      pointer.toggleAttribute('hidden',true);
+      return;
+    }
+    if(elapsed>112){
+      explainStep('Duplique o cenário para treinar','Pratique decisões sobre a P-202 em uma simulação, sem interferir na operação real.',null,rect,mobile);
+    }else if(elapsed>96){
+      explainStep('Assistente de IA simulado',elapsed>105?'O que muda se a bomba parar? Veja a resposta e o caminho do fluido.':'O assistente localiza o alerta da P-202 a partir de uma pergunta pronta.',null,rect,mobile);
+    }else if(elapsed>76.99&&mode==='asset'){
+      explainStep(closeup?'Cabine do guindaste':'Içamento de suprimentos',closeup?'Veja o painel de carga e vento e os comandos do operador.':'Observe a carga saindo do navio de apoio e acompanhe o vento e o peso no painel.',null,rect,mobile);
+    }else if(elapsed>72.99&&mode==='map'){
+      explainStep('Outros ativos','O mesmo mapa reúne equipamentos de diferentes áreas da plataforma.',rows[5],rect,mobile);
+    }else if(mode==='map'){
       const row=Math.floor((elapsed-1.6)/.72);
       if(row>=0)dest=rows[row<rows.length?row:1];
-      if(row<rows.length)explainStep('Sistemas e equipamentos monitorados','O mapa reúne oito ativos. O alerta em amarelo indica qual deles merece atenção.', $('overview').querySelector('h2'),rect,mobile);
+      if(row<rows.length)explainStep('Sistemas e equipamentos monitorados','Nesta plataforma, o mapa reúne oito ativos. As leituras de sensores são simuladas para a demonstração.', $('overview').querySelector('h2'),rect,mobile);
       else explainStep('Alerta na Bomba 2','A vibração da P-202 aumentou. Vamos conferir as leituras.',rows[1],rect,mobile);
     }else if(mode==='assembly'){
       yaw=.26*Math.sin((elapsed-38)*.26);
       explainStep('Detalhes técnicos internos','A vista explodida mostra onde cada peça fica e qual é a sua função.', $('partName'),rect,mobile);
-    }else if(!step){
+    }else if(elapsed>64.9){
       explainStep('Do alerta à inspeção','O histórico ajuda a identificar mudanças. A vista interna ajuda a equipe a planejar a inspeção e treinar antes de ir a campo.', $('assetName'),rect,mobile);
-      $('skipDemo').textContent='Concluir';
-      if(elapsed>=76){stopDemo();return}
     }else if(elapsed<16.2){
       explainStep('Acompanhamento remoto','Veja as leituras dos sensores em tempo real e compare com o histórico do equipamento.', $('assetName'),rect,mobile);
     }else if(elapsed<22){
@@ -481,7 +506,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       explainStep('Por dentro da bomba','Vamos separar as peças para entender o conjunto.',null,rect,mobile);
     }
     if(step&&elapsed>=step[0]-1.25)dest=step[1]();
-    if(dest&&dest.closest('#desk')){
+    if(dest&&dest!==$('guideBtn')&&dest.closest('#desk')){
       let r=dest.getBoundingClientRect();
       const top=rect.top+($('deskBack').hidden?12:$('deskBack').offsetHeight+16);
       const adjust=r.bottom>rect.bottom-12?r.bottom-rect.bottom+12:Math.min(0,r.top-top);
@@ -490,23 +515,74 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       px+=(r.left+r.width*.62-px)*f;py+=(r.top+r.height*.5-py)*f;
       pointAt(dest);
     }
+    if(dest===$('guideBtn')){
+      const r=dest.getBoundingClientRect(),f=1-Math.exp(-dt*9);
+      px+=(r.left+r.width*.5-px)*f;py+=(r.top+r.height*.5-py)*f;pointAt(dest);
+    }
     if(step&&elapsed>=step[0]){
       nextStep++;
-      if(dest===$('backAsset'))returning=true;
+      if(dest===$('backAsset')||dest===$('backMap'))returning=true;
+      if(dest===$('practice'))$('case').append(demo);
       dest.click();clickAge=0;pointAt(null);dest=null;
     }
-    pointer.hidden=(!dest&&clickAge>.35)||$('metricHelp').open;
+    pointer.toggleAttribute('hidden',(!dest&&clickAge>.35)||$('metricHelp').open);
     pointer.style.transform='translate('+px+'px,'+py+'px) scale('+(clickAge<.2?.72:1)+')';
+  }
+  // The guided exercise only presses controls that the exercise has enabled.
+  let lastCaseTick=null,caseStage=-1,caseAction=0,caseAge=0;
+  function guideTraining(now,stage,answer){
+    if(demo.hidden||ui.contains(demo))return;
+    const panel=$('case').querySelector('aside'),rect=panel.getBoundingClientRect();
+    const dt=Math.min(.1,(now-(lastCaseTick??now))/1000);
+    lastCaseTick=now;clickAge+=dt;
+    if(caseStage!==stage){
+      caseStage=stage;caseAction=0;caseAge=0;pointAt(null);
+      const titles=['Treinamento com simulação de equipamento em operação','Comparação com o histórico','Parada simulada','Inspeção do componente','Troca simulada','Validação do resultado','Do monitoramento ao treinamento'];
+      const copy=['O participante interpreta os dados e escolhe uma resposta.','O exercício dá retorno após cada escolha.','O exercício exige a confirmação dos registros simulados.','Reconheça a peça a partir da representação em 3D.','A animação mostra a substituição do rolamento.','Compare as leituras antes e depois do reparo.','Em qualquer setor, a equipe pode praticar decisões com os dados, modelos e procedimentos da sua operação.'];
+      $('captionTitle').textContent=titles[stage];$('captionBody').textContent=copy[stage];
+      $('demoArrow').style.display='none';
+      caption.style.left=Math.max(8,(rect.width>innerWidth*.8?innerWidth:rect.left)*.5-caption.offsetWidth*.5)+'px';
+      caption.style.top='62px';
+    }
+    caseAge+=dt;
+    const records=$('permits').querySelectorAll('input');
+    let dest=$('caseNext'),delay=5;
+    if(stage===6){
+      $('skipDemo').textContent='Concluir';
+      if(caseAge>10)stopDemo();
+      return;
+    }
+    if(stage===2&&caseAction<3){
+      dest=records[caseAction];delay=caseAction?2:6;
+    }else if(answer!==undefined&&!caseAction){
+      dest=$('choices').children[answer];delay=stage===0?9:7;
+    }
+    if(!dest||dest.disabled||caseAge<delay-1.5){
+      pointer.toggleAttribute('hidden',clickAge>.35);return;
+    }
+    const el=dest.closest('label')||dest;
+    pointAt(el);
+    const r=el.getBoundingClientRect();
+    if(r.bottom>rect.bottom-12)panel.scrollTop+=r.bottom-rect.bottom+12;
+    else if(r.top<rect.top+12)panel.scrollTop+=r.top-rect.top-12;
+    const hit=dest.getBoundingClientRect(),f=1-Math.exp(-dt*8);
+    px+=(hit.left+hit.width/2-px)*f;py+=(hit.top+hit.height/2-py)*f;
+    pointer.toggleAttribute('hidden',false);
+    pointer.style.transform='translate('+px+'px,'+py+'px)';
+    if(caseAge>=delay){
+      pointAt(null);caseAge=0;caseAction++;clickAge=0;dest.click();
+    }
   }
   function draw(now){
     const dt=Math.min(.1,Math.max(0,(now-(last??now))/1000));last=now;
     if(!reduced.matches)clock+=dt;
     const w=innerWidth,h=innerHeight,rect=desk.getBoundingClientRect(),mobile=rect.width>w*.8;
-    if(!demo.hidden)demonstrate(dt,rect,mobile);
+    if(!demo.hidden){demonstrate(dt,rect,mobile);if(ui.hidden)return}
     const walk=mode==='walk',area=walk||mobile?w:rect.left,top=mobile?rect.top:h;
     const baseInset=mobile&&mode!=='assembly'?108:75;
     const showCard=!demo.hidden&&mode!=='map';
-    const inset=showCard?Math.min(top*.52,(mobile?105:68)+caption.offsetHeight+5):baseInset;
+    $('hubBar').hidden=showCard||mode==='assembly';
+    const inset=showCard?Math.min(top*.52,(mobile?62:68)+caption.offsetHeight+5):baseInset;
     const available=Math.max(100,top-(walk?0:inset));
     camera.fov=walk?70:mode==='asset'?58:46;
     camera.setViewOffset(w,h,(w-area)*.5,walk?0:(h-top-inset)*.5,w,h);
@@ -527,11 +603,18 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       if(walk)walkStep(dt);
       else{
         const map=mode==='map',a=assets[index];
-        gaugeProgress=reduced.matches?Number(closeup):clamp(gaugeProgress+(closeup?1:-1)*dt/1.65,0,1);
+        gaugeProgress=reduced.matches?Number(closeup):clamp(gaugeProgress+(closeup?1:-1)*dt/(index===5?3.2:1.65),0,1);
         const approach=T.MathUtils.smoothstep(gaugeProgress,0,1);
+        const crane=!map&&index===5;
         if(map)focus.set(8,43,-8);else focus.copy(a.point);
         const offset=map?V(0,193,132):a.eye.clone().sub(focus);
-        if(approach){
+        if(crane){
+          // Exponential dolly keeps the cabin in frame as the distance shrinks.
+          const near=V(1.73,.46,3.23);
+          const length=offset.length()*Math.pow(near.length()/offset.length(),approach);
+          focus.lerp(V(35.62,44.37,39.33),approach);
+          offset.normalize().lerp(near.normalize(),approach).setLength(length);
+        }else if(approach){
           focus.addScaledVector(V(-.02,1.12,-.3),approach);
           offset.lerp(V(0,.02,.86),approach);
         }
@@ -551,7 +634,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     }
     showPins(w,h,area,top);
   }
-  return {draw,toMap,leave,
+  return {draw,toMap,leave,guideTraining,stopDemo,
+    presenting:()=>!demo.hidden,
     start(id){
       clock=0;last=null;camera.near=.045;
       document.body.classList.add('inspecting');ui.hidden=false;
@@ -560,14 +644,14 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       if(id==='twin'&&!restoring&&!reduced.matches)beginDemo();
     },
     stop(){
-      stopDemo();keys.clear();ui.hidden=true;document.body.classList.remove('inspecting');
+      if(ui.contains(demo))stopDemo();keys.clear();ui.hidden=true;document.body.classList.remove('inspecting');
       if(flow)flow.visible=false;if(weather)weather.visible=false;
       camera.fov=42;camera.near=.2;camera.clearViewOffset();
       updateRoom(37,'4');updateOps(0);updateSea(0);updateShips(0);
     },
     look(dx,dy){
       yaw-=dx*.006;pitch=clamp(pitch+dy*.006,-1.26,1.26);
-      if(mode==='asset'&&index<5){yaw=clamp(yaw,-1,1);pitch=clamp(pitch,-.4,.48)}
+      if(mode==='asset'&&index<=5){yaw=clamp(yaw,-1,1);pitch=clamp(pitch,-.4,.48)}
     },
     zoom(f){zoom=clamp(zoom*f,.44,mode==='asset'&&index<5?1.1:1.6)},
     pick(x,y){
