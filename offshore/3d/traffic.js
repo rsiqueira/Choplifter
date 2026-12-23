@@ -4,6 +4,7 @@ function shipping({T,sea,immersion,shipPad,paint:coatings,prim,box,cyl,bar,finis
     steel=0x89969d,glass=0x163447,green=0x186759,ships=[],sides=[-1,1];
   const glow=new T.MeshBasicMaterial({color:0xffdf9c,transparent:true,depthWrite:false});
   const edge=49,gap=90,L=235,beam=41,freeboard=13;
+  let cabinWindows;
   const keel=new T.Group();immersion.add(keel);
   function ship(x,z,angle,length,width,h,paint,pad=false){
     const group=new T.Group(),big=length>120;
@@ -83,11 +84,13 @@ function shipping({T,sea,immersion,shipPad,paint:coatings,prim,box,cyl,bar,finis
     for(let i=0;i<3;i++)box(ivory,0,roof+3+i*2,bridge,7-i,.19,.31);
     box(ink,0,roof+8.6,bridge,3.7,.42,.48);
     const lamps=[];
+    let cabin;
     const lamp=(x,y,z,w,d,height=.85)=>lamps.push([x,y,z,w,d,height]);
     for(const s of sides){
       for(let i=-3;i<=3;i++)lamp(s*(bw/2+1.16),roof-1.22,bridge+i*depth/7,.08,depth/8);
       for(let i=-6;i<=6;i++)lamp(i*bw/13,roof-1.22,bridge+s*(depth/2+1.16),bw/14.8,.08);
       for(let i=0;i<levels;i++)for(let j=-2;j<=2;j++){
+        if(pad&&s===1&&i===1&&j===0)cabin=lamps.length;
         if((i+j)%3)lamp(s*(bw/2+.15),h+1.66+i*3,bridge+j*depth*.17,.08,depth*.09);
       }
       for(let i=-4;i<=4;i++)lamp(s*width*.495,h+1.08,length*i*.08,.25,.45);
@@ -292,8 +295,11 @@ function shipping({T,sea,immersion,shipPad,paint:coatings,prim,box,cyl,bar,finis
         }
       }
     }
+    // Put one cabin last so switching it off needs no extra draw call.
+    if(pad)lamps.push(lamps.splice(cabin,1)[0]);
     const windows=new T.InstancedMesh(new T.BoxGeometry(),glow,lamps.length);
     lamps.forEach(([x,y,z,w,d,height],i)=>windows.setMatrixAt(i,new T.Matrix4().makeScale(w,height,d).setPosition(x,y,z)));
+    if(pad)cabinWindows=windows;
     group.add(windows);
     finish(group,true);
   }
@@ -362,7 +368,8 @@ function shipping({T,sea,immersion,shipPad,paint:coatings,prim,box,cyl,bar,finis
     return path.getLength();
   }
   const initialLength=layout(148,0);
-  return (t,night=0,touring=false)=>{
+  return (t,night=0,touring=false,tourSeconds=0)=>{
+    cabinWindows.count=cabinWindows.instanceMatrix.count-(tourSeconds>=540?1:0);
     glow.opacity=night;glow.visible=night>0;
     ships.forEach((m,i)=>{m.position.y=.27*Math.sin(t*.73+i);m.rotation.z=.009*Math.sin(t*.57+i)});
     keel.position.copy(ships[2].position);keel.quaternion.copy(ships[2].quaternion);

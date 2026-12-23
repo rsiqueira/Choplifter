@@ -16,7 +16,7 @@ function createTour({T,monitors,renderer,camera,scene,sea,immersion,collars,sun,
     [35.7,-40.02,43.58,19,-90,-2,66],[36.8,-41.2,43.61,19,-90,-1,64],
     [37.65,-42.9,43.7,19,-90,0,60],[39.6,-57,47,21,-170,-19,65],[41,-69,49,33,-259,-30,58],[43,-62,54,40,-302,-28,62],
     [46,-44,61,24,-313,3,52],[49,-31,66,18,-336,9,59],[51,-23,65,18,-373,9,61],[52,-19,64,19,-389,5,60],
-    [55,-9,51,43,-385,-28,63],[58,-8,35,51,-357,-22,62],
+    [55,-9,51,43,-385,-28,63],[58,-8,36,54,-351,-22,65],[59.5,-4,34,55,-319,-13,69],
     [61,3,32,49,-312,-7,63],[63,8,31.67,44.42,-317,-8,66],
     [65,12.9,31.47,43.79,-332,-6,55],[68,14,31.42,42.94,-360,-1,45],
     [70,14.22,31.42,42.97,-373,-2,46],[73,19,31.65,44.34,-400,-7,64],
@@ -325,7 +325,7 @@ function createTour({T,monitors,renderer,camera,scene,sea,immersion,collars,sun,
         updateRoom(24,'4',true);
         feedsReady=true;last=null;
       }
-      toothRate=updateShips(t,night,true);
+      toothRate=updateShips(t,night,true,time);
       const aircraft=updateFlight(t);
       if(t>224){
         const follow=T.MathUtils.smoothstep(t,224,229)*(1-T.MathUtils.smoothstep(t,257,264));

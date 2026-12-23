@@ -16,6 +16,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    const code=fs.readFileSync(html,'utf8').replace('renderer.render(scene,camera);dirty=false;', 'if(!window.skip)renderer.render(scene,camera);dirty=false;');
    const tracked=code.replace('camera.rotation.y+=pan;', 'camera.rotation.y+=pan;window.gaze=camera.rotation.y;')
      .replace('const eyeHeight=camera.position.y;', 'const eyeHeight=camera.position.y;window.eye=[...camera.position.toArray(),camera.rotation.y,camera.rotation.x,camera.fov];')
+     .replace('if(pad)cabinWindows=windows;', 'if(pad)window.cabins=cabinWindows=windows;')
      .replace('return heli.position;', 'window.onDeck=shipPad.worldToLocal(heli.position.clone()).toArray();return heli.position;');
    await page.setContent(tracked.replace('<script>','<script>window.requestAnimationFrame=f=>{window.frame=f;return 1};'));
    const move=async(key,frames=1)=>{
@@ -65,7 +66,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
      assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
-     assert.equal(await page.textContent('#duration'),'8:26');
+     assert.equal(await page.textContent('#duration'),'10:00');
      if(at===108){
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
@@ -107,9 +108,11 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
    const panorama=await page.evaluate(()=>window.eye);
    assert.deepEqual(panorama.slice(0,3),firstPass.slice(0,3));
    assert.ok(Math.abs(Math.abs(panorama[3]-firstPass[3])-2*Math.PI)<1e-6);
-   for(const seconds of [501,506]){
+   const lit=await page.evaluate(()=>window.cabins.count);
+   for(const seconds of [501,539,540,598,530,600]){
      await seekTo(seconds);await move();
      assert.deepEqual(await page.evaluate(()=>window.eye),panorama);
+     assert.equal(await page.evaluate(()=>window.cabins.count),lit-(seconds>=540?1:0));
    }
    assert.equal(await page.textContent('#play'),'Repetir');
    assert.equal(await page.textContent('#chapter'),'Panorama entre os navios');

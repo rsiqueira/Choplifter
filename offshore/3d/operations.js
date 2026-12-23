@@ -129,6 +129,46 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   box(yellow,14,30.1,44.94,18,.16,.04);
   for(const x of [5.1,22.9])box(steel,x,32,44.9,.16,4,.16);
   for(const x of [7,11,17,21]){box(dark,x,33.68,42.3,1.5,.13,.3);box(0xffffff,x,33.6,42.3,1.4,.04,.22)}
+  // Support the cantilever braces from the main deck, leaving the aisle open.
+  function column(x,z){
+    box(steel,x,27.9,z,.21,3.8,.21);
+    box(dark,x,26.06,z,.42,.12,.42);
+    box(steel,x,29.71,z,.42,.18,.38);
+  }
+  for(let i=0;i<=6;i++)column(5.1+i*2.967,40.3);
+  box(dark,14,29.69,40.3,18,.22,.22);
+
+  // The stair runs parallel to the deck edge, toward the crane. Keep a
+  // 1.4 m opening between the side rails leading into the pump aisle.
+  const landing=24.6,run=.28,rise=.2,steps=20,zStair=42.75;
+  const toe=landing+(steps-1)*run;
+  box(0x53636a,23.8,29.9,zStair,1.6,.2,1.6);
+  column(24.43,42.16);column(24.43,43.34);
+  for(const x of [5.1,22.9]){
+    const spans=x<10?[[40.2,44.9]]:[[40.2,42.05],[43.45,44.9]];
+    for(const [a,b] of spans){
+      for(const z of [a,(a+b)/2,b])bar(yellow,[x,30,z],[x,31.1,z],.06);
+      for(const h of [.55,1.1])bar(yellow,[x,30+h,a],[x,30+h,b],.055);
+      box(yellow,x,30.1,(a+b)/2,.045,.16,b-a);
+    }
+  }
+  for(const s of [-1,1]){
+    const z=zStair+s*.7;
+    const point=(i,h)=>[landing+i*run,30-i*rise+h,z];
+    bar(dark,point(0,-.14),point(steps-1,-.14),.17,true);
+    box(steel,toe,26.05,z,.38,.1,.24);
+    for(const i of [0,4,8,12,16,19])bar(yellow,point(i,-.1),point(i,1.1),.06);
+    for(const h of [.55,1.1]){
+      bar(yellow,[22.9,30+h,z],point(0,h),.055);
+      bar(yellow,point(0,h),point(steps-1,h),.055);
+    }
+  }
+  for(let i=1;i<steps;i++){
+    const x=landing+(i-.5)*run,y=30-i*rise;
+    box(steel,x,y-.045,zStair,run,.09,1.4);
+    box(yellow,x+run/2-.022,y+.006,zStair,.044,.012,1.39);
+  }
+  box(yellow,toe+.35,26.009,zStair,.09,.018,1.55);
   lamp(room,9,33.3,43,22,9);lamp(room,19,33.3,43,22,9);
   const redPaint=mat(red,{roughness:.32,metalness:.2,envMap:env,envMapIntensity:.45});
   function pipe(points,r,m=redPaint){
