@@ -45,6 +45,35 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     assert.equal(await p.textContent('#tour'),'Iniciar passeio');
     await p.click('#tour');await step();await step();
     assert.equal(await p.textContent('#play'),'Pausar');
+    const seek=async t=>{
+      await p.evaluate(t=>{const s=document.querySelector('#seek');s.value=t;s.oninput()},t);
+      await step();
+    };
+    await seek(519);assert.ok(await p.isHidden('#tour'));
+    await seek(520);assert.ok(await p.isVisible('#tour'));
+    await p.click('#play');await step();await step();
+    assert.ok(Number(await p.inputValue('#seek'))>520);
+    if(process.env.PREVIEW)await p.screenshot({path:'hub-late.png'});
+    await p.click('#tour');await step();await step();
+    assert.ok(Number(await p.inputValue('#seek'))<1);
+    await p.click('#exit');await step();
+    assert.equal(await p.getAttribute('#credit a:last-child','href'),'https://www.inbot.com.br/');
+    await Promise.all([p.waitForURL(/lang=en/),p.selectOption('#language','en')]);
+    await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
+    assert.equal(await p.textContent('#tour'),'Start tour');
+    await p.click('#twin');await step();
+    await p.waitForFunction(()=>!document.getElementById('hub').hidden,null,{polling:50,timeout:60000});
+    await step();await p.waitForSelector('#poster',{state:'detached'});
+    assert.match(await p.textContent('#captionTitle'),/digital twin/);
+    if(process.env.PREVIEW)await p.screenshot({path:'hub-english.png'});
+    await p.click('#pins .hot');await step();await p.click('#watch');
+    assert.match(await p.textContent('#risk'),/wear/);
+    await p.click('#practice');await step();
+    assert.match(await p.textContent('#question'),/alert/);
+    await p.click('#caseExit');await step();
+    await p.waitForFunction(()=>!history.state?.rigSession,null,{polling:50});
+    await p.click('#ia');await step();
+    assert.match(await p.textContent('#agentText'),/vibration rose/);
     assert.deepEqual(errors,[]);console.log('Cover, early click, playback, monitors, exit and replay OK');
   }finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir)}
 })();

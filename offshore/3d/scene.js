@@ -8,7 +8,7 @@ const T=THREE,$=id=>document.getElementById(id),canvas=document.querySelector('c
 const V=(...a)=>new T.Vector3(...a),{PI,sin,cos}=Math,clamp=T.MathUtils.clamp;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})}
-catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twin','ia','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
+catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twin','ia','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent=tr('WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.');return}
 // Count presented scene updates, not RAF callbacks or individual CCTV passes.
 const fps=$('fps');
 const info=renderer.info;
@@ -33,16 +33,16 @@ function sampleFPS(now){
   if(fps.hidden)return;
   const {frame,calls,triangles}=info.render;
   const textures=info.memory.textures,programs=info.programs.length;
-  const stats=()=>calls+' chamadas · '+Math.round(triangles/1000)+' mil triângulos';
+  const stats=()=>calls+tr(' chamadas · ')+Math.round(triangles/1000)+tr(' mil triângulos');
   if(frame!==renderId){
     frames++;renderId=frame;
     const dt=now-lastTick;
     if(lastTick&&dt>0&&(dt>peak||now>=peakUntil)){
       peak=dt;peakUntil=now+10000;
-      const location=reveal<1?'recuo '+Math.round(reveal*100)+'%':
+      const location=reveal<1?tr('recuo ')+Math.round(reveal*100)+'%':
         document.body.classList.contains('touring')?$('elapsed').textContent:'';
       const delta=n=>n>0?'+'+n:n;
-      lastStats='Pico '+Math.round(dt)+' ms  '+location+'\n'+stats()+
+      lastStats=tr('Pico ')+Math.round(dt)+' ms  '+location+'\n'+stats()+
         '\nΔ texturas '+delta(textures-lastTextures)+' · shaders '+delta(programs-lastPrograms);
     }
     lastTick=now;
@@ -51,7 +51,7 @@ function sampleFPS(now){
   const elapsed=now-sampleStart;
   if(elapsed>=500){
     fps.textContent=Math.round(1000*frames/elapsed)+' FPS  ·  '+stats()+
-      '\n'+textures+' texturas · '+programs+' shaders'+(lastStats?'\n'+lastStats:'');
+      '\n'+textures+tr(' texturas · ')+programs+' shaders'+(lastStats?'\n'+lastStats:'');
     sampleStart=now;frames=0;
   }
   lastTextures=textures;lastPrograms=programs;
@@ -509,8 +509,8 @@ function craneCabin(x,z){
   const g=screen.getContext('2d');
   g.fillStyle='#082c3d';g.fillRect(0,0,384,256);
   g.font='bold 32px monospace';g.fillStyle='#71eccf';g.fillText('GR-01   /   ONLINE',15,42);
-  g.fillStyle='#fff';g.font='bold 25px monospace';g.fillText('CARGA      VENTO',18,86);
-  g.font='bold 38px monospace';g.fillText('2,4 t',18,136);g.fillText('18 km/h',191,136);
+  g.fillStyle='#fff';g.font='bold 25px monospace';g.fillText(tr('CARGA      VENTO'),18,86);
+  g.font='bold 38px monospace';g.fillText(tr('2,4 t'),18,136);g.fillText('18 km/h',191,136);
   for(let j=0;j<22;j++){g.fillStyle=j<15?'#65e6cf':'#38667a';g.fillRect(17+j*16,169,11,48)}
   const map=new T.CanvasTexture(screen);map.colorSpace=T.SRGBColorSpace;
   const display=new T.Mesh(pane,new T.MeshBasicMaterial({map}));
@@ -756,9 +756,9 @@ const halo=new T.Mesh(new T.TorusGeometry(4,.13,6,48),new T.MeshBasicMaterial({c
 beacons.add(halo);
 const keyboard=new Set(),touch=new Map();
 const tasks={
-  heli:[[-56,41.2,35,'Pousar no H']],
-  drone:[[-26,68,13,'Antena'],[34,54,47,'Guindaste'],[16,21,53,'Baleeira'],[-56,40,35,'Retornar ao H']],
-  rov:[[0,-1221,31,'Acoplar ROV'],[0,-6,52,'Recolher']]
+  heli:[[-56,41.2,35,tr('Pousar no H')]],
+  drone:[[-26,68,13,tr('Antena')],[34,54,47,tr('Guindaste')],[16,21,53,tr('Baleeira')],[-56,40,35,tr('Retornar ao H')]],
+  rov:[[0,-1221,31,tr('Acoplar ROV')],[0,-6,52,tr('Recolher')]]
 };
 let index=0,completed=false,paused=false,aim,craft;
 const idleHint=$('tip').textContent;
@@ -769,7 +769,7 @@ function resetMission(){
   for(const obj of Object.values(fleet))obj.visible=obj===craft;
   $('pad').hidden=!craft;beacons.visible=!!craft;
   plankton.visible=lost.visible=deep.visible=tether.visible=view==='rov';
-  $('action').textContent='Ação';
+  $('action').textContent=tr('Ação');
   lines.visible=view==='water'||!!craft;
   rig.visible=view!=='rov';
   hull.visible=true;
@@ -799,16 +799,16 @@ function action(){
   if(!craft||paused||completed||!ready())return;
   if(++index===tasks[view].length){
     completed=true;beacons.visible=false;craft.position.copy(aim);
-    $('data').textContent='✓ Operação concluída';
-    $('tip').textContent='Escolha uma vista ou outra operação acima.';
+    $('data').textContent=tr('✓ Operação concluída');
+    $('tip').textContent=tr('Escolha uma vista ou outra operação acima.');
   }else setGoal();
   dirty=true;
 }
 function pause(){
   if(!craft||completed)return;
   paused=!paused;keyboard.clear();touch.clear();dirty=true;
-  $('action').textContent=paused?'Retomar':'Ação';
-  if(paused)$('tip').textContent='Pausa · Espaço para retomar';
+  $('action').textContent=paused?tr('Retomar'):tr('Ação');
+  if(paused)$('tip').textContent=tr('Pausa · Espaço para retomar');
 }
 $('action').onclick=()=>paused?pause():action();
 addEventListener('keydown',e=>{
@@ -817,7 +817,7 @@ addEventListener('keydown',e=>{
   if(k==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat&&document.fullscreenEnabled){
     e.preventDefault();
     const toggle=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-    toggle.catch(err=>console.warn('Tela cheia indisponível',err));
+    toggle.catch(err=>console.warn(tr('Tela cheia indisponível'),err));
     return;
   }
   if(!craft||!['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright',' ','p','escape'].includes(k))return;
@@ -858,10 +858,10 @@ function drive(dt){
     p.y=clamp(p.y+dy*dt*vertical,min,max);
     const delta=aim.clone().sub(p);
     const guide=(n,a,b)=>Math.abs(n)<3?'':(n>0?a:b)+Math.round(Math.abs(n))+' ';
-    $('data').textContent=wet?'Prof. '+Math.round(-p.y)+' m':'Altitude '+Math.round(p.y)+' m';
+    $('data').textContent=wet?tr('Prof. ')+Math.round(-p.y)+' m':'Altitude '+Math.round(p.y)+' m';
     const goal=tasks[view][index][3];
-    $('tip').textContent=ready()?'Espaço · '+goal:goal+'  ·  '+guide(delta.x,'→','←')+guide(delta.z,'↓','↑')+guide(delta.y,'E +','Q −')+'m';
-    $('action').textContent=ready()?'Executar':'Ação';
+    $('tip').textContent=ready()?tr('Espaço · ')+goal:goal+'  ·  '+guide(delta.x,'→','←')+guide(delta.z,'↓','↑')+guide(delta.y,'E +','Q −')+'m';
+    $('action').textContent=ready()?tr('Executar'):tr('Ação');
     for(const r of rotors)r.rotation.y+=dt*22;
     tail.rotation.y+=dt*46;
   }
@@ -954,7 +954,7 @@ function choose(id){
   sea.visible=['water','heli','drone','twin','ia','training','explore'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
   if(sea.visible){range=205;focus.y=39;el=.23;az=-.42}
-  $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
+  $('data').textContent=id==='hull'?tr('Pontão 85 × 85 m   /   Calado 27,5 m'):tr('Rig 02   /   Modelo inspirado na P-51');
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.id===id);
   interior.visible=!poster||id!=='water';
   classroom.visible=!poster&&id!=='tour';
@@ -1100,11 +1100,11 @@ function draw(now){
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
 }
 if(poster){
-  $('tour').textContent='Iniciar passeio';
+  $('tour').textContent=tr('Iniciar passeio');
   $('tour').disabled=$('twin').disabled=false;
   $('twin').textContent='Digital Twin';
   $('ia').disabled=$('explore').disabled=$('training').disabled=false;
-  $('ia').textContent='IA';$('explore').textContent='Explorar';$('training').textContent='Treinamento';
+  $('ia').textContent=tr('IA');$('explore').textContent=tr('Explorar');$('training').textContent=tr('Treinamento');
   requestAnimationFrame(now=>{
     draw(now);
     poster.classList.add('ready');

@@ -3,16 +3,16 @@
 function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoom,updateSea,updateFlare,updateShips,animateEquipment,sun,hemi}){
   const ui=$('hub'),desk=$('desk'),V=(...p)=>new T.Vector3(...p),clamp=T.MathUtils.clamp;
   const assets=[7.4,10.7,17.4,20.7].map((x,i)=>({
-    id:'P-20'+(i+1),name:'Bomba '+(i+1),point:V(x,31,41.5),eye:V(x+.98,31.84,44.37),
-    purpose:'Bomba centrífuga horizontal de processo • OH2. Sucção na entrada e descarga na saída.',
-    manual:'Referência visual • Sulzer OHH. Conjunto ilustrativo com dimensões e leituras simuladas. Motor → acoplamento → eixo → rotor. Nesta simulação, a descarga alimenta o coletor comum. A parada elimina a contribuição desta bomba.',
-    metrics:[['Vibração RMS','mm/s',1.8+i*.1,.08],['Temp. mancal','°C',54,1],['Rotação','rpm',1785,4],['Vazão','m³/h',365,3],['Sucção','bar'],['Descarga','bar']]
+    id:'P-20'+(i+1),name:tr('Bomba ')+(i+1),point:V(x,31,41.5),eye:V(x+.98,31.84,44.37),
+    purpose:tr('Bomba centrífuga horizontal de processo • OH2. Sucção na entrada e descarga na saída.'),
+    manual:tr('Referência visual • Sulzer OHH. Conjunto ilustrativo com dimensões e leituras simuladas. Motor → acoplamento → eixo → rotor. Nesta simulação, a descarga alimenta o coletor comum. A parada elimina a contribuição desta bomba.'),
+    metrics:[[tr('Vibração RMS'),'mm/s',1.8+i*.1,.08],[tr('Temp. mancal'),'°C',54,1],[tr('Rotação'),'rpm',1785,4],[tr('Vazão'),'m³/h',365,3],[tr('Sucção'),'bar'],[tr('Descarga'),'bar']]
   }));
   assets.push(
-    {id:'AM-01',name:'Amostragem',point:V(14,31.45,42),eye:V(13.9,31.67,43.25),purpose:'Ponto de coleta para análise do petróleo.',manual:'A amostra representa o líquido da linha. As leituras são ilustrativas.',metrics:[['Temperatura','°C',41,.3],['Pressão','bar',3.2,.08]]},
-    {id:'GR-01',name:'Guindaste',point:V(48,41,40),eye:V(53,48,99),purpose:'Transfere suprimentos entre a plataforma e o navio de apoio.',manual:'A lança sustenta o conjunto de cabos, gancho e carga. O painel acompanha a massa suspensa e o vento.',metrics:[['Carga','t',2.4,0],['Vento','km/h',18,0]]},
-    {id:'RD-01',name:'Radar',point:V(-26,69,5),eye:V(-33,73,19),purpose:'Monitora o tráfego marítimo no entorno da plataforma.',manual:'A antena gira sobre o mastro e alimenta o sistema de visualização da sala de controle.',metrics:[['Rotação','rpm',24,.1],['Alcance','MN',12,0]]},
-    {id:'FL-01',name:'Flare',point:V(83,92,-54),eye:V(58,96,-32),purpose:'Queima gases encaminhados ao sistema de tocha.',manual:'A tocha recebe gás do coletor. Os valores do painel são fictícios e não representam limites de operação.',metrics:[['Vazão','kg/h',245,9],['Vento','km/h',18,3]]}
+    {id:'AM-01',name:tr('Amostragem'),point:V(14,31.45,42),eye:V(13.9,31.67,43.25),purpose:tr('Ponto de coleta para análise do petróleo.'),manual:tr('A amostra representa o líquido da linha. As leituras são ilustrativas.'),metrics:[[tr('Temperatura'),'°C',41,.3],[tr('Pressão'),'bar',3.2,.08]]},
+    {id:'GR-01',name:tr('Guindaste'),point:V(48,41,40),eye:V(53,48,99),purpose:tr('Transfere suprimentos entre a plataforma e o navio de apoio.'),manual:tr('A lança sustenta o conjunto de cabos, gancho e carga. O painel acompanha a massa suspensa e o vento.'),metrics:[[tr('Carga'),'t',2.4,0],[tr('Vento'),'km/h',18,0]]},
+    {id:'RD-01',name:'Radar',point:V(-26,69,5),eye:V(-33,73,19),purpose:tr('Monitora o tráfego marítimo no entorno da plataforma.'),manual:tr('A antena gira sobre o mastro e alimenta o sistema de visualização da sala de controle.'),metrics:[[tr('Rotação'),'rpm',24,.1],[tr('Alcance'),tr('MN'),12,0]]},
+    {id:'FL-01',name:'Flare',point:V(83,92,-54),eye:V(58,96,-32),purpose:tr('Queima gases encaminhados ao sistema de tocha.'),manual:tr('A tocha recebe gás do coletor. Os valores do painel são fictícios e não representam limites de operação.'),metrics:[[tr('Vazão'),'kg/h',245,9],[tr('Vento'),'km/h',18,3]]}
   );
   const hitVolumes=assets.map(({point},i)=>{
     const size=i<4?[2.6,1.4,1.1]:[[.65,1,.45],[8,7,6],[8,9,7],[5,9,5]][i-4];
@@ -42,7 +42,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     if(n===3)return normal+5*noise(key,t/17)+2*noise(key,t/4)+.6*noise(key,t*2);
     return normal+variation*noise(key,t/(n===1?28:2));
   }
-  function format(value){return value.toLocaleString('pt-BR',{maximumFractionDigits:1})}
+  function format(value){return value.toLocaleString(english?'en-US':'pt-BR',{maximumFractionDigits:1})}
   function measure(id,n,m=0){return format(reading(id,n,m))+' '+assets[id].metrics[n][1]}
   function button(parent,text,action){
     const b=document.createElement('button');b.textContent=text;b.onclick=action;$(parent).append(b);return b;
@@ -51,7 +51,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     const go=()=>open('asset',i);
     const row=button('assetList',a.id+'  ·  '+a.name,go),status=document.createElement('span');
     const pin=button('pins',a.id,go);pins.push(pin);
-    status.textContent=i===1?'▲ Alerta':'● Normal';row.append(status);
+    status.textContent=i===1?tr('▲ Alerta'):'● Normal';row.append(status);
     pin.classList.toggle('hot',i===1);row.classList.toggle('hot',i===1);
   });
   function telemetry(){
@@ -65,9 +65,9 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('high').textContent=format(hi);$('low').textContent=format(lo);
     $('series').setAttribute('points',values.map((v,k)=>[300*k/(values.length-1),59-58*(v-lo)/(hi-lo)].join(',')).join(' '));
     $('cursor').setAttribute('d','M'+(300+m*300/1440)+' 0v60');
-    $('history').textContent=name+' ('+unit+') · '+(live?'60 s · ao vivo':m?Math.floor(-m/60)+' h '+(-m%60)+' min atrás':'24 h');
+    $('history').textContent=name+' ('+unit+') · '+(live?tr('60 s · ao vivo'):m?Math.floor(-m/60)+' h '+(-m%60)+tr(' min atrás'):'24 h');
     const d=Number(selected.toFixed(1))-Number(values[0].toFixed(1));
-    $('trendChange').textContent=(d>0?'↑ +':d<0?'↓ ':'→ ')+format(d)+' '+unit+' desde '+(live?'60 s atrás':'o início das 24 h');
+    $('trendChange').textContent=(d>0?'↑ +':d<0?'↓ ':'→ ')+format(d)+' '+unit+tr(' desde ')+(live?tr('60 s atrás'):tr('o início das 24 h'));
     analyse(m);
     a.metrics.forEach((metric,n)=>$('stats').children[n].lastChild.textContent=measure(index,n,m));
   }
@@ -86,26 +86,26 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   $('day').onclick=()=>setTrend(trend,false);
   $('past').oninput=()=>setTrend(trend,false);
   const notes=[
-    ['Velocidade eficaz da vibração medida no mancal. A tendência mostra o nível RMS ao longo do tempo.',1.5,2.4,'Uma elevação persistente pode indicar folga, desgaste ou desalinhamento. A causa exige inspeção.'],
-    ['O mancal sustenta o eixo. Aqui medimos sua temperatura, que pode subir durante o aquecimento.',50,60,'Após estabilização, calor acima do habitual pode estar ligado à carga, à lubrificação ou ao rolamento. Compare com a vibração.'],
-    ['Número de voltas do eixo por minuto. A referência depende da velocidade solicitada ao motor.',1770,1795,'Uma queda sem mudança no comando pode acompanhar aumento de carga. Em velocidade variável a referência também muda.'],
-    ['Volume de líquido que passa pela linha por hora.',355,375,'Uma queda com a mesma rotação pode acompanhar uma restrição ou mudança na demanda. Compare as pressões.'],
-    ['Pressão antes da bomba, indicada no manômetro esquerdo.',1.8,2.5,'Uma queda pode acompanhar redução do nível de alimentação ou restrição na entrada.'],
-    ['Pressão após a bomba, indicada no manômetro direito.',6.2,7.1,'A diferença em relação à sucção mostra o aumento de pressão entre os dois pontos. Compare também a vazão.']
+    [tr('Velocidade eficaz da vibração medida no mancal. A tendência mostra o nível RMS ao longo do tempo.'),1.5,2.4,tr('Uma elevação persistente pode indicar folga, desgaste ou desalinhamento. A causa exige inspeção.')],
+    [tr('O mancal sustenta o eixo. Aqui medimos sua temperatura, que pode subir durante o aquecimento.'),50,60,tr('Após estabilização, calor acima do habitual pode estar ligado à carga, à lubrificação ou ao rolamento. Compare com a vibração.')],
+    [tr('Número de voltas do eixo por minuto. A referência depende da velocidade solicitada ao motor.'),1770,1795,tr('Uma queda sem mudança no comando pode acompanhar aumento de carga. Em velocidade variável a referência também muda.')],
+    [tr('Volume de líquido que passa pela linha por hora.'),355,375,tr('Uma queda com a mesma rotação pode acompanhar uma restrição ou mudança na demanda. Compare as pressões.')],
+    [tr('Pressão antes da bomba, indicada no manômetro esquerdo.'),1.8,2.5,tr('Uma queda pode acompanhar redução do nível de alimentação ou restrição na entrada.')],
+    [tr('Pressão após a bomba, indicada no manômetro direito.'),6.2,7.1,tr('A diferença em relação à sucção mostra o aumento de pressão entre os dois pontos. Compare também a vazão.')]
   ];
   const extra=[
-    [['Temperatura do líquido no ponto de coleta.',39,43],['Pressão da linha de amostragem.',3,3.4]],
-    [['Massa estimada da carga suspensa neste içamento.',2.2,2.6],['Velocidade do vento na área do guindaste.',15,21]],
-    [['Velocidade de giro da antena.',23,25],['Escala de distância selecionada no radar.',12,12]],
-    [['Vazão de gás enviada à tocha.',75,95],['Velocidade do vento junto à torre.',14,20]]
+    [[tr('Temperatura do líquido no ponto de coleta.'),39,43],[tr('Pressão da linha de amostragem.'),3,3.4]],
+    [[tr('Massa estimada da carga suspensa neste içamento.'),2.2,2.6],[tr('Velocidade do vento na área do guindaste.'),15,21]],
+    [[tr('Velocidade de giro da antena.'),23,25],[tr('Escala de distância selecionada no radar.'),12,12]],
+    [[tr('Vazão de gás enviada à tocha.'),75,95],[tr('Velocidade do vento junto à torre.'),14,20]]
   ];
   // Compare only samples available at the chosen point in simulated history.
   const followUp=[
-    'Compare a tendência com períodos de carga semelhante e registre mudanças persistentes.',
-    'Confira se temperatura e pressão permanecem estáveis durante a coleta.',
-    'Compare a carga com o plano de içamento e acompanhe a evolução do vento.',
-    'Confira a rotação da antena e a escala de alcance selecionada.',
-    'Compare as mudanças de vazão com os eventos do processo e a direção do vento registrada pela equipe.'
+    tr('Compare a tendência com períodos de carga semelhante e registre mudanças persistentes.'),
+    tr('Confira se temperatura e pressão permanecem estáveis durante a coleta.'),
+    tr('Compare a carga com o plano de içamento e acompanhe a evolução do vento.'),
+    tr('Confira a rotação da antena e a escala de alcance selecionada.'),
+    tr('Compare as mudanças de vazão com os eventos do processo e a direção do vento registrada pela equipe.')
   ];
   function analyse(m){
     const a=assets[index],rules=index<4?notes:extra[index-4];
@@ -114,25 +114,25 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       return value<lo||value>hi;
     });
     const alert=flags.some(Boolean);
-    $('assetCode').textContent=a.id+'  /  '+(alert?'▲ DESVIO':'● NORMAL');
+    $('assetCode').textContent=a.id+'  /  '+(alert?tr('▲ DESVIO'):'● NORMAL');
     $('assetCode').classList.toggle('warning',alert);
     Array.from($('stats').children).forEach((cell,i)=>cell.classList.toggle('deviation',flags[i]));
     if($('advice').hidden)return;
-    $('adviceTime').textContent=m?'HISTÓRICO · '+(-m)+' min atrás':'AO VIVO · SIMULAÇÃO';
-    $('adviceStatus').textContent=alert?'Leituras fora da referência':'Leituras dentro da referência';
+    $('adviceTime').textContent=m?tr('HISTÓRICO · ')+(-m)+tr(' min atrás'):tr('AO VIVO · SIMULAÇÃO');
+    $('adviceStatus').textContent=alert?tr('Leituras fora da referência'):tr('Leituras dentro da referência');
     $('adviceStatus').classList.toggle('warning',alert);
     const before=Math.max(-1440,m-180);
     $('evidence').textContent=a.metrics.map(([name],n)=>{
       const change=before<m&&flags[n]?measure(index,n,before)+' → ':'';
       return name+' '+change+measure(index,n,m);
     }).join('  ·  ');
-    $('comparison').textContent=alert&&before<m?'Comparação com '+(m-before)+' min antes.':'';
+    $('comparison').textContent=alert&&before<m?tr('Comparação com ')+(m-before)+tr(' min antes.'):'';
     const bearing=index<4&&flags[0]&&flags[1];
-    $('risk').textContent=bearing?'Vibração e temperatura elevadas juntas podem indicar desgaste. Há risco de parada. A causa depende de inspeção.':
-      alert?'O desvio pode afetar a operação. Os dados disponíveis não confirmam a causa.':
-      'Nenhum desvio nas variáveis monitoradas. Outros riscos podem existir.';
-    $('nextCheck').textContent=bearing?'Confirme as medições sob carga semelhante e solicite avaliação da manutenção.':
-      alert?'Confirme a leitura e encaminhe o desvio para a equipe responsável.':followUp[Math.max(0,index-3)];
+    $('risk').textContent=bearing?tr('Vibração e temperatura elevadas juntas podem indicar desgaste. Há risco de parada. A causa depende de inspeção.'):
+      alert?tr('O desvio pode afetar a operação. Os dados disponíveis não confirmam a causa.'):
+      tr('Nenhum desvio nas variáveis monitoradas. Outros riscos podem existir.');
+    $('nextCheck').textContent=bearing?tr('Confirme as medições sob carga semelhante e solicite avaliação da manutenção.'):
+      alert?tr('Confirme a leitura e encaminhe o desvio para a equipe responsável.'):followUp[Math.max(0,index-3)];
   }
   $('watch').onclick=()=>{
     const show=$('advice').hidden;
@@ -148,10 +148,10 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     const v=reading(index,n,m);
     $('meaning').textContent=name;
     $('definition').textContent=description;
-    $('snapshot').textContent=measure(index,n,m)+(m?' · histórico':' · ao abrir')+
-      (v<min||v>max?' · fora da referência':' · dentro da referência');
-    $('reference').textContent=(index<4?'Em regime estável, sob a mesma carga':'Nesta cena')+' esperamos '+format(min)+(max===min?'':' a '+format(max))+' '+unit+'.';
-    $('interpretation').textContent=hint||'Uma mudança pode refletir outra condição de operação. Compare com a atividade e o histórico.';
+    $('snapshot').textContent=measure(index,n,m)+(m?tr(' · histórico'):tr(' · ao abrir'))+
+      (v<min||v>max?tr(' · fora da referência'):tr(' · dentro da referência'));
+    $('reference').textContent=(index<4?tr('Em regime estável, sob a mesma carga'):tr('Nesta cena'))+tr(' esperamos ')+format(min)+(max===min?'':tr(' a ')+format(max))+' '+unit+'.';
+    $('interpretation').textContent=hint||tr('Uma mudança pode refletir outra condição de operação. Compare com a atividade e o histórico.');
     const dialog=$('metricHelp');
     const from=source.getBoundingClientRect();
     if(demo.hidden)dialog.showModal();else dialog.show();
@@ -173,7 +173,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   let gaugeProgress=0,craneStart=0;
   function gauges(on){
     closeup=on;zoom=1;yaw=pitch=0;
-    $('gaugeView').textContent=mode==='asset'&&index===5?(on?'← Ver guindaste inteiro':'Aproximar cabine'):on?'← Ver bomba inteira':'Aproximar manômetros';
+    $('gaugeView').textContent=mode==='asset'&&index===5?(on?tr('← Ver guindaste inteiro'):tr('Aproximar cabine')):on?tr('← Ver bomba inteira'):tr('Aproximar manômetros');
     $('gaugeView').setAttribute('aria-pressed',on);
   }
   $('gaugeView').onclick=()=>gauges(!closeup);
@@ -229,12 +229,12 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('advice').hidden=true;$('watch').setAttribute('aria-expanded','false');
     $('agents').hidden=!ai;
     $('guideBtn').hidden=ai;
-    $('backMap').textContent=fromAI?'← Voltar à IA':'← Voltar ao mapa';
+    $('backMap').textContent=fromAI?tr('← Voltar à IA'):tr('← Voltar ao mapa');
     if(ai)selectApplication(application);
     $('deskBack').hidden=view!=='asset'&&view!=='assembly';
     $('backAsset').hidden=view!=='assembly';
     $('backMap').hidden=view!=='asset';
-    $('mapBtn').textContent=fromAI?'← IA':view==='map'||ai?'Mapa':'← Mapa';
+    $('mapBtn').textContent=fromAI?tr('← IA'):view==='map'||ai?tr('Mapa'):tr('← Mapa');
     $('partTag').hidden=true;
     mode=view;index=id;chat=withChat;stamp=-1;yaw=pitch=0;zoom=1;keys.clear();
     gaugeProgress=0;gauges(false);
@@ -242,21 +242,21 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     pins.forEach(pin=>pin.hidden=true);
     const walk=mode==='walk',inside=mode==='assembly';
     ui.classList.toggle('walk',walk);ui.dataset.view=mode;
-    $('hubTitle').textContent=walk?'Explorar':ai?'Agentes de IA':'Digital Twin';
+    $('hubTitle').textContent=walk?tr('Explorar'):ai?tr('Agentes de IA'):'Digital Twin';
     $('overview').hidden=mode!=='map';$('assetInfo').hidden=mode!=='asset';
     $('assembly').hidden=!inside;$('hubBar').hidden=inside;
     $('practice').hidden=ai||inside||mode==='asset'&&id!==1;
     $('walkPad').hidden=$('zone').hidden=!walk;desk.hidden=walk;
-    $('hint').textContent=walk?'WASD ou setas • arraste para olhar':'Arraste para girar • roda para zoom';
+    $('hint').textContent=walk?tr('WASD ou setas • arraste para olhar'):tr('Arraste para girar • roda para zoom');
     $('walkBtn').hidden=walk;$('chat').hidden=!chat;
     $('guideBtn').classList.toggle('chosen',chat);
     $('guideBtn').setAttribute('aria-expanded',chat);
     if(flow)flow.visible=false;
     $('manual').parentElement.open=false;
-    $('flow').textContent='Ver fluxo';
+    $('flow').textContent=tr('Ver fluxo');
     if(walk){
       zone=id;$('zone').selectedIndex=zone;
-      const [x,y,z,a,b]=starts[id];pos.set(x,y,z);yaw=a;pitch=b;door=33;$('hatch').disabled=false;$('hatch').textContent='Abrir porta';
+      const [x,y,z,a,b]=starts[id];pos.set(x,y,z);yaw=a;pitch=b;door=33;$('hatch').disabled=false;$('hatch').textContent=tr('Abrir porta');
     }else if(inside){
       if(!model){
         model=pumpModel(T);
@@ -270,7 +270,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       $('stats').replaceChildren();
       a.metrics.forEach(([label],n)=>{
         const cell=document.createElement('div');const help=document.createElement('button');
-        help.textContent='?';help.setAttribute('aria-label','Entender '+label);help.onclick=()=>explain(n,help);
+        help.textContent='?';help.setAttribute('aria-label',tr('Entender ')+label);help.onclick=()=>explain(n,help);
         cell.append(help,label,document.createElement('b'));$('stats').append(cell);
       });
       $('trendTools').hidden=id>=4;
@@ -287,7 +287,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   $('backAsset').onclick=()=>history.back();
   $('practice').onclick=()=>{
     record('training',1);
-    $('caseMap').textContent=current()?.root==='ia'?'← IA':'← Mapa';
+    $('caseMap').textContent=current()?.root==='ia'?tr('← IA'):tr('← Mapa');
     choose('training');
   };
   $('hubExit').onclick=leave;
@@ -304,34 +304,34 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       for(let j=0;j<11;j++){const dot=new T.Mesh(bead,mat);dot.renderOrder=21;flow.add(dot)}
     }
     flow.position.copy(assets[index].point);flow.visible=true;
-    $('flow').textContent='Ocultar fluxo';
+    $('flow').textContent=tr('Ocultar fluxo');
   }
   $('flow').onclick=()=>{
     if(!flow?.visible)return showFlow();
-    flow.visible=false;$('flow').textContent='Ver fluxo';
+    flow.visible=false;$('flow').textContent=tr('Ver fluxo');
   };
   $('guideBtn').onclick=()=>{
     if(mode==='walk')open('map');
     chat=!chat;$('chat').hidden=!chat;$('guideBtn').classList.toggle('chosen',chat);
     $('guideBtn').setAttribute('aria-expanded',chat);
-    $('reply').textContent='Escolha uma pergunta ou use um dos atalhos.';
+    $('reply').textContent=tr('Escolha uma pergunta ou use um dos atalhos.');
     desk.scrollTop=0;if(chat)$('query').focus();
   };
   // The select and quick replies share commands, with no free-text inference.
   const commands=[
-    ['Há falhas?',()=>{
+    [tr('Há falhas?'),()=>{
       open('asset',1,true);
-      return 'A P-202 está em alerta. Compare a vibração com o histórico. A causa depende da inspeção.';
+      return tr('A P-202 está em alerta. Compare a vibração com o histórico. A causa depende da inspeção.');
     }],
-    ['Se a bomba parar?',id=>{
+    [tr('Se a bomba parar?'),id=>{
       open('asset',id,true);showFlow();
-      return 'Uma parada da '+assets[id].id+' retira cerca de '+measure(id,3)+' do coletor nesta simulação. O traçado mostra o fluxo antes da parada.';
+      return tr('Uma parada da ')+assets[id].id+tr(' retira cerca de ')+measure(id,3)+tr(' do coletor nesta simulação. O traçado mostra o fluxo antes da parada.');
     }],
-    ['Mostrar por dentro',id=>{
+    [tr('Mostrar por dentro'),id=>{
       open('assembly',id,true);
-      return 'Separei os componentes da '+assets[id].id+'. Selecione uma peça para ver sua função.';
+      return tr('Separei os componentes da ')+assets[id].id+tr('. Selecione uma peça para ver sua função.');
     }],
-    ['Ver radar',()=>{
+    [tr('Ver radar'),()=>{
       open('asset',6,true);
       return 'RD-01 • '+assets[6].metrics.map(([name],n)=>name+' '+measure(6,n)).join(' · ');
     }]
@@ -339,30 +339,30 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   // Scripted examples share P-202's simulated sensor history and inspection tools.
   let application=0;
   const applications=[
-    ['Monitoramento','Alerta automático','Vibração acima do habitual',
-      ()=>`A vibração da P-202 passou de ${measure(1,0,-180)} para ${measure(1,0)} em três horas. O mancal também aqueceu. O agente sinaliza a mudança para a equipe investigar.`,
-      'Investigar no histórico',()=>{open('asset',1);setTrend(0,false)},
-      'Em um centro de dados, um agente pode detectar aquecimento anormal nos servidores.'],
-    ['Assistente','Consulta operacional','Onde há um alerta?',
-      ()=>'O assistente localiza a Bomba 2 no modelo e reúne as leituras que motivaram o alerta. Experimente as perguntas prontas.',
-      'Abrir conversa',()=>$('examples').children[0].click(),
-      'Em um armazém, a equipe pode perguntar quais esteiras estão paradas.'],
-    ['Manutenção','Manutenção preditiva','Vale antecipar a inspeção?',
-      ()=>`O mancal passou de ${measure(1,1,-180)} para ${measure(1,1)}. A tendência junto com a vibração sugere priorizar a inspeção. Os dados não confirmam a causa nem quando haverá falha.`,
-      'Localizar o rolamento',()=>{open('assembly',1);part(3)},
-      'Na mineração, o histórico dos motores pode ajudar a programar inspeções de britadores.'],
-    ['Cenários','Simulação de impacto','E se a bomba parar por 4 horas?',
-      ()=>`Com a vazão atual de ${measure(1,3)}, a bomba deixaria de enviar cerca de ${format(Math.round(reading(1,3)*4))} m³ ao coletor em 4 horas, se a vazão permanecesse constante e nenhuma outra bomba compensasse a parada.`,
-      'Ver o caminho do fluido',()=>{open('asset',1);setTrend(3,true);showFlow()},
-      'Em uma fábrica, a equipe pode estimar o efeito da parada de uma linha na produção.'],
-    ['Documentação','Consulta técnica','Como o motor gira o rotor?',
-      ()=>'O acoplamento transmite o movimento do motor ao eixo da bomba. A vista explodida mostra onde a peça fica. O exemplo usa a ficha técnica ilustrativa do modelo.',
-      'Destacar o acoplamento',()=>{open('assembly',1);part(1)},
-      'Em um edifício, o assistente pode localizar uma peça no manual do elevador.'],
-    ['Treinamento','Instrutor virtual','O alerta já indica qual peça trocar?',
-      ()=>'No exercício, você interpreta o alerta e escolhe o que investigar. O instrutor explica cada resposta e indica o que revisar no final.',
-      'Iniciar exercício',()=>$('practice').click(),
-      'Na indústria de alimentos, a equipe pode praticar a resposta a um desvio na refrigeração.']
+    [tr('Monitoramento'),tr('Alerta automático'),tr('Vibração acima do habitual'),
+      ()=>english?`P-202 vibration rose from ${measure(1,0,-180)} to ${measure(1,0)} in three hours. The bearing also heated up. The agent flags the change for investigation.`:`A vibração da P-202 passou de ${measure(1,0,-180)} para ${measure(1,0)} em três horas. O mancal também aqueceu. O agente sinaliza a mudança para a equipe investigar.`,
+      tr('Investigar no histórico'),()=>{open('asset',1);setTrend(0,false)},
+      tr('Em um centro de dados, um agente pode detectar aquecimento anormal nos servidores.')],
+    [tr('Assistente'),tr('Consulta operacional'),tr('Onde há um alerta?'),
+      ()=>tr('O assistente localiza a Bomba 2 no modelo e reúne as leituras que motivaram o alerta. Experimente as perguntas prontas.'),
+      tr('Abrir conversa'),()=>$('examples').children[0].click(),
+      tr('Em um armazém, a equipe pode perguntar quais esteiras estão paradas.')],
+    [tr('Manutenção'),tr('Manutenção preditiva'),tr('Vale antecipar a inspeção?'),
+      ()=>english?`Bearing temperature rose from ${measure(1,1,-180)} to ${measure(1,1)}. Combined with the vibration trend, this suggests prioritizing inspection. These readings cannot confirm a cause or predict when a failure will occur.`:`O mancal passou de ${measure(1,1,-180)} para ${measure(1,1)}. A tendência junto com a vibração sugere priorizar a inspeção. Os dados não confirmam a causa nem quando haverá falha.`,
+      tr('Localizar o rolamento'),()=>{open('assembly',1);part(3)},
+      tr('Na mineração, o histórico dos motores pode ajudar a programar inspeções de britadores.')],
+    [tr('Cenários'),tr('Simulação de impacto'),tr('E se a bomba parar por 4 horas?'),
+      ()=>english?`At ${measure(1,3)}, stopping this pump for four hours would reduce delivery to the header by about ${format(Math.round(reading(1,3)*4))} m³, assuming constant flow and no compensation by other pumps.`:`Com a vazão atual de ${measure(1,3)}, a bomba deixaria de enviar cerca de ${format(Math.round(reading(1,3)*4))} m³ ao coletor em 4 horas, se a vazão permanecesse constante e nenhuma outra bomba compensasse a parada.`,
+      tr('Ver o caminho do fluido'),()=>{open('asset',1);setTrend(3,true);showFlow()},
+      tr('Em uma fábrica, a equipe pode estimar o efeito da parada de uma linha na produção.')],
+    [tr('Documentação'),tr('Consulta técnica'),tr('Como o motor gira o rotor?'),
+      ()=>tr('O acoplamento transmite o movimento do motor ao eixo da bomba. A vista explodida mostra onde a peça fica. O exemplo usa a ficha técnica ilustrativa do modelo.'),
+      tr('Destacar o acoplamento'),()=>{open('assembly',1);part(1)},
+      tr('Em um edifício, o assistente pode localizar uma peça no manual do elevador.')],
+    [tr('Treinamento'),tr('Instrutor virtual'),tr('O alerta já indica qual peça trocar?'),
+      ()=>tr('No exercício, você interpreta o alerta e escolhe o que investigar. O instrutor explica cada resposta e indica o que revisar no final.'),
+      tr('Iniciar exercício'),()=>$('practice').click(),
+      tr('Na indústria de alimentos, a equipe pode praticar a resposta a um desvio na refrigeração.')]
   ];
   function selectApplication(i){
     application=i;
@@ -415,12 +415,12 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     pos.y=(floor(pos.x,pos.z)??pos.y-1.62)+1.62;
     $('hatch').hidden=zone<2||pos.x>-38.3||pos.z>20||pos.z<18;
     if(door>33&&door<37){
-      door=Math.min(37,door+dt*2);$('hatch').textContent=door===37?'Aberta':'Abrindo…';
+      door=Math.min(37,door+dt*2);$('hatch').textContent=door===37?tr('Aberta'):tr('Abrindo…');
     }
     if(zone>=2)updateRoom(door,'4');
     camera.position.copy(pos);camera.rotation.set(pitch,-yaw,0,'YXZ');
   }
-  $('hatch').onclick=()=>{door=33.6;$('hatch').textContent='Abrindo…';$('hatch').disabled=true};
+  $('hatch').onclick=()=>{door=33.6;$('hatch').textContent=tr('Abrindo…');$('hatch').disabled=true};
   const moveKey=e=>e.key.toLowerCase();
   addEventListener('keydown',e=>{
     if(ui.hidden)return;
@@ -505,8 +505,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   let nextStep=0,returning=false,elapsed=0,highlight,captionKey,clickAge,px,py;
   const introSeconds=16;
   // Seconds relative to the first map caption. Land just before the corresponding click.
-  const chapters=[[-introSeconds,'Introdução'],[0,'Mapa'],[9.5,'Bomba 2'],[16.2,'Manômetros'],
-    [25,'Mancal'],[38,'Vista explodida'],[61,'Montagem'],[77,'Guindaste'],[85,'Cabine'],[97,'IA'],[118,'Treinamento']];
+  const chapters=[[-introSeconds,tr('Introdução')],[0,tr('Mapa')],[9.5,tr('Bomba 2')],[16.2,tr('Manômetros')],
+    [25,tr('Mancal')],[38,tr('Vista explodida')],[61,tr('Montagem')],[77,tr('Guindaste')],[85,tr('Cabine')],[97,tr('IA')],[118,tr('Treinamento')]];
   const trainingStart=chapters.at(-1)[0];
   const trainingDelays=[[9,5],[7,5],[6,2,2,5],[7,5],[5],[7,5],[10]];
   const sum=times=>times.reduce((a,b)=>a+b,0);
@@ -531,7 +531,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     });
   }
   function pauseDemo(value){
-    paused=value;$('demoPause').textContent=value?'Retomar':'Pausar';
+    paused=value;$('demoPause').textContent=value?tr('Retomar'):tr('Pausar');
   }
   $('demoPause').onclick=()=>pauseDemo(!paused);
   function startChapter(i){
@@ -575,7 +575,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     if(!ui.contains(demo))ui.append(demo);
   }
   function beginDemo(){
-    nextStep=0;returning=false;caseStage=-1;lastCaseTick=null;$('skipDemo').textContent='Pular demonstração';
+    nextStep=0;returning=false;caseStage=-1;lastCaseTick=null;$('skipDemo').textContent=tr('Pular demonstração');
     pauseDemo(false);elapsed=-introSeconds;activeChapter=-1;updateBar(elapsed);highlight=captionKey=null;clickAge=1;
     px=innerWidth*.49;py=innerHeight*.52;
     demo.hidden=false;pointer.toggleAttribute('hidden',true);
@@ -638,38 +638,38 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     let dest=null;
     const step=steps[nextStep];
     if(elapsed<0){
-      explainStep('O que é um gêmeo digital?', 'É um modelo virtual de um equipamento ou processo real, atualizado com dados de sensores. Veja três aplicações.',null,rect,mobile);
+      explainStep(tr('O que é um gêmeo digital?'), tr('É um modelo virtual de um equipamento ou processo real, atualizado com dados de sensores. Veja três aplicações.'),null,rect,mobile);
       pointer.toggleAttribute('hidden',true);
       return;
     }
     if(elapsed>112){
-      explainStep('Duplique o cenário para treinar','Pratique decisões sobre a P-202 em uma simulação, sem interferir na operação real.',null,rect,mobile);
+      explainStep(tr('Duplique o cenário para treinar'),tr('Pratique decisões sobre a P-202 em uma simulação, sem interferir na operação real.'),null,rect,mobile);
     }else if(elapsed>96){
-      explainStep('Assistente de IA simulado',elapsed>105?'O que muda se a bomba parar? Veja a resposta e o caminho do fluido.':'O assistente localiza o alerta da P-202 a partir de uma pergunta pronta.',null,rect,mobile);
+      explainStep(tr('Assistente de IA simulado'),elapsed>105?tr('O que muda se a bomba parar? Veja a resposta e o caminho do fluido.'):tr('O assistente localiza o alerta da P-202 a partir de uma pergunta pronta.'),null,rect,mobile);
     }else if(elapsed>76.99&&mode==='asset'){
-      explainStep(closeup?'Cabine do guindaste':'Içamento de suprimentos',closeup?'Veja o painel de carga e vento e os comandos do operador.':'Observe a carga saindo do navio de apoio e acompanhe o vento e o peso no painel.',null,rect,mobile);
+      explainStep(closeup?tr('Cabine do guindaste'):tr('Içamento de suprimentos'),closeup?tr('Veja o painel de carga e vento e os comandos do operador.'):tr('Observe a carga saindo do navio de apoio e acompanhe o vento e o peso no painel.'),null,rect,mobile);
     }else if(elapsed>72.99&&mode==='map'){
-      explainStep('Outros ativos','O mesmo mapa reúne equipamentos de diferentes áreas da plataforma.',rows[5],rect,mobile);
+      explainStep(tr('Outros ativos'),tr('O mesmo mapa reúne equipamentos de diferentes áreas da plataforma.'),rows[5],rect,mobile);
     }else if(mode==='map'){
       const row=Math.floor((elapsed-1.6)/.72);
       if(row>=0)dest=rows[row<rows.length?row:1];
-      if(row<rows.length)explainStep('Sistemas e equipamentos monitorados','Nesta plataforma, o mapa reúne oito ativos. As leituras de sensores são simuladas para a demonstração.', $('overview').querySelector('h2'),rect,mobile);
-      else explainStep('Alerta na Bomba 2','A vibração da P-202 aumentou. Vamos conferir as leituras.',rows[1],rect,mobile);
+      if(row<rows.length)explainStep(tr('Sistemas e equipamentos monitorados'),tr('Nesta plataforma, o mapa reúne oito ativos. As leituras de sensores são simuladas para a demonstração.'), $('overview').querySelector('h2'),rect,mobile);
+      else explainStep(tr('Alerta na Bomba 2'),tr('A vibração da P-202 aumentou. Vamos conferir as leituras.'),rows[1],rect,mobile);
     }else if(mode==='assembly'){
       yaw=.26*Math.sin((elapsed-38)*.26);
-      explainStep('Detalhes técnicos internos','A vista explodida mostra onde cada peça fica e qual é a sua função.', $('partName'),rect,mobile);
+      explainStep(tr('Detalhes técnicos internos'),tr('A vista explodida mostra onde cada peça fica e qual é a sua função.'), $('partName'),rect,mobile);
     }else if(elapsed>=67){
-      explainStep('Acompanhar com IA','O agente compara dados do equipamento, aponta possíveis riscos e sugere o que verificar. A equipe avalia o parecer simulado.', $('adviceStatus'),rect,mobile);
+      explainStep(tr('Acompanhar com IA'),tr('O agente compara dados do equipamento, aponta possíveis riscos e sugere o que verificar. A equipe avalia o parecer simulado.'), $('adviceStatus'),rect,mobile);
     }else if(elapsed>64.9){
-      explainStep('Do alerta à inspeção','O histórico ajuda a identificar mudanças. A vista interna ajuda a equipe a planejar a inspeção e treinar antes de ir a campo.', $('assetName'),rect,mobile);
+      explainStep(tr('Do alerta à inspeção'),tr('O histórico ajuda a identificar mudanças. A vista interna ajuda a equipe a planejar a inspeção e treinar antes de ir a campo.'), $('assetName'),rect,mobile);
     }else if(elapsed<16.2){
-      explainStep('Acompanhamento remoto','Veja as leituras dos sensores em tempo real e compare com o histórico do equipamento.', $('assetName'),rect,mobile);
+      explainStep(tr('Acompanhamento remoto'),tr('Veja as leituras dos sensores em tempo real e compare com o histórico do equipamento.'), $('assetName'),rect,mobile);
     }else if(elapsed<22){
-      explainStep('Pressão de entrada e saída','Sucção à esquerda, descarga à direita. A escala indica a pressão em bar.',null,rect,mobile);
+      explainStep(tr('Pressão de entrada e saída'),tr('Sucção à esquerda, descarga à direita. A escala indica a pressão em bar.'),null,rect,mobile);
     }else if(elapsed<35){
-      explainStep('Entenda cada indicador','O botão ? explica a leitura e a compara com a referência da simulação.',null,rect,mobile);
+      explainStep(tr('Entenda cada indicador'),tr('O botão ? explica a leitura e a compara com a referência da simulação.'),null,rect,mobile);
     }else{
-      explainStep('Por dentro da bomba','Vamos separar as peças para entender o conjunto.',null,rect,mobile);
+      explainStep(tr('Por dentro da bomba'),tr('Vamos separar as peças para entender o conjunto.'),null,rect,mobile);
     }
     if(step&&elapsed>=step[0]-1.25)dest=step[1]();
     if(dest&&dest!==$('guideBtn')&&dest.closest('#desk')){
@@ -704,8 +704,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     if(caseStage!==stage){
       caption.classList.remove('intro');$('demoUses').hidden=true;
       caseStage=stage;caseAction=0;caseAge=0;pointAt(null);
-      const titles=['Treinamento com simulação de equipamento em operação','Comparação com o histórico','Parada simulada','Inspeção do componente','Troca simulada','Validação do resultado','Do monitoramento ao treinamento'];
-      const copy=['O participante interpreta os dados e escolhe uma resposta.','O exercício dá retorno após cada escolha.','O exercício exige a confirmação dos registros simulados.','Reconheça a peça a partir da representação em 3D.','A animação mostra a substituição do rolamento.','Compare as leituras antes e depois do reparo.','Em qualquer setor, a equipe pode praticar decisões com os dados, modelos e procedimentos da sua operação.'];
+      const titles=[tr('Treinamento com simulação de equipamento em operação'),tr('Comparação com o histórico'),tr('Parada simulada'),tr('Inspeção do componente'),tr('Troca simulada'),tr('Validação do resultado'),tr('Do monitoramento ao treinamento')];
+      const copy=[tr('O participante interpreta os dados e escolhe uma resposta.'),tr('O exercício dá retorno após cada escolha.'),tr('O exercício exige a confirmação dos registros simulados.'),tr('Reconheça a peça a partir da representação em 3D.'),tr('A animação mostra a substituição do rolamento.'),tr('Compare as leituras antes e depois do reparo.'),tr('Em qualquer setor, a equipe pode praticar decisões com os dados, modelos e procedimentos da sua operação.')];
       $('captionTitle').textContent=titles[stage];$('captionBody').textContent=copy[stage];
       $('demoArrow').style.display='none';
       caption.style.left=Math.max(8,(rect.width>innerWidth*.8?innerWidth:rect.left)*.5-caption.offsetWidth*.5)+'px';
@@ -717,7 +717,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     updateBar(trainingStart+sum(trainingDelays.slice(0,stage).flat())+sum(trainingDelays[stage].slice(0,caseAction))+Math.min(caseAge,delay));
     let dest=$('caseNext');
     if(stage===6){
-      $('skipDemo').textContent='Concluir';
+      $('skipDemo').textContent=tr('Concluir');
       if(caseAge>=delay)stopDemo();
       return;
     }
@@ -757,7 +757,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     camera.setViewOffset(w,h,(w-area)*.5,walk?0:(h-top-inset)*.5,w,h);
     if(mode==='assembly'){
       spread=reduced.matches?target:spread+clamp(target-spread,-dt*.72,dt*.72);
-      $('spread').value=spread*100;$('assemble').textContent=target>.5?'Montar':'Separar';
+      $('spread').value=spread*100;$('assemble').textContent=target>.5?tr('Montar'):tr('Separar');
       model.pose(spread,yaw,pitch,dt,reduced.matches);
       camera.position.set(0,0,zoom*Math.max(4.4*h/available,(6.45+spread*7.75)*h/area));
       camera.lookAt(0,0,0);renderer.render(model.scene,camera);

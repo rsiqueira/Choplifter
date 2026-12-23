@@ -77,10 +77,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await click('#caseMap');await p.waitForSelector('#overview');await step();
     assert.ok(await p.isHidden('#demo'));
     await click('#replayDemo');await step();
-    await p.selectOption('#demoJump',{label:'Cabine'});await advanceDemo(40);
+    await click('#demoSteps button:nth-child(9)');await advanceDemo(40);
     assert.equal(await p.textContent('#assetName'),'Guindaste');
-    await p.selectOption('#demoJump',{label:'Treinamento'});await p.waitForSelector('#case');await step();
-    await p.selectOption('#demoJump',{label:'Mapa'});await p.waitForSelector('#overview');await step();
+    await click('#demoSteps button:last-child');await p.waitForSelector('#case');await step();
+    await click('#demoSteps button:nth-child(2)');await p.waitForSelector('#overview');await step();
     await click('#pins .hot');await shot('pump');
     await click('#watch');assert.match(await p.textContent('#risk'),/desgaste/);
     const first=await p.getAttribute('#series','points');

@@ -153,13 +153,16 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
   const abyss=new T.Color(0x01091a);
   const routeEnd=keys[keys.length-1][0];
   const seek=$('seek'),end=+seek.max;
+  if(document.documentElement.hasAttribute('data-cover')){
+    new ResizeObserver(()=>document.body.style.setProperty('--player-height',$('player').offsetHeight+'px')).observe($('player'));
+  }
   const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   $('duration').textContent=clock(end);
   function updateTime(seconds){
     const value=clock(seconds);
     if($('elapsed').textContent===value)return;
     $('elapsed').textContent=value;
-    seek.setAttribute('aria-valuetext',value+' de '+clock(end));
+    seek.setAttribute('aria-valuetext',value+tr(' de ')+clock(end));
   }
   updateTime(0);
   const hover=$('hoverTime');
@@ -230,8 +233,8 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     running=on;last=null;changed=true;reveal();
     const control=$('play');
     control.dataset.state=time>=end?'replay':running?'pause':'play';
-    control.textContent=time>=end?'Repetir':running?'Pausar':'Continuar';
-    control.title=control.textContent+' (Espaço)';
+    control.textContent=time>=end?tr('Repetir'):running?tr('Pausar'):tr('Continuar');
+    control.title=control.textContent+tr(' (Espaço)');
     ambience();
   }
   $('play').onclick=()=>{if(time>=end){time=0;dolly=target=0}play(!running)};
@@ -242,7 +245,7 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     $('routeInfo').hidden=!on;
     $('route').setAttribute('aria-pressed',String(on));
     $('route').classList.toggle('active',on);
-    $('route').textContent=on?'Voltar à câmera':'Trajeto';
+    $('route').textContent=on?tr('Voltar à câmera'):tr('Trajeto');
     changed=true;
   }
   $('route').onclick=()=>showRoute(!map?.group.visible);
@@ -251,7 +254,7 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
   sound.onclick=()=>{
     muted=!muted;
     sound.classList.toggle('muted',muted);
-    sound.title=muted?'Ativar som':'Silenciar';
+    sound.title=muted?tr('Ativar som'):tr('Silenciar');
     sound.setAttribute('aria-label',sound.title);
     ambience();
   };
@@ -274,15 +277,15 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     e.preventDefault();if(!e.repeat)$(e.key==='Escape'?'exit':'play').click();
   });
   let pan=0,tilt=0,dolly=0,target=0,returnAt=0;
-  const chapters=[[0,'Aproximação'],[9,'Pouso'],[14,'Helideque'],[18,'Escada'],[22,'Corredor'],[26,'Sala de controle'],[30,'Supervisório'],[32,'Painel de vídeo'],[34.5,'Saída'],
-    [37.65,'Helideque'],[45,'Comunicações'],[55,'Área de carga'],[61,'Casa de bombas'],
-    [65,'Amostragem'],[72,'Casa de bombas'],[76,'Riser Balcony'],[84,'Baleeira'],
-    [95,'Linha d’água'],[101,'Estrutura submersa'],[111,'Inspeção com ROV'],[118,'Descida pelos dutos'],[128,'Profundezas'],[134,'Subida'],[139,'Sob o casco'],[150,'Superfície'],
-    [163,'Içamento'],[183,'Carretel de proa'],[193,'Transferência de óleo · 90 m'],
-    [209,'Embarcações'],[226,'Entardecer'],[232,'Flare'],[247,'Rig 02 à noite'],[260,'Decolagem'],[268,'Voo noturno'],
-    [286,'Pouso no navio'],[296,'Rig 02 ao fundo'],
-    [326,'Entre os navios'],[350,'Guindaste à noite'],[381,'Vista do heliponto'],
-    [416,'Volta noturna'],[486,'Panorama entre os navios']];
+  const chapters=[[0,tr('Aproximação')],[9,tr('Pouso')],[14,tr('Helideque')],[18,tr('Escada')],[22,tr('Corredor')],[26,tr('Sala de controle')],[30,tr('Supervisório')],[32,tr('Painel de vídeo')],[34.5,tr('Saída')],
+    [37.65,tr('Helideque')],[45,tr('Comunicações')],[55,tr('Área de carga')],[61,tr('Casa de bombas')],
+    [65,tr('Amostragem')],[72,tr('Casa de bombas')],[76,'Riser Balcony'],[84,tr('Baleeira')],
+    [95,tr('Linha d’água')],[101,tr('Estrutura submersa')],[111,tr('Inspeção com ROV')],[118,tr('Descida pelos dutos')],[128,tr('Profundezas')],[134,tr('Subida')],[139,tr('Sob o casco')],[150,tr('Superfície')],
+    [163,tr('Içamento')],[183,tr('Carretel de proa')],[193,tr('Transferência de óleo · 90 m')],
+    [209,tr('Embarcações')],[226,tr('Entardecer')],[232,'Flare'],[247,tr('Rig 02 à noite')],[260,tr('Decolagem')],[268,tr('Voo noturno')],
+    [286,tr('Pouso no navio')],[296,tr('Rig 02 ao fundo')],
+    [326,tr('Entre os navios')],[350,tr('Guindaste à noite')],[381,tr('Vista do heliponto')],
+    [416,tr('Volta noturna')],[486,tr('Panorama entre os navios')]];
   return {
     zoom(factor){
       if(map?.group.visible){map.zoom(factor);changed=true;return}
@@ -300,7 +303,7 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     start(){pan=tilt=dolly=target=0;active=true;time=0;$('instrument').value='4';document.body.classList.add('touring');camera.near=.045;play(true)},
     stop(){
       immersion.visible=false;scene.background.set(0x7799ab);plankton.material.opacity=.54;plankton.scale.y=1;
-      showRoute(false);active=false;play(false);document.body.classList.remove('touring');
+      showRoute(false);active=false;play(false);document.body.classList.remove('touring','nightMenu');
       camera.near=.2;camera.fov=42;camera.updateProjectionMatrix();lens.clear();split.clear();updateSea(0);updateShips(0);
     },
     draw(now,dirty,held){
@@ -315,6 +318,7 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
         if(Math.abs(pan)+Math.abs(tilt)<.0001)pan=tilt=0;
       }
       if(running&&last!==null)time=Math.min(end,time+Math.min(.1,(now-last)/1000));
+      document.body.classList.toggle('nightMenu',time>=520&&document.documentElement.hasAttribute('data-cover'));
       if(time>=end)play(false);
       last=now;changed=false;seek.value=time;updateTime(time);
       // Keep the original equipment and sound cues while the extra dive

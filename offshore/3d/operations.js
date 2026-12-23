@@ -409,8 +409,8 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
     for(const y of [31.82,32.02,32.36])cyl(steel,x+.83,y,41.5,.21,.055);
     cyl(red,x+.83,32.19,41.5,.18,.28);bar(silver,[x+.83,32.19,41.6],[x+.83,32.19,41.97],.05);wheel(yellow,x+.83,32.19,41.95,.42);
     gauge(x-.24,32.18,41.2,.28);gauge(x+.2,32.18,41.2,.28);
-    label(room,'SUCÇÃO',x-.24,31.93,41.26,.39,.095,'#0b647d');
-    label(room,'DESCARGA',x+.2,31.93,41.26,.4,.095,'#963e1a');
+    label(room,tr('SUCÇÃO'),x-.24,31.93,41.26,.39,.095,'#0b647d');
+    label(room,tr('DESCARGA'),x+.2,31.93,41.26,.4,.095,'#963e1a');
     // Independent sensing lines run behind the support rail.
     for(const points of [
       [[x-.24,31.92,41.2],[x-.24,31.92,41.03],[x-.24,30.54,41.03],[x+1.42,30.54,41.03]],
@@ -424,7 +424,7 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   box(silver,14,31.1,41.9,1.3,.06,.75);box(0x687980,14,30.54,41.85,1.15,1.05,.6);box(dark,14,31.14,41.98,.5,.025,.42);
   for(let i=-7;i<=7;i++)box(steel,14+i*.031,31.165,41.98,.012,.025,.4);
   box(0xcbd2d0,14,31.65,41.56,1.3,1.05,.05);
-  label(room,'AMOSTRA · PETRÓLEO',14,31.98,41.595,.75,.13,'#b9281b');
+  label(room,tr('AMOSTRA · PETRÓLEO'),14,31.98,41.595,.75,.13,'#b9281b');
   const chrome=mat(0xcbd2d4,{metalness:.8,roughness:.2,envMap:env});
   pipe([[14,33.15,40.65],[14,32.35,40.8],[14,32.35,41.7],[14,31.86,41.7],[14,31.86,42],[14,31.66,42]],.026,chrome);
   cyl(steel,14,31.76,42,.044,.075);cyl(silver,14,31.665,42,.034,.04);

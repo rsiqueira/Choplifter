@@ -42,27 +42,27 @@ function pumpModel(T){
       const a=2*Math.PI*i/n;fn(r*Math.cos(a),r*Math.sin(a),a);
     }
   }
-  part('Motor','Converte energia elétrica em rotação. As aletas ajudam a dissipar o calor.',-1.32,-3.65);
+  part('Motor',tr('Converte energia elétrica em rotação. As aletas ajudam a dissipar o calor.'),-1.32,-3.65);
   cylinder(blue,.61,1.62);cylinder(black,.68,.22,-.85);
   for(const x of [-.74,.76])cylinder(steel,.65,.08,x);
   around(32,.65,(y,z,a)=>box(blue,0,y,z,1.4,.1,.045).rotation.x=a);
   box(blue,0,.72,0,.63,.29,.54);box(steel,0,.884,0,.68,.04,.58);
   for(const x of [-.55,.55])box(blue,x,-.669,0,.26,.18,1.18);
   cylinder(steel,.112,.34,.94);
-  part('Acoplamento','Transmite o torque do motor ao eixo da bomba.',-.18,-2.14);
+  part(tr('Acoplamento'),tr('Transmite o torque do motor ao eixo da bomba.'),-.18,-2.14);
   cylinder(black,.29,.29);
   for(const x of [-.14,.14])cylinder(brass,.335,.12,x);
   around(8,.245,(y,z)=>cylinder(steel,.039,.45,0,y,z,6));
-  part('Eixo','Leva o movimento do acoplamento até o rotor.',.8,-.93);
+  part(tr('Eixo'),tr('Leva o movimento do acoplamento até o rotor.'),.8,-.93);
   cylinder(steel,.105,1.62);cylinder(black,.125,.11,.15);
   box(brass,.58,.106,0,.28,.032,.04);
-  part('Rolamento','Sustenta o eixo e reduz o atrito. É a peça investigada no treinamento da P-202.',.32,.37);
+  part(tr('Rolamento'),tr('Sustenta o eixo e reduz o atrito. É a peça investigada no treinamento da P-202.'),.32,.37);
   ring(steel,.421,.326,.21);ring(steel,.194,.11,.21);ring(brass,.31,.205,.045);
   around(12,.26,(y,z)=>mesh(new T.SphereGeometry(.065,16,10),steel,0,y,z));
-  part('Selo mecânico','Limita a fuga de fluido na passagem do eixo pela carcaça.',.72,1.3);
+  part(tr('Selo mecânico'),tr('Limita a fuga de fluido na passagem do eixo pela carcaça.'),.72,1.3);
   for(let i=-3;i<=3;i++)ring(i%2?black:steel,.25,.11,.044,i*.047);
   ring(brass,.32,.11,.06,.19);
-  part('Rotor','As pás transferem energia ao líquido, que se desloca do centro para a periferia.',1.26,2.52);
+  part(tr('Rotor'),tr('As pás transferem energia ao líquido, que se desloca do centro para a periferia.'),1.26,2.52);
   ring(brass,.68,.11,.07,-.13);ring(brass,.19,.11,.28);
   for(let i=0;i<7;i++){
     const shape=new T.Shape();
@@ -71,7 +71,7 @@ function pumpModel(T){
     const blade=mesh(new T.ExtrudeGeometry(shape,{depth:.23,bevelEnabled:false}),brass,-.1);
     blade.rotation.set(2*Math.PI*i/7,Math.PI/2,0);
   }
-  part('Carcaça','Coleta o líquido que sai do rotor e o conduz ao bocal de descarga.',1.26,4.05);
+  part(tr('Carcaça'),tr('Coleta o líquido que sai do rotor e o conduz ao bocal de descarga.'),1.26,4.05);
   const cast=0xaabdc2;
   mesh(pumpCasting(T),cast).scale.setScalar(2.12);
   ring(steel,.46,.212,.11,.6);
