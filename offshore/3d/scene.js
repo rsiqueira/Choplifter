@@ -2,22 +2,13 @@
 (async()=>{
 const poster=document.getElementById('poster');
 const baked=[];
-if(poster){
-  // Let the browser paint the decoded cover before synchronous WebGL setup.
-  const previews=document.querySelectorAll('[data-baked]');
-  await Promise.all([poster.querySelector('img'),...previews].map(img=>img.decode().catch(()=>{})));
-  for(const img of previews)if(img.naturalWidth){
-    const texture=new THREE.Texture(img);
-    texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;
-    texture.needsUpdate=true;baked.push(texture);
-  }
-  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-}
+const previews=[...document.querySelectorAll('[data-baked]')];
+const decoded=Promise.all(previews.map(img=>img.decode().catch(()=>{})));
 const T=THREE,$=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const V=(...a)=>new T.Vector3(...a),{PI,sin,cos}=Math,clamp=T.MathUtils.clamp;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})}
-catch(e){$('error').hidden=false;for(const id of ['twin','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
+catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twin','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,4500);
 const hull=new T.Group(),rig=new T.Group(),sea=new T.Group();
 scene.add(hull,rig,sea);
@@ -25,6 +16,38 @@ scene.background=new T.Color(0x7799ab);
 const hemi=new T.HemisphereLight(0xe0f4ff,0x869ba7,1.75);
 const sun=new T.DirectionalLight(0xffe6bc,2.5);sun.position.set(-120,185,82);
 scene.add(hemi,sun);
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const updateSea=buildSea(T,sea);
+// Begin north of the rig facing out to sea. Back up above the mast,
+// then join the original orbit with the same heading and pitch.
+let reveal=1,tourFrames=0;
+function horizon(progress){
+  const blend=T.MathUtils.smoothstep(progress,0,1);
+  const radius=205*Math.max(1,1.34/camera.aspect);
+  const angle=-.55+.13*blend;
+  const distance=radius*cos(.23)*blend;
+  const rise=T.MathUtils.smoothstep(blend,0,.36);
+  const descend=T.MathUtils.smoothstep(blend,.36,1);
+  const height=T.MathUtils.lerp(43+67*rise,39+radius*sin(.23),descend);
+  camera.position.set(distance*sin(angle),height,distance*cos(angle)-86*(1-blend));
+  camera.rotation.set(-.093-.137*blend,angle,0,'YXZ');
+}
+function seaFrame(){
+  const now=performance.now();
+  updateSea(now/1000);
+  horizon(0);renderer.render(scene,camera);
+}
+if(poster){
+  resize();seaFrame();poster.classList.add('ready');
+  await decoded;
+  for(const img of previews)if(img.naturalWidth){
+    const texture=new T.Texture(img);
+    texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
+    texture.needsUpdate=true;baked.push(texture);
+  }
+  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  seaFrame();
+}
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-105,right:105,top:115,bottom:-90,near:5,far:470});
@@ -197,6 +220,12 @@ const updateRoom=controlRoom({T,monitors,rig,V,prim,ball:new T.SphereGeometry(.5
 // Also expose the enclosed bridge on its own camera layer. Preserve the
 // normal rig parent so its painted materials and shadows stay unchanged.
 for(const obj of rig.children.slice(bridgeStart))obj.traverse(m=>m.layers.enable(1));
+if(poster&&!reduced.matches){
+  hull.visible=rig.visible=false;
+  seaFrame();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  hull.visible=rig.visible=true;
+}
 const shipPad=new T.Group();
 const immersion=new T.Group();immersion.visible=false;scene.add(immersion);
 const updateShips=shipping({T,sea,immersion,sunBlockers,shipPad,paint,prim,box,cyl,bar,finish,label});
@@ -384,7 +413,7 @@ bar(dark,[42,26,-34],[83,90,-54],.88);
 cyl(black,83,91,-54,1.17,2);
 finish(rig);
 
-const updateSea=buildSea(T,sea);
+
 const updateFlare=buildFlare(T,rig);
 // Three small simulator exercises. All vehicles share the rig coordinate frame.
 const fleet={heli:new T.Group(),drone:new T.Group(),rov:new T.Group()};
@@ -464,6 +493,12 @@ for(let j=0;j<4;j++){
 }
 finish(deep);
 const lines=new T.Group(),collars=new T.Group();scene.add(lines);lines.add(collars);
+// Keep only the dry spans in the exterior pass. The sea writes opaque depth.
+for(let i=0;i<5;i++)for(let j=0;j<17;j++){
+  const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
+  bar([0x354b56,0x142732,0x233e50,0x12232f][j%4],[x,18,z],[x,0,z],.32);
+}
+finish(lines);
 // Each bank shares a swept jacket. Keep the hang-offs vertical while
 // the freely suspended spans bow out and rejoin the deep lines at 170 m.
 function bend(i,depth){
@@ -482,14 +517,14 @@ for(let i=0;i<5;i++){
     const x=-22+10*i+(j%5)*.72,z=12+Math.floor(j/5)*.68;
     const jacket=[0x354b56,0x142732,0x233e50,0x12232f][j%4];
     prim(tube,jacket,x,0,z,1,1,1);
-    bar(jacket,[x,18,z],[x,0,z],.32);
+
     const lower=[x*.61,-870,z-14];
     bar(jacket,[x+tip.x,-170,z+tip.z],lower,.32);
     bar(jacket,lower,[x*.65,floorY,z-22],.32);
   }
 }
 // Keep submerged fittings out of the surface pass and cull each bank separately.
-finish(lines);
+finish(collars);
 for(let i=0;i<5;i++)for(let j=0;j<17;j++){
   const u=-22+10*i+(j%5)*.72,v=12+Math.floor(j/5)*.68;
   // Tapered steel end fitting with rubber bellows below the splash zone.
@@ -524,7 +559,7 @@ for(let i=0;i<5;i++)for(let j=0;j<17;j++){
 }
 for(const i of signs)for(const j of signs)for(let k=0;k<4;k++)
   bar(black,[i*39,-16,j*(30+3*k)],[i*(590-k*72),floorY,j*(370+k*93)],.38);
-finish(lines);
+finish(collars);
 // Local water lighting only on the riser batches. Keep the remote moorings inexpensive.
 const waterTime={value:0},subsea=material.clone();
 subsea.onBeforeCompile=shader=>{
@@ -714,7 +749,7 @@ function drive(dt){
 
 }
 
-const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+
 let lastFrame=-Infinity;
 let view,az,el,range,focus=V(),dirty=true;
 const updateFish=curiousFish(T,scene);
@@ -726,7 +761,7 @@ const deckShadow=new T.Mesh(landingShadow.geometry,landingShadow.material.clone(
 deckShadow.rotation.x=-PI/2;deckShadow.position.y=.04;deckShadow.scale.set(4,2.5,1);
 deckShadow.visible=false;shipPad.add(deckShadow);
 const flightLight=new T.PointLight(0xfff3db,0,24,1.8);
-flightLight.position.set(-3,7,4);fleet.heli.add(flightLight);
+scene.add(flightLight);
 function updateFlight(t){
   waterTime.value=t;animateEquipment(t,true);updateOps(t);updateFish(t-16,camera);
   const u=clamp(t/12,0,1),v=(1-u)**2;
@@ -761,6 +796,7 @@ function updateFlight(t){
   heli.quaternion.slerp(deckRotation.multiply(deckYaw),smooth(t,248,254));
   landingShadow.visible=t<230;landingShadow.material.opacity=.42*(1-smooth(t,225,230));
   deckShadow.visible=t>251;deckShadow.material.opacity=.52*smooth(t,251,257);
+  heli.localToWorld(flightLight.position.set(-3,7,4));
   flightLight.intensity=320*smooth(t,222,227)+80*smooth(t,248,256);
   return heli.position;
 }
@@ -774,6 +810,8 @@ function choose(id){
   if(hubView())hub.stop();
   if(view==='training')twin.stop();
   if(view==='tour'){tour.stop();updateOps(0);updateFish(0,camera)}
+  tourFrames=0;reveal=1;
+  $('starting').hidden=id!=='tour';
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
   sea.visible=['water','heli','drone','twin','training','explore'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
@@ -781,7 +819,7 @@ function choose(id){
   $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.id===id);
   classroom.visible=!poster&&id!=='tour';
-  collars.visible=true;
+  collars.visible=!sea.visible;
   resetMission();
   if(id==='training')twin.start();
   if(hubView())hub.start(id);
@@ -799,11 +837,11 @@ for(const b of document.querySelectorAll('nav button'))b.onclick=()=>choose(b.id
 function resize(){
   renderer.setPixelRatio(Math.min(1.4,devicePixelRatio,1800/innerWidth));
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();dirty=true;
+  camera.updateProjectionMatrix();
 }
-addEventListener('resize',resize);resize();
+addEventListener('resize',()=>{resize();dirty=true});resize();
 const pointers=new Map();let tap;
-canvas.onpointerdown=e=>{tap=pointers.size?null:e;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+canvas.onpointerdown=e=>{endReveal();tap=pointers.size?null:e;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
 canvas.onpointerup=e=>{
   if(hubView()&&tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<5)hub.pick(e.clientX,e.clientY);
   pointers.delete(e.pointerId);
@@ -826,6 +864,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onwheel=e=>{
   e.preventDefault();
+  endReveal();
   const factor=Math.exp(e.deltaY*.001);
   if(view==='tour')tour.zoom(factor);
   else if(hubView())hub.zoom(factor);
@@ -835,14 +874,30 @@ canvas.onwheel=e=>{
 };
 const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
 choose(document.querySelector('nav button:disabled')?.id||(autoplay?'tour':'water'));
-if(autoplay)document.body.classList.add('cinema');
+if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
+if(poster&&view==='water'&&!reduced.matches)reveal=0;
+function endReveal(){
+  if(reveal===1)return;
+  camera.getWorldDirection(focus).multiplyScalar(205).add(camera.position);
+  range=205/Math.max(1,1.34/camera.aspect);
+  az=camera.rotation.y;el=-camera.rotation.x;
+  reveal=1;
+}
 function draw(now){
   requestAnimationFrame(draw);
   if(hubView()||view==='training'){(hubView()?hub:twin).draw(now);dirty=false;$('error').hidden=true;return}
-  if(view==='tour'){tour.draw(now,dirty,pointers.size>0);dirty=false;$('error').hidden=true;return}
+  if(view==='tour'){
+    // Give the browser a paint opportunity before submitting the first tour frame.
+    if(!tourFrames++&&poster)return;
+    tour.draw(now,dirty,pointers.size>0);
+    if(tourFrames>2)$('starting').hidden=true;
+    dirty=false;$('error').hidden=true;return;
+  }
   if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||now-lastFrame<50)))return;
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
-  if(poster&&view==='water'&&!pointers.size&&!reduced.matches&&!dirty)
+  if(reveal<1){
+    if(!dirty)reveal=Math.min(1,reveal+Math.min(100,now-lastFrame)/6400);
+  }else if(poster&&view==='water'&&!pointers.size&&!reduced.matches&&!dirty)
     az+=Math.min(100,now-lastFrame)*.000032;
   lastFrame=now;
   const t=now/1000;
@@ -852,6 +907,7 @@ function draw(now){
   camera.position.set(r*sin(az)*cos(el),r*sin(el),r*cos(az)*cos(el)).add(focus);
   if(view==='rov')camera.position.y=clamp(camera.position.y,floorY+1,-.3);
   camera.lookAt(focus);
+  if(reveal<1)horizon(reveal);
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
 }
 if(poster){

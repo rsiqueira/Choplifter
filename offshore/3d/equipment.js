@@ -199,7 +199,9 @@ function tourEquipment({T,rig,scene,box,bar,cyl,prim,ball,label,finish}){
       wire.position.lerpVectors(hook,tip,.5);
       tip.sub(hook);wire.scale.y=tip.length();wire.quaternion.setFromUnitVectors(up,tip.normalize());
     });
-    rov.visible=onTour;
+    // Keep spotlight count stable between the cover and the tour.
+    // The water occludes the ROV, and its spotlights stay dark until the dive.
+    rov.visible=true;
     lights.forEach(light=>light.intensity=onTour&&t>98&&t<124?44:0);
     rov.position.y=-15+.095*sin(t*1.7);
     arms.forEach((arm,i)=>{arm.rotation.x=.21*sin(t*2+i*2);arm.rotation.y=.17*cos(t+i)});

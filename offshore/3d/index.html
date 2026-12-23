@@ -61,7 +61,8 @@ footer{text-align:center}
 @media(max-width:960px){#player:has(select:not([hidden])) [data-at]:not([data-at="29"]){display:none}}
 html[data-cover] body:not(.touring) :is(#tip,#data,nav > :not(#tour):not(#twin):not(#explore):not(#training)){display:none}
 #poster{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#ffbd81 23%,#c68c5e 24%,#19445a 60%,#092532);transition:opacity .45s}
-#poster img{width:100%;height:100%;object-fit:cover}
+#starting{position:fixed;z-index:5;top:48%;left:50%;transform:translate(-50%,-50%);padding:13px 22px;border-radius:32px;background:#061e2cef;border:1px solid #bddce87f;font-weight:600;white-space:nowrap;pointer-events:none}
+#starting:before{content:"";display:inline-block;width:15px;height:15px;border:2px solid #ffffff60;border-top-color:#ffbe63;border-radius:50%;vertical-align:middle;margin-right:10px;animation:spin .75s linear infinite}
 #poster.ready{opacity:0}
 html[data-cover] #error{background:#041b2be6;padding:14px}
 html[data-cover] #tour:disabled{cursor:wait;color:white;background:#041b2be6;border-color:#ffffff70}
@@ -280,6 +281,7 @@ html[data-cover] nav :is(#explore,#training):hover{background:#165069}
     <div id="caseActions"><button id="caseRestart" title="Reiniciar exercício" aria-label="Reiniciar exercício">↻</button><button id="caseNext"></button></div>
   </aside>
 </section>
+<div id="starting" role="status" hidden>Iniciando passeio…</div>
 <div id="error">Preparando o modelo 3D…</div>
 <script src="vendor/three.min.js"></script>
 <script src="environment.js"></script>

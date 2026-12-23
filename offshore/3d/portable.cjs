@@ -15,11 +15,7 @@ fs.writeFileSync(output||path.join(__dirname,'../../..',filename),
   cover?page.replace('<html ','<html data-cover ')
     .replace('Rig 02 · Rescue Flight Offshore 3D','Rig 02 · Passeio 3D pela plataforma')
     .replace('</nav>', '</nav><a id="credit" href="https://www.linkedin.com/in/rodrigosiqueira/" target="_blank" rel="noopener noreferrer" aria-label="Criado por Rodrigo Siqueira · LinkedIn">Criado por <b>Rodrigo Siqueira</b> ↗</a>')
-    .replace('<canvas></canvas>',()=>`<canvas></canvas>
-<picture id="poster" aria-hidden="true">
-  <source media="(max-aspect-ratio: 3/4)" srcset="${asset('sunset-mobile.webp')}">
-  <img alt="" fetchpriority="high" src="${asset('sunset.webp')}">
-</picture>`)
+    .replace('<canvas></canvas>', '<canvas></canvas><div id="poster" aria-hidden="true"></div>')
     .replace('<script>',()=>['cctv-0.webp','cctv-1.webp']
       .map(name=>`<img hidden alt="" data-baked="${path.parse(name).name}" src="${asset(name)}">`).join('')+'<script>')
     .replace('<div id="error">Preparando o modelo 3D…</div>', '<div id="error" role="alert" hidden></div>')
@@ -27,6 +23,7 @@ fs.writeFileSync(output||path.join(__dirname,'../../..',filename),
     .replace('</nav>', `</nav><script>
       for(const id of ['tour','twin','explore','training'])document.getElementById(id).onclick=function(){
         if(document.querySelector('nav button:disabled'))return;
+        if(id==='tour')document.getElementById('starting').hidden=false;
         this.disabled=true;
         this.textContent='Carregando 3D…';
       };
