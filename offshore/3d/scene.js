@@ -17,7 +17,7 @@ const T=THREE,$=id=>document.getElementById(id),canvas=document.querySelector('c
 const V=(...a)=>new T.Vector3(...a),{PI,sin,cos}=Math,clamp=T.MathUtils.clamp;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})}
-catch(e){$('error').hidden=false;$('twin').hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
+catch(e){$('error').hidden=false;for(const id of ['twin','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent='WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.';return}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,4500);
 const hull=new T.Group(),rig=new T.Group(),sea=new T.Group();
 scene.add(hull,rig,sea);
@@ -642,6 +642,7 @@ function pause(){
 $('action').onclick=()=>paused?pause():action();
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
   if(k==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat&&document.fullscreenEnabled){
     e.preventDefault();
     const toggle=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
@@ -766,12 +767,15 @@ function updateFlight(t){
 // Keep the lighting and shader variants identical across the threshold.
 scene.traverse(m=>{if(m.isLight)m.layers.enable(1)});
 const tour=createTour({T,sunBlockers,monitors,updateFlight,renderer,camera,scene,sea,immersion,collars,sun,hemi,plankton,updateShips,updateRoom,updateSea,updateFlare,choose,$});
+const hub=createHub({T,renderer,camera,scene,choose,$,reduced,updateOps,updateSea,updateFlare,updateRoom,updateShips,animateEquipment,sun,hemi});
+const hubView=()=>view==='twin'||view==='explore';
 const twin=createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
-  if(view==='twin')twin.stop();
+  if(hubView())hub.stop();
+  if(view==='training')twin.stop();
   if(view==='tour'){tour.stop();updateOps(0);updateFish(0,camera)}
   view=id;az=-.62;el=.33;range=190;focus.set(0,-5,0);
-  sea.visible=['water','heli','drone','twin'].includes(id);rig.visible=id!=='hull';
+  sea.visible=['water','heli','drone','twin','training','explore'].includes(id);rig.visible=id!=='hull';
   if(rig.visible){range=258;focus.y=24;az=-.48;el=.34}
   if(sea.visible){range=205;focus.y=39;el=.23;az=-.42}
   $('data').textContent=id==='hull'?'Pontão 85 × 85 m   /   Calado 27,5 m':'Rig 02   /   Modelo inspirado na P-51';
@@ -779,7 +783,8 @@ function choose(id){
   classroom.visible=!poster&&id!=='tour';
   collars.visible=true;
   resetMission();
-  if(id==='twin')twin.start();
+  if(id==='training')twin.start();
+  if(hubView())hub.start(id);
   if(id==='tour'){
     lines.visible=sea.visible=fleet.heli.visible=true;
     fleet.heli.position.set(-56,41.18,35);fleet.heli.rotation.set(0,-Math.PI/2,0);
@@ -797,16 +802,20 @@ function resize(){
   camera.updateProjectionMatrix();dirty=true;
 }
 addEventListener('resize',resize);resize();
-const pointers=new Map();
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
-canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+const pointers=new Map();let tap;
+canvas.onpointerdown=e=>{tap=pointers.size?null:e;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+canvas.onpointerup=e=>{
+  if(hubView()&&tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<5)hub.pick(e.clientX,e.clientY);
+  pointers.delete(e.pointerId);
+};
+canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
 function span(){const [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 canvas.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const prev=pointers.size===2?span():0;
   pointers.set(e.pointerId,e);
-  if(view==='tour'||view==='twin'){
-    const controls=view==='tour'?tour:twin;
+  if(view==='tour'||view==='training'||hubView()){
+    const controls=view==='tour'?tour:hubView()?hub:twin;
     if(prev)controls.zoom(prev/Math.max(1,span()));
     else controls.look(e.clientX-p.clientX,e.clientY-p.clientY);
     return;
@@ -819,16 +828,17 @@ canvas.onwheel=e=>{
   e.preventDefault();
   const factor=Math.exp(e.deltaY*.001);
   if(view==='tour')tour.zoom(factor);
-  else if(view==='twin')twin.zoom(factor);
+  else if(hubView())hub.zoom(factor);
+  else if(view==='training')twin.zoom(factor);
   else range=clamp(range*factor,craft?6:20,440);
   dirty=true;
 };
 const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
-choose($('twin').disabled?'twin':autoplay?'tour':'water');
+choose(document.querySelector('nav button:disabled')?.id||(autoplay?'tour':'water'));
 if(autoplay)document.body.classList.add('cinema');
 function draw(now){
   requestAnimationFrame(draw);
-  if(view==='twin'){twin.draw(now);dirty=false;$('error').hidden=true;return}
+  if(hubView()||view==='training'){(hubView()?hub:twin).draw(now);dirty=false;$('error').hidden=true;return}
   if(view==='tour'){tour.draw(now,dirty,pointers.size>0);dirty=false;$('error').hidden=true;return}
   if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||now-lastFrame<50)))return;
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
@@ -848,6 +858,8 @@ if(poster){
   $('tour').textContent='Iniciar passeio';
   $('tour').disabled=$('twin').disabled=false;
   $('twin').textContent='Digital Twin';
+  $('explore').disabled=$('training').disabled=false;
+  $('explore').textContent='Explorar';$('training').textContent='Treinamento';
   requestAnimationFrame(now=>{
     draw(now);
     poster.classList.add('ready');

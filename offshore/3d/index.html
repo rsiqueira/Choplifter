@@ -59,7 +59,7 @@ footer{text-align:center}
 #instrument{border:none;border-radius:6px;padding:6px;color:#062436;background:#a8f4e0}
 #player:has(select:not([hidden])){width:min(96vw,1240px)}
 @media(max-width:960px){#player:has(select:not([hidden])) [data-at]:not([data-at="29"]){display:none}}
-html[data-cover] body:not(.touring) :is(#tip,#data,nav > :not(#tour):not(#twin)){display:none}
+html[data-cover] body:not(.touring) :is(#tip,#data,nav > :not(#tour):not(#twin):not(#explore):not(#training)){display:none}
 #poster{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#ffbd81 23%,#c68c5e 24%,#19445a 60%,#092532);transition:opacity .45s}
 #poster img{width:100%;height:100%;object-fit:cover}
 #poster.ready{opacity:0}
@@ -122,10 +122,68 @@ html[data-cover] nav{gap:12px}
  #caseTop{padding:5px 12px}#case aside{top:49px;transform:none;max-height:calc(100% - 55px);width:41vw}
  #case svg,#caseLegend{display:none}#case h2{font-size:18px}#case p{font-size:12px}#readings div{padding:5px}
 }
+html[data-cover] body:not(.touring) nav > :is(#explore,#training){display:block;pointer-events:auto}
+html[data-cover] nav :is(#explore,#training){border-radius:40px;background:#08283af5;border-color:#a8d8eb;padding:16px 22px;font-size:16px}
+html[data-cover] nav :is(#explore,#training):hover{background:#165069}
+@media(max-width:690px){
+ html[data-cover] nav{display:grid;grid-template-columns:repeat(2,minmax(0,172px));padding:0 9px;gap:7px}
+ html[data-cover] nav button:is(#tour,#training,#twin,#explore){font-size:14px;padding:13px 3px;justify-content:center}
+}
+#hub{position:fixed;inset:0;pointer-events:none;--mint:#78e6d2;--amber:#ffc469;font-size:14px}
+#hub :is(button,select,input,aside){pointer-events:auto}
+#hub [hidden],#case [hidden]{display:none!important}
+#hub button,#hub select,#quiz button{background:#102d40;color:#edf8ff;border:1px solid #456175;border-radius:9px;font:600 13px system-ui;padding:9px 12px;cursor:pointer}
+#hub :is(button:hover,button:focus-visible,select:hover),#quiz button:hover{border-color:var(--mint,#78e6d2);background:#164359}
+#hub button.primary,#hub button.chosen{background:var(--mint);color:#082534;border-color:transparent}
+#hub button.alarm{background:var(--amber);color:#2f1e09}
+#hubTop,#hubBar,#walkPad,#desk{position:absolute;background:#051927f5;border:1px solid #365162;box-shadow:0 10px 30px #00131d44}
+#hubTop,#hubBar,#walkPad,.buttonRow,#ask,#choices{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#hubTop{inset:0 0 auto;padding:10px 2vw;border-width:0 0 1px}
+#hubTop strong{font-size:17px;letter-spacing:0;margin-right:auto}
+#hubTop small,#desk small{color:var(--mint);letter-spacing:.06em;font-size:11px}
+#desk{width:min(355px,37vw);right:1.5vw;top:74px;max-height:calc(100% - 92px);overflow:auto;padding:18px;border-radius:16px}
+#desk h2{font-size:22px;letter-spacing:-.03em;margin:6px 0 10px}
+#desk p{font-size:14px;color:#c7dbe6;line-height:1.45;margin:10px 0}
+#desk .buttonRow{margin-top:12px}
+#hubBar{bottom:16px;left:1.5vw;padding:8px 12px;border-radius:13px;max-width:57vw}
+#hub.walk #hubBar{max-width:96vw;bottom:auto;top:73px}
+#walkPad{bottom:18px;left:50%;transform:translateX(-50%);padding:7px;border-radius:14px;flex-wrap:nowrap}
+#walkPad button{touch-action:none;user-select:none;min-width:42px;font-size:19px}
+#walkPad button:active{background:#237988}
+#hub #pins button{position:absolute;transform:translate(-50%,-50%);font:700 12px monospace;white-space:nowrap;border:1px solid var(--mint);padding:6px 8px;background:#051927eb;color:var(--mint);box-shadow:0 2px 10px #001d29aa}
+#hub #pins button.hot{background:#ffbe63;color:#362407;border-color:#fff2b2;z-index:1}
+#assetList{display:grid;gap:5px}
+#hub #assetList button{display:flex;justify-content:space-between;gap:5px;align-items:center;text-align:left;padding:9px}
+#assetList span{color:var(--mint);font-size:12px}
+#assetList .hot span,#hub .warning{color:var(--amber)}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+#stats div{background:#102e40;border-radius:9px;padding:9px;color:#b8d4df;font-size:12px}
+#stats b{display:block;color:#fff;font:600 16px monospace;margin-top:6px}
+#plot{width:100%;height:53px;background:repeating-linear-gradient(#284756 0 1px,transparent 1px 17px)}
+#hub input[type=range]{width:100%;accent-color:var(--mint)}
+#ask{flex-wrap:nowrap;margin:10px 0}
+#ask input{width:0;flex:1;padding:11px;background:#fff;border-radius:8px;border:0;font-size:16px}
+#reply{border-left:3px solid var(--mint);padding-left:10px}
+#hub details{margin:12px 0;color:#cee4ef;font-size:13px}
+#hub summary{cursor:pointer}
+#quiz{margin-top:13px}
+#choices{margin-top:9px}
+#choices button{text-align:left;width:100%;padding:8px}
+#choices button:disabled{opacity:.55}
+#quizNote{line-height:1.4;margin:8px 0;color:#ffda91}
+#assessment{white-space:pre-line;font-size:13px;color:#b6e7dd}
+@media(max-width:760px) and (orientation:portrait){
+ #hubTop{gap:5px;padding:7px}#hubTop strong{font-size:14px}#hubTop small{width:100%;order:5;font-size:10px}
+ #hub button,#hub select{padding:8px;font-size:12px}
+ #desk{width:100%;inset:auto 0 0;max-height:45%;padding:13px 16px;border-radius:14px 14px 0 0}
+ #hubBar,#hub.walk #hubBar{max-width:98vw;top:77px;bottom:auto;padding:4px;font-size:11px}
+ #desk h2{font-size:19px}#desk p{font-size:13px}#hub #pins button{font-size:10px;padding:5px}
+}
+@media(max-height:525px){#hubTop{padding:4px}#hubTop small{display:none}#desk{top:54px;max-height:calc(100% - 60px)}#hub.walk #hubBar{top:50px}#hubBar{font-size:11px;padding:4px}}
 </style>
 <canvas></canvas>
 <header><small>BACIA DE CAMPOS &nbsp; / &nbsp; 3D</small><strong>Rig 02</strong></header>
-<nav><button id="tour">▶ Passeio automático</button><button id="twin">Digital Twin</button><button id="hull">Casco</button><button id="rig">Plataforma</button><button id="water">Mar</button><button id="heli">Helicóptero</button><button id="drone">Drone</button><button id="rov">ROV</button><a href="../index.html">Jogo 2D ↗</a></nav>
+<nav><button id="tour">▶ Passeio automático</button><button id="explore">Explorar</button><button id="twin">Digital Twin</button><button id="training">Treinamento</button><button id="hull">Casco</button><button id="rig">Plataforma</button><button id="water">Mar</button><button id="heli">Helicóptero</button><button id="drone">Drone</button><button id="rov">ROV</button><a href="../index.html">Jogo 2D ↗</a></nav>
 <div id="data"></div><footer id="tip">Arraste para girar · Roda do mouse para aproximar · Clique na vista para redefinir</footer>
 <div id="pad" hidden>
 <button data-key="a">←</button><button data-key="w">↑</button><button data-key="s">↓</button><button data-key="d">→</button>
@@ -153,8 +211,49 @@ html[data-cover] nav{gap:12px}
 <span><output id="hoverTime" hidden></output><input id="seek" type="range" min="0" max="600" step=".05" value="0" aria-label="Tempo do passeio"></span>
 <time id="duration"></time></div>
 </section>
+<section id="hub" hidden aria-label="Operação virtual">
+ <div id="pins"></div>
+ <div id="hubTop"><strong id="hubTitle">Digital Twin</strong><small>RIG 02　/　SIMULAÇÃO LOCAL</small>
+  <button id="mapBtn">Mapa</button><button id="guideBtn">Assistente</button><button id="walkBtn">Explorar</button><button id="hubExit">Sair ×</button>
+ </div>
+ <div id="hubBar">
+  <select id="zone" aria-label="Ir para"><option>Casa de bombas</option><option>Convés</option><option>Heliponto</option><option>Controle</option></select>
+  <select id="light" aria-label="Iluminação"><option>Dia</option><option>Entardecer</option><option>Noite</option></select>
+  <select id="weather" aria-label="Clima"><option>Céu aberto</option><option>Névoa</option><option>Chuva</option></select>
+  <span id="hint"></span>
+ </div>
+ <div id="walkPad" hidden><button data-move="a" aria-label="Esquerda">←</button><button data-move="w" aria-label="Avançar">↑</button><button data-move="s" aria-label="Recuar">↓</button><button data-move="d" aria-label="Direita">→</button><button id="hatch" hidden>Porta</button></div>
+ <aside id="desk">
+  <div id="chat" hidden>
+   <small>ASSISTENTE SIMULADO</small><p id="reply" role="status"></p>
+   <form id="ask"><input id="query" aria-label="Pergunta" placeholder="Pergunte sobre a operação" maxlength="180"><button class="primary">Enviar</button></form>
+   <div class="buttonRow" id="examples"><button>Há falhas?</button><button>Se a bomba parar?</button><button>Mostrar por dentro</button><button>Ver radar</button></div>
+  </div>
+  <div id="overview">
+   <small>CONDIÇÃO DOS ATIVOS</small><h2>Mapa da plataforma</h2>
+   <p>Selecione um ponto da cena ou um equipamento da lista.</p>
+   <div id="assetList"></div>
+  </div>
+  <div id="assetInfo" hidden>
+   <small id="assetCode"></small><h2 id="assetName"></h2><p id="purpose"></p>
+   <div id="stats"></div>
+   <small id="history"></small>
+   <svg id="plot" viewBox="0 0 300 60" preserveAspectRatio="none"><polyline id="series" stroke="#78e6d2" stroke-width="2" fill="none"/><path id="cursor" stroke="white"/></svg>
+   <input id="past" type="range" min="-1440" max="0" value="0" aria-label="Minutos em relação ao presente">
+   <details><summary>Ficha técnica e dependências</summary><p id="manual"></p></details>
+   <div class="buttonRow"><button id="inside">Vista explodida</button><button id="flow">Ver fluxo</button></div>
+  </div>
+  <div id="assembly" hidden>
+   <small>MODELO DIDÁTICO • SEM ESCALA</small><h2 id="partName"></h2>
+   <p id="partInfo"></p><div id="parts" class="buttonRow"></div>
+   <p>Separação dos componentes</p><input type="range" min="0" max="100" id="spread" value="100" aria-label="Separação">
+   <div class="buttonRow"><button id="assemble">Montar</button><button id="backAsset">Voltar à bomba</button></div>
+  </div>
+  <div class="buttonRow"><button class="alarm" id="practice">Treinar ocorrência da P-202</button></div>
+ </aside>
+</section>
 <section id="case" hidden aria-label="Simulador de manutenção">
-  <div id="caseTop"><b>Rig 02　/　Digital Twin</b><small>DADOS SIMULADOS</small><button id="caseExit">Sair ×</button></div>
+  <div id="caseTop"><b>Rig 02　/　Treinamento</b><small>DADOS SIMULADOS</small><button id="caseExit">Sair ×</button></div>
   <div id="casePin"></div>
   <aside>
     <small id="caseStep"></small><div id="caseTrack"><div id="caseProgress"></div></div>
@@ -176,6 +275,7 @@ html[data-cover] nav{gap:12px}
       <label><input type="checkbox">Isolamento elétrico e de processo registrado</label>
       <label><input type="checkbox">Ausência de energia e pressão residual verificada</label>
     </div>
+    <div id="quiz" hidden><b id="question"></b><div id="choices"></div><div id="quizNote" role="status"></div></div><div id="assessment"></div>
     <div id="caseActions"><button id="caseRestart" title="Reiniciar exercício" aria-label="Reiniciar exercício">↻</button><button id="caseNext"></button></div>
   </aside>
 </section>
@@ -191,5 +291,7 @@ html[data-cover] nav{gap:12px}
 <script src="equipment.js"></script>
 <script src="tour.js"></script>
 <script src="twin.js"></script>
+<script src="pump.js"></script>
+<script src="hub.js"></script>
 <script src="scene.js"></script>
 </html>

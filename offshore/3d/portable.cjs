@@ -25,7 +25,7 @@ fs.writeFileSync(output||path.join(__dirname,'../../..',filename),
     .replace('<div id="error">Preparando o modelo 3D…</div>', '<div id="error" role="alert" hidden></div>')
     .replace('▶ Passeio automático','Iniciar passeio')
     .replace('</nav>', `</nav><script>
-      for(const id of ['tour','twin'])document.getElementById(id).onclick=function(){
+      for(const id of ['tour','twin','explore','training'])document.getElementById(id).onclick=function(){
         if(document.querySelector('nav button:disabled'))return;
         this.disabled=true;
         this.textContent='Carregando 3D…';

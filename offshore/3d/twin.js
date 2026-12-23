@@ -6,7 +6,7 @@ function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
     ['Anomalia mecânica suspeita','A vibração da P-202 subiu e o mancal aqueceu. O sensor detectou uma mudança, mas a causa ainda é desconhecida.','Comparar leituras'],
     ['Alerta confirmado','Sob a mesma carga, a bomba costumava operar a 1,8 mm/s e 54 °C. Uma segunda medição confirma a alteração. A operação abre a ordem de serviço 042.','Solicitar inspeção'],
     ['Liberação para inspeção','Após a parada simulada da P-202, confira os registros da equipe autorizada. Este exercício não concede uma liberação real.','Inspecionar rolamento'],
-    ['Dano no rolamento','Na vista ampliada, a manutenção identifica perda de material no anel externo. Neste caso, o eixo e o alojamento estão íntegros. É possível trocar só o rolamento.','Simular troca'],
+    ['Dano no rolamento','A equipe encontra uma região escurecida no anel externo. O eixo e o alojamento estão íntegros. Identifique a peça antes de simular a troca.','Simular troca'],
     ['Troca do rolamento','A equipe substitui o rolamento completo, verifica lubrificação e alinhamento e recompõe as proteções. O teste depende da liberação da operação.','Ver teste autorizado'],
     ['Teste após o reparo','Após estabilização sob a mesma carga, a vibração e a temperatura voltaram à faixa habitual. A equipe confirma a recuperação e registra as leituras.','Encerrar ocorrência'],
     ['Ocorrência encerrada','OS 042 • A P-202 voltou ao serviço. A vibração caiu de 7,6 para 1,8 mm/s e a temperatura de 78 para 54 °C. A equipe programou uma nova medição para acompanhar o reparo.','Voltar ao início']
@@ -14,6 +14,42 @@ function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
   let stage,startTime,lastSample,detail,yaw,pitch,zoom;
   const pin=new T.Vector3(),clamp=T.MathUtils.clamp;
   const ease=x=>T.MathUtils.smoothstep(x,0,1);
+  // Only the first response counts. Corrections remain available for learning.
+  const questions={
+    0:['O que o alerta permite concluir?',['O rolamento já está condenado','A leitura mudou e precisa de confirmação','O sensor está quebrado'],1,'Um alerta identifica um desvio. A causa ainda precisa ser investigada.','Interpretação do alerta'],
+    1:['Qual é a próxima decisão neste exercício?',['Solicitar avaliação da manutenção','Encerrar a ocorrência sem diagnóstico','Escolher uma peça sem inspecionar'],0,'A segunda medição confirma o desvio, mas ainda falta localizar o dano.','Avaliação da anomalia'],
+    3:['Qual componente apresenta perda de material?',['Eixo','Rotor','Rolamento'],2,'A marca está no anel externo do rolamento.','Identificação do componente'],
+    5:['Qual evidência permite avaliar o resultado?',['A nova pintura','Leituras estabilizadas sob carga equivalente','O tempo gasto na troca'],1,'Compare medições equivalentes e acompanhe a tendência.','Validação do reparo']
+  };
+  const answers=new Map();
+  let began;
+  function assess(i){
+    const q=questions[i];
+    $('quiz').hidden=!q;
+    $('assessment').textContent='';
+    if(i===0){answers.clear();began=performance.now()}
+    if(i===6){
+      const review=[...answers].filter(([,ok])=>!ok).map(([id])=>questions[id][4]);
+      const seconds=Math.round((performance.now()-began)/1000);
+      $('assessment').textContent='Resultado • '+(answers.size-review.length)+' de '+answers.size+' na primeira tentativa • '+seconds+' s\n'+
+        (review.length?'Revisar • '+review.join(' · '):'Todas as decisões corretas.');
+    }
+    if(!q)return;
+    next.disabled=true;
+    $('question').textContent=q[0];$('choices').replaceChildren();$('quizNote').textContent='';
+    q[1].forEach((text,j)=>{
+      const button=document.createElement('button');
+      button.textContent=text;
+      button.onclick=()=>{
+        const ok=j===q[2];
+        if(!answers.has(i))answers.set(i,ok);
+        $('quizNote').textContent=(ok?'Correto. ':'Tente novamente. ')+q[3];
+        if(ok){next.disabled=false;$('choices').replaceChildren();next.focus()}
+        else button.disabled=true;
+      };
+      $('choices').append(button);
+    });
+  }
   function enter(i){
     stage=i;panel.dataset.stage=i;startTime=null;lastSample=-1;
     yaw=pitch=0;zoom=1;
@@ -28,7 +64,7 @@ function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
     panel.style.setProperty('--accent',i>=5?'#75e2c9':i===2?'#95d8ff':'#ffc064');
     $('casePin').textContent=['P-202 • Alerta','P-202 • Sensor','P-202 • Parada','Área danificada','Em substituição','P-202 • Teste','P-202 • Normal'][i];
     if(i===3&&!detail)detail=bearingDisplay(T);
-    aside.scrollTop=0;
+    assess(i);aside.scrollTop=0;
   }
   $('permits').onchange=()=>{next.disabled=!permits.every(c=>c.checked)};
   $('caseRestart').onclick=()=>enter(0);

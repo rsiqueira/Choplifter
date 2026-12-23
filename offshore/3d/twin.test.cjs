@@ -16,8 +16,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
     const snap=async name=>{if(process.env.PREVIEW)await p.screenshot({path:'twin-'+name+'.png'})};
     const check=async n=>assert.equal(await p.getAttribute('#case','data-stage'),String(n));
-    const advance=async n=>{await p.click('#caseNext');await step();await check(n)};
-    await p.click('#twin');await step();
+    const advance=async n=>{
+      const correct={1:1,2:0,4:2,6:1}[n];
+      if(correct!=null){
+        assert.ok(await p.isDisabled('#caseNext'));
+        if(n===1){await p.locator('#choices button').first().click();assert.ok(await p.isDisabled('#caseNext'))}
+        await p.locator('#choices button').nth(correct).click();
+      }
+      await p.click('#caseNext');await step();await check(n);
+    };
+    await p.click('#training');await step();
     await p.waitForFunction(()=>!document.getElementById('case').hidden,null,{polling:50,timeout:60000});
     await step();await step();await check(0);await snap(0);
     await p.setViewportSize({width:390,height:844});await step();await snap('phone');
@@ -38,9 +46,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await snap(3);
     await advance(4);assert.ok(await p.isDisabled('#caseNext'));await step();
     await advance(5);assert.ok(parseFloat(await p.textContent('#vib'))<3);
-    await advance(6);await p.click('#caseNext');await step();
+    await advance(6);assert.match(await p.textContent('#assessment'),/3 de 4/);await p.click('#caseNext');await step();
     assert.ok(!await p.isVisible('#case'));
-    await p.click('#twin');await check(0);await p.keyboard.press('Escape');
+    await p.click('#training');await check(0);await p.keyboard.press('Escape');
     await p.click('#tour');await step();assert.equal(await p.textContent('#play'),'Pausar');
     assert.deepEqual(errors,[]);console.log('Digital Twin, isolation gate, repair, test and return to tour OK');
   }finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir)}
