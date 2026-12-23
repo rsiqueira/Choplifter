@@ -206,6 +206,7 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
     alongX(red,.83,0,0,.95,.42);alongX(red,.56,0,0,.5,.2);alongX(steel,1.07,0,0,.62,.08);
     for(let i=0;i<10;i++){const a=i*PI/5;alongX(silver,1.13,.25*cos(a),.25*sin(a),.055,.06)}
     box(red,.83,-.5,0,.3,.35,.5);cyl(red,.83,.58,0,.15,.35);cyl(steel,.83,.74,0,.25,.07);
+    if(n===1){box(steel,.56,.17,.19,.14,.14,.12);box(yellow,.56,.17,.27,.11,.11,.06)}
     finish(p,false);
     alongX(silver,0,0,0,.12,.55);alongX(yellow,0,0,0,.33,.14);
     for(let i=0;i<6;i++)alongX(dark,0,.13*cos(i*PI/3),.13*sin(i*PI/3),.05,.18);
@@ -246,9 +247,11 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   stream.frustumCulled=false;
   const drip=mesh(room,ball,crude,14,exit,42,false),pos=stream.geometry.attributes.position;
 
-  return t=>{
+  return (t,vibration=1)=>{
     pumps.forEach(([p,spin],i)=>{
-      p.position.y=31+.0025*sin(t*91+i);p.position.z=41.5+.002*sin(t*113+i*2);spin.rotation.x=t*(19+i);
+      const scale=i===1?vibration:1;
+      p.position.y=31+.0025*scale*sin(t*91+i);p.position.z=41.5+.002*scale*sin(t*113+i*2);
+      if(scale)spin.rotation.x=t*(19+i);
     });
     needles.forEach((n,i)=>{n.rotation.z=.75-(i%4)*.38+.035*sin(t*8+i*2)+.02*sin(t*23+i)});
     const fill=T.MathUtils.clamp((t-65.4)/5.6,0,1),level=.003+.215*fill,top=floor+level;

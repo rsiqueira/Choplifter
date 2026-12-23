@@ -1,0 +1,142 @@
+// Scripted training data. No connection to plant controls.
+function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
+  const panel=$('case'),aside=panel.querySelector('aside'),next=$('caseNext');
+  const permits=[...$('permits').querySelectorAll('input')];
+  const steps=[
+    ['Anomalia mecânica suspeita','A vibração da P-202 subiu e o mancal aqueceu. O sensor detectou uma mudança, mas a causa ainda é desconhecida.','Comparar leituras'],
+    ['Alerta confirmado','Sob a mesma carga, a bomba costumava operar a 1,8 mm/s e 54 °C. Uma segunda medição confirma a alteração. A operação abre a ordem de serviço 042.','Solicitar inspeção'],
+    ['Liberação para inspeção','Após a parada simulada da P-202, confira os registros da equipe autorizada. Este exercício não concede uma liberação real.','Inspecionar rolamento'],
+    ['Dano no rolamento','Na vista ampliada, a manutenção identifica perda de material no anel externo. Neste caso, o eixo e o alojamento estão íntegros. É possível trocar só o rolamento.','Simular troca'],
+    ['Troca do rolamento','A equipe substitui o rolamento completo, verifica lubrificação e alinhamento e recompõe as proteções. O teste depende da liberação da operação.','Ver teste autorizado'],
+    ['Teste após o reparo','Após estabilização sob a mesma carga, a vibração e a temperatura voltaram à faixa habitual. A equipe confirma a recuperação e registra as leituras.','Encerrar ocorrência'],
+    ['Ocorrência encerrada','OS 042 • A P-202 voltou ao serviço. A vibração caiu de 7,6 para 1,8 mm/s e a temperatura de 78 para 54 °C. A equipe programou uma nova medição para acompanhar o reparo.','Voltar ao início']
+  ];
+  let stage,startTime,lastSample,detail,yaw,pitch,zoom;
+  const pin=new T.Vector3(),clamp=T.MathUtils.clamp;
+  const ease=x=>T.MathUtils.smoothstep(x,0,1);
+  function enter(i){
+    stage=i;panel.dataset.stage=i;startTime=null;lastSample=-1;
+    yaw=pitch=0;zoom=1;
+    const [title,text,action]=steps[i];
+    $('caseStep').textContent='P-202  /  BOMBA    •    '+(i+1)+' DE '+steps.length;
+    $('caseProgress').style.width=100*(i+1)/steps.length+'%';
+    $('caseTitle').textContent=title;$('caseText').textContent=text;
+    $('telemetry').hidden=i>=2&&i<=4;
+    $('permits').hidden=i!==2;
+    if(i===0)permits.forEach(c=>c.checked=false);
+    next.textContent=action;next.disabled=i===2||i===4;
+    panel.style.setProperty('--accent',i>=5?'#75e2c9':i===2?'#95d8ff':'#ffc064');
+    $('casePin').textContent=['P-202 • Alerta','P-202 • Sensor','P-202 • Parada','Área danificada','Em substituição','P-202 • Teste','P-202 • Normal'][i];
+    if(i===3&&!detail)detail=bearingDisplay(T);
+    aside.scrollTop=0;
+  }
+  $('permits').onchange=()=>{next.disabled=!permits.every(c=>c.checked)};
+  $('caseRestart').onclick=()=>enter(0);
+  $('caseExit').onclick=()=>choose('water');
+  next.onclick=()=>stage===steps.length-1?choose('water'):enter(stage+1);
+  addEventListener('keydown',e=>{if(!panel.hidden&&e.key==='Escape')choose('water')});
+  function sample(t){
+    const tick=Math.floor(t*4);
+    if(tick===lastSample)return;
+    lastSample=tick;
+    const points=[];
+    let v;
+    for(let n=0;n<=120;n++){
+      const s=(tick+n-120)/4;
+      v=1.8+.09*Math.sin(13*s)+.05*Math.cos(7*s);
+      if(stage<2)v+=ease((s+21)/14)*(5.8+.23*Math.sin(4*s));
+      points.push(n*2.5+','+(54-v*5.56).toFixed(1));
+    }
+    $('trend').setAttribute('points',points.join(' '));
+    $('vib').textContent=v.toFixed(1).replace('.',',');
+    $('temp').textContent=stage<2?'78':'54';
+  }
+  function draw(now){
+    startTime??=now;
+    const t=(now-startTime)/1000,part=stage===3||stage===4;
+    const rect=aside.getBoundingClientRect(),mobile=rect.width>innerWidth*.8;
+    const w=innerWidth,h=innerHeight,area=mobile?w:rect.left;
+    camera.fov=part?48:mobile?68:53;
+    camera.setViewOffset(w,h,(w-area)/2,((mobile?rect.height:0)-55)/2,w,h);
+    const fit=Math.max(1,h/area)*zoom;
+    if(part){
+      const phase=stage===3?0:reduced.matches?1:ease(t/2.2);
+      detail.old.position.x=-3.8*ease(phase*1.35);
+      detail.fresh.position.x=3.8*ease((1-phase)*1.35);
+      detail.old.visible=phase<.74;detail.fresh.visible=phase>.26;
+      detail.root.rotation.set(.24+pitch,-.43+yaw,0);
+      if(phase===1&&next.disabled){
+        next.disabled=false;$('caseTitle').textContent='Rolamento substituído';
+        $('casePin').textContent='Rolamento novo';
+        panel.style.setProperty('--accent','#75e2c9');
+      }
+      camera.position.set(0,0,3.95*fit);camera.lookAt(0,0,0);
+      detail.root.updateMatrixWorld();
+      pin.set(.72,-.67,.23).applyMatrix4(detail.root.matrixWorld);
+      $('casePin').hidden=phase>0&&phase<1;
+      renderer.render(detail.scene,camera);
+    }else{
+      if(stage!==2)sample(t);
+      const approach=stage===0&&!reduced.matches?1-ease(t/2.4):0;
+      const a=yaw-.23-.29*approach,r=Math.min(3.3,(2.77+approach*.53)*fit);
+      const target=mobile?11.14:10.77;
+      camera.position.set(target+r*Math.sin(a),31+r*(.24+pitch+.12*approach),41.5+r*Math.cos(a));
+      camera.lookAt(target,31,41.5);
+      pin.set(11.26,31.17,41.81);$('casePin').hidden=false;
+      updateOps(now/1000%60,stage===2?0:stage<2?4:1);
+      renderer.render(scene,camera);
+    }
+    pin.project(camera);
+    const x=(pin.x+1)*w/2;
+    $('casePin').style.left=x+'px';
+    $('casePin').hidden ||= x<68||x>area-68;
+    $('casePin').style.top=(1-pin.y)*h/2+30+'px';
+  }
+  return {draw,
+    start(){
+      document.body.classList.add('inspecting');panel.hidden=false;camera.near=.045;camera.fov=48;enter(0);
+    },
+    stop(){
+      document.body.classList.remove('inspecting');panel.hidden=true;
+      camera.near=.2;camera.fov=42;camera.clearViewOffset();updateOps(0);
+    },
+    look(dx,dy){yaw=clamp(yaw-dx*.006,-.85,1);pitch=clamp(pitch+dy*.005,-.36,.42)},
+    zoom(f){zoom=clamp(zoom*f,.62,1.31)}
+  };
+}
+
+// Enlarged schematic insert, constructed only on the first inspection.
+function bearingDisplay(T){
+  const scene=new T.Scene(),root=new T.Group(),old=new T.Group(),fresh=new T.Group();
+  scene.background=new T.Color(0x102c3d);scene.add(root);root.add(old,fresh);
+  scene.add(new T.HemisphereLight(0xe1f6ff,0x537b92,1.15));
+  for(const [x,y,z] of [[-3,5,3],[4,-2,2],[2,4,-3]]){
+    const light=new T.DirectionalLight(0xffffff,1.35);light.position.set(x,y,z);scene.add(light);
+  }
+  const steel=new T.MeshPhongMaterial({color:0x92a7ba,specular:0xffffff,shininess:22});
+  const brass=new T.MeshPhongMaterial({color:0xb17b37,specular:0xffe9ac,shininess:16});
+  function add(g,m,x=0,y=0,z=0,parent=old){
+    const obj=new T.Mesh(g,m);obj.position.set(x,y,z);parent.add(obj);return obj;
+  }
+  function ring(a,b,d,m){
+    const f=.018;
+    const profile=[[a,-d+f],[a,d-f],[a+f,d],[b-f,d],[b,d-f],[b,-d+f],[b-f,-d],[a+f,-d],[a,-d+f]];
+    add(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),112),m).rotation.x=Math.PI/2;
+  }
+  ring(.39,.575,.23,steel);ring(.9,1.09,.23,steel);ring(.61,.86,.038,brass);
+  for(const r of [.427,.54,.945,1.052])add(new T.TorusGeometry(r,.006,6,96),steel,0,0,.23);
+  const ball=new T.SphereGeometry(.164,32,20),rivet=new T.SphereGeometry(.034,12,8);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,b=a+Math.PI/12;
+    add(ball,steel,.737*Math.cos(a),.737*Math.sin(a));
+    add(rivet,brass,.737*Math.cos(b),.737*Math.sin(b),.043);
+  }
+  for(const obj of old.children)fresh.add(obj.clone());
+  const pit=new T.DodecahedronGeometry(1),oxide=new T.MeshPhongMaterial({color:0x75391e}),dark=new T.MeshPhongMaterial({color:0x252123});
+  for(let i=0;i<62;i++){
+    const a=-.76+.175*Math.sin(i*31),r=.972+.049*Math.cos(i*7);
+    const chip=add(pit,i%3?dark:oxide,r*Math.cos(a),r*Math.sin(a),.231);
+    chip.scale.set(.015+.025*(i%5)/4,.034,.007);chip.rotation.z=i;
+  }
+  return {scene,root,old,fresh};
+}
