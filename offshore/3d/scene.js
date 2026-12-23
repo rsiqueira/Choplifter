@@ -50,14 +50,14 @@ function sampleFPS(now){
   if(now>=peakUntil)lastStats='';
   const elapsed=now-sampleStart;
   if(elapsed>=500){
-    fps.textContent=Math.round(1000*frames/elapsed)+' FPS  ·  '+stats()+
-      '\n'+textures+tr(' texturas · ')+programs+' shaders'+(lastStats?'\n'+lastStats:'');
+    updateGraphics(Math.round(1000*frames/elapsed)+' FPS  ·  '+stats(),textures,programs,lastStats);
     sampleStart=now;frames=0;
   }
   lastTextures=textures;lastPrograms=programs;
   info.reset();
 }
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,4500);
+const updateGraphics=graphicsInspector(renderer,scene,fps);
 const hull=new T.Group(),rig=new T.Group(),sea=new T.Group();
 scene.add(hull,rig,sea);
 scene.background=new T.Color(0x7799ab);
