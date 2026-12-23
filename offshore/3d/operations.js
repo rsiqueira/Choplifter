@@ -2,7 +2,7 @@
 // Lifeboat, open pump gallery and crude sampling point. Units: metres and absolute seconds.
 function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
   const {PI,sin,cos,abs,sign,pow,min,max}=Math,V=(...a)=>new T.Vector3(...a);
-  const orange=0xff5a16,white=0xe9e8df,dark=0x25323a,steel=0x82929a,silver=0xc3cccf,red=0xb9281b,blue=0x1d56a5,yellow=0xffba26;
+  const black=0x151b21,orange=0xff5a16,white=0xe9e8df,dark=0x25323a,steel=0x82929a,silver=0xc3cccf,red=0xb9281b,blue=0x1d56a5,yellow=0xffba26;
   const group=(x=0,y=0,z=0,parent=rig)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
   const canvasTexture=(w,h,draw)=>{
     const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
@@ -193,26 +193,122 @@ function operations({T,rig,prim,ball,box,bar,cyl,label,finish}){
     mesh(room,disc,dial,x,y,z+.037,false).scale.setScalar(d);
     const n=group(x,y,z+.044,room);mesh(n,needleGeo,needleMat,0,d*.15,0,false).scale.set(d*.045,d*.44,1);needles.push(n);
   }
+  // The four units share tooling. Only draw the service details in the aisle.
+  const casting=pumpCasting(T),cast=0xaabdc2,edge=0x697d88,iron=0x405663,brass=0xbe893e;
+  const hex=new T.CylinderGeometry(.5,.5,1,6),cap=new T.CylinderGeometry(.5,.5,1,12);
+  const shroud=new T.CylinderGeometry(.5,.5,1,32,1,true,0,Math.PI);
+  const guardMat=mat(0xf6b31c,{side:T.DoubleSide,roughness:.52});
+  const rib=new T.BoxGeometry();
+  const fascia=new T.PlaneGeometry(.33,.142);
+  const nameplate=n=>mat(0xffffff,{map:canvasTexture(512,224,g=>{
+    g.fillStyle='#192c35';g.fillRect(0,0,512,224);
+    g.strokeStyle='#c3d1d1';g.lineWidth=4;g.strokeRect(6,6,500,212);
+    g.fillStyle='#ffcd55';g.font='bold 62px monospace';g.fillText('P-20'+(n+1),30,77);
+    g.fillStyle='#d3e3e3';g.font='bold 27px monospace';g.fillText('RIG 02',352,66);
+    g.fillRect(18,96,476,3);g.fillText('MOTOR  /  3~     60 Hz',28,141);
+    g.fillText('1785 rpm    •    IP 56',28,188);
+  })});
   [7.4,10.7,17.4,20.7].forEach((x,n)=>{
-    box(0x76858a,x,30.14,41.45,2.5,.28,1.2);
-    finish(room,false); // The moving groups below flush their own batches.
-    const p=group(x,31,41.5,room),spin=group(.28,0,0,p),body=n%2?0x246b8b:0x2b7e6d;
-    box(dark,0,-.67,0,2.3,.13,.9);
-    for(const a of [-.95,-.4])for(const z of [-.27,.27])box(body,a,-.5,z,.2,.3,.16);
-    alongX(body,-.65,0,0,.78,1.15);
-    for(let i=0;i<26;i++){const a=i*PI/13;bar(body,[-1.15,.41*cos(a),.41*sin(a)],[-.15,.41*cos(a),.41*sin(a)],.045,true)}
-    alongX(dark,-1.27,0,0,.86,.14);alongX(steel,-.06,0,0,.84,.07);box(body,-.65,.47,.1,.36,.23,.34);
-    box(silver,-.65,.1,.435,.32,.16,.02);
-    alongX(red,.83,0,0,.95,.42);alongX(red,.56,0,0,.5,.2);alongX(steel,1.07,0,0,.62,.08);
-    for(let i=0;i<10;i++){const a=i*PI/5;alongX(silver,1.13,.25*cos(a),.25*sin(a),.055,.06)}
-    box(red,.83,-.5,0,.3,.35,.5);cyl(red,.83,.58,0,.15,.35);cyl(steel,.83,.74,0,.25,.07);
-    if(n===1){box(steel,.56,.17,.19,.14,.14,.12);box(yellow,.56,.17,.27,.11,.11,.06)}
+    box(0x76858a,x,30.14,41.45,2.67,.28,1.26);
+    finish(room,false);
+    const p=group(x,31,41.5,room),spin=group(-.04,0,0,p),body=n%2?0x185682:0x186659;
+    const lod=new T.LOD(),detail=new T.Group();
+    lod.addLevel(detail,0);lod.addLevel(new T.Group(),17);detail.visible=false;p.add(lod);
+    box(iron,0,-.66,0,2.59,.12,1.05);
+    for(const side of [-1,1]){
+      box(black,0,-.664,side*.527,2.57,.077,.01);
+      for(const a of [-1,-.49]){
+        box(body,a,-.46,side*.26,.145,.26,.15);
+        box(body,a,-.572,side*.29,.24,.054,.22);
+      }
+    }
+    // Finned motor, end bells, fan cover, junction box and conduit.
+    alongX(body,-.757,0,0,.714,.82);
+    alongX(body,-1.195,0,0,.77,.18);alongX(iron,-1.299,0,0,.704,.036);
+    for(const [a,d,l] of [[-1.1,.81,.043],[-.34,.793,.05],[-.28,.7,.074],[-.224,.466,.06]])alongX(body,a,0,0,d,l);
+    for(let i=0;i<32;i++){
+      const a=i*PI/16;
+      prim(rib,body,-.722,.376*cos(a),.376*sin(a),.73,.073,.023,new T.Quaternion().setFromAxisAngle(V(1,0,0),a));
+    }
+    box(body,-.74,.437,0,.38,.204,.355);box(iron,-.74,.545,0,.412,.019,.383);
+    box(body,-.74,.571,0,.421,.04,.39);
+    box(edge,-.74,.027,.414,.36,.168,.025);
+    // Coupling inside a slotted guard and stepped bearing cartridge.
+    alongX(steel,-.01,0,0,.114,.55);
+    for(const [a,d,l,c] of [[.197,.32,.082,iron],[.258,.422,.056,cast],[.393,.366,.24,edge],
+      [.53,.438,.06,cast],[.59,.53,.069,iron],[.631,.733,.058,cast]])alongX(c,a,0,0,d,l);
+    const guard=mesh(p,shroud,guardMat,-.024,0,0);
+    guard.rotation.z=PI/2;guard.scale.set(.426,.364,.426);
+    for(const side of [-1,1])box(yellow,-.024,-.118,side*.207,.366,.246,.014);
+    prim(casting,cast,.83,0,0,1,1,1);
+    alongX(edge,1.103,0,0,.444,.06);alongX(iron,1.14,0,0,.389,.014);alongX(red,1.177,0,0,.444,.058);
+    cyl(cast,.83,.446,0,.16,.36);cyl(edge,.83,.636,0,.225,.061);
+    cyl(iron,.83,.676,0,.192,.02);cyl(red,.83,.716,0,.225,.061);
+    for(const side of [-1,1]){
+      box(cast,.804,-.016,side*.44,.29,.102,.252);
+      box(iron,.804,-.332,side*.484,.22,.53,.089);
+      box(edge,.804,-.565,side*.463,.32,.069,.16);
+    }
     finish(p,false);
-    alongX(silver,0,0,0,.12,.55);alongX(yellow,0,0,0,.33,.14);
-    for(let i=0;i<6;i++)alongX(dark,0,.13*cos(i*PI/3),.13*sin(i*PI/3),.05,.18);
+    // Anchor bolts and flange fasteners. The small heads use six sides.
+    for(const side of [-1,1]){
+      for(const a of [-1.21,-1,-.49,.67,.94,1.21]){
+        const z=side*(a===-1||a===-.49?.327:.464);
+        const y=a===-1||a===-.49?-.526:-.58;
+        prim(hex,silver,a,y,z,.056,.042,.056);
+      }
+      for(const a of [.71,.896])prim(hex,iron,a,.05,side*.506,.055,.047,.055);
+      for(const dx of [-.16,.16])prim(hex,silver,-.74+dx,.601,side*.156,.032,.024,.032);
+      for(const i of [-1,1])prim(cap,silver,-.74+side*.151,.027+.054*i,.43,.009,.014,.009,qz);
+    }
+    mesh(detail,fascia,nameplate(n),-.74,.027,.429,false);
+    for(let j=0;j<12;j++){
+      const a=(j+.5)*PI/6,Y=cos(a),Z=sin(a);
+      prim(hex,iron,.782,.407*Y,.407*Z,.049,.042,.049,qx);
+      prim(hex,silver,.617,.406*Y,.406*Z,.047,.043,.047,qx);
+      prim(hex,iron,-.308,.351*Y,.351*Z,.039,.036,.039,qx);
+      if(j%2===0)prim(hex,iron,.219,.18*Y,.18*Z,.034,.04,.034,qx);
+    }
+    for(let j=0;j<8;j++){
+      const a=(j+.5)*PI/4,Y=.186*cos(a),Z=.186*sin(a);
+      prim(cap,black,1.14,Y,Z,.023,.21,.023,qx);
+      prim(cap,black,.83+Y,.676,Z,.023,.211,.023);
+      for(const side of [-1,1]){
+        prim(hex,silver,1.14+side*.086,Y,Z,.042,.032,.042,qx);
+        prim(hex,silver,.83+Y,.676+side*.086,Z,.042,.032,.042);
+      }
+    }
+    // Ribs and breather on top of the oil housing.
+    for(let j=0;j<14;j++){
+      const a=PI*j/7;
+      prim(rib,cast,.387,.192*cos(a),.192*sin(a),.21,.035,.011,new T.Quaternion().setFromAxisAngle(V(1,0,0),a));
+    }
+    cyl(steel,.334,.216,0,.037,.088);cyl(brass,.334,.265,0,.049,.028);
+    alongZ(brass,.38,-.06,.199,.095,.047);alongZ(black,.38,-.06,.224,.07,.012);
+    alongZ(0xffca58,.38,-.06,.232,.046,.008);
+    for(let i=-4;i<=4;i++)box(iron,-.03+i*.032,-.069,.216,.014,.114,.006);
+    for(let i=-7;i<=7;i++)box(edge,-1.32,i*.042,0,.009,.009,2*Math.sqrt(.11-(i*.042)**2));
+    // Drain with cap and auxiliary seal tubing.
+    cyl(steel,.87,-.442,0,.027,.19);alongX(steel,.954,-.528,0,.054,.194);
+    prim(hex,brass,1.03,-.528,0,.085,.048,.085,qx);
+    const aux=[[.59,.06,.245],[.59,.32,.245],[.69,.39,.245],[.92,.39,.245],[.98,.423,.176],[.954,.492,.02]];
+    for(let j=1;j<aux.length;j++)bar(silver,aux[j-1],aux[j],.022);
+    for(const v of [aux[0],aux.at(-1)])prim(hex,brass,...v,.052,.065,.052);
+    // Accelerometer and lead on each bearing housing.
+    prim(hex,steel,.434,.154,.14,.097,.11,.097,qz);
+    alongZ(yellow,.434,.154,.217,.084,.083);alongZ(black,.434,.154,.269,.055,.032);
+    const conduit=(points,d,c)=>{
+      const g=new T.TubeGeometry(new T.CatmullRomCurve3(points.map(v=>V(...v))),24,d,7);
+      mesh(detail,g,mat(c),0,0,0,false);
+    };
+    conduit([[.434,.154,.28],[.425,.103,.313],[.284,-.24,.33],[.21,-.545,.22],[.33,-.612,-.28]],.011,black);
+    conduit([[-.93,.45,0],[-1.08,.46,0],[-1.17,.42,-.33],[-1.16,-.24,-.412],[-1.14,-.61,-.46]],.031,iron);
+    finish(detail,false);
+    alongX(silver,0,0,0,.12,.31);alongX(dark,0,0,0,.282,.14);
+    for(let i=0;i<6;i++)alongX(steel,0,.107*cos(i*PI/3),.107*sin(i*PI/3),.046,.18);
     finish(spin,false);pumps.push([p,spin]);
-    pipe([[x+.83,31.78,41.5],[x+.83,32.6,41.5],[x+.83,33.15,41.1],[x+.83,33.15,40.65]],.12);
-    pipe([[x+1.1,31,41.5],[x+1.42,31,41.5],[x+1.42,30.4,41.2],[x+1.42,30.38,40.5]],.12);
+    pipe([[x+.83,31.73,41.5],[x+.83,32.6,41.5],[x+.83,33.15,41.1],[x+.83,33.15,40.65]],.12);
+    pipe([[x+1.20,31,41.5],[x+1.42,31,41.5],[x+1.42,30.4,41.2],[x+1.42,30.38,40.5]],.12);
     for(const y of [31.82,32.02,32.36])cyl(steel,x+.83,y,41.5,.21,.055);
     cyl(red,x+.83,32.19,41.5,.18,.28);bar(silver,[x+.83,32.19,41.6],[x+.83,32.19,41.97],.05);wheel(yellow,x+.83,32.19,41.95,.42);
     gauge(x-.2,32.15,41.2,.24);gauge(x+.22,32.15,41.2,.24);

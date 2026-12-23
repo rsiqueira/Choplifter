@@ -3,9 +3,9 @@
 function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoom,updateSea,updateFlare,updateShips,animateEquipment,sun,hemi}){
   const ui=$('hub'),desk=$('desk'),V=(...p)=>new T.Vector3(...p),clamp=T.MathUtils.clamp;
   const assets=[7.4,10.7,17.4,20.7].map((x,i)=>({
-    id:'P-20'+(i+1),name:'Bomba '+(i+1),point:V(x,31,41.5),eye:V(x-.51,31.72,44.45),
-    purpose:'Bomba centrífuga de transferência. O motor aciona o rotor por meio do eixo.',
-    manual:'Motor → acoplamento → eixo → rotor. Nesta simulação, a descarga alimenta o coletor comum. A parada elimina a contribuição desta bomba.',
+    id:'P-20'+(i+1),name:'Bomba '+(i+1),point:V(x,31,41.5),eye:V(x+.98,31.84,44.37),
+    purpose:'Bomba centrífuga horizontal de processo • OH2. Sucção axial e descarga vertical.',
+    manual:'Referência visual • Sulzer OHH. Conjunto ilustrativo com dimensões e leituras simuladas. Motor → acoplamento → eixo → rotor. Nesta simulação, a descarga alimenta o coletor comum. A parada elimina a contribuição desta bomba.',
     metrics:[['Vibração','mm/s',1.8+i*.1,.08],['Mancal','°C',54,1],['Rotação','rpm',1785,4],['Vazão','m³/h',365,3]]
   }));
   assets.push(
@@ -83,7 +83,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     }else if(mode==='asset'){
       const a=assets[id];
       $('assetName').textContent=a.name;$('purpose').textContent=a.purpose;$('manual').textContent=a.manual;
-      $('inside').hidden=$('flow').hidden=id>=4;$('past').value=0;
+      $('inside').hidden=$('flow').hidden=$('pumpSource').hidden=id>=4;$('past').value=0;
       $('stats').replaceChildren();
       a.metrics.forEach(([label])=>{
         const cell=document.createElement('div');cell.textContent=label;cell.append(document.createElement('b'));$('stats').append(cell);

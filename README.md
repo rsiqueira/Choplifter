@@ -18,7 +18,7 @@ The platform opens on P2. Walk right for the dive room or left to return to the 
 
 Choose **Rig 02 3D** in the Offshore menu or open `offshore/3d/index.html` in a WebGL browser. Run `node offshore/3d/portable.cjs` from the repository root to write `Rig-02-3D.html` alongside the repository. Add `--tour` to generate `Passeio-Rig-02.html`, which starts playback immediately. The separate portable 2D file remains self-contained. The viewer bundles Three.js 0.160.1 under its [MIT license](offshore/3d/vendor/LICENSE).
 
-Use `node offshore/3d/portable.cjs --cover` for the self-contained presentation `Plataforma.html`. The sunset cover offers four modes, including **Iniciar passeio**. All simulations run locally. Readings, plant relationships, maintenance decisions and simplified parts are fictional teaching examples. There is no connection to industrial equipment or a remote AI service.
+Use `node offshore/3d/portable.cjs --cover` for the self-contained presentation `Plataforma.html`. The sunset cover opens on the live sea. The camera pulls back over the platform into an orbit. You can click **Iniciar passeio** during loading. All simulations run locally. Readings, plant relationships, maintenance decisions and simplified parts are fictional teaching examples. There is no connection to industrial equipment or a remote AI service.
 
 - **Explorar** starts in the pump gallery. Walk with WASD, arrow keys or the on-screen arrows. Drag to look around. The area selector jumps between two walkable routes. Walk up from the deck to the pumps or cross from the helipad to the control room and open the watertight door. Try rain at night on the helipad.
 - **Digital Twin** shows eight monitored assets. Select a marker or list item. On P-202, drag the history slider back four hours to compare the readings before the simulated anomaly. Ask the scripted assistant “Há falhas?”, “Se a bomba parar?” or “Mostrar por dentro”. Use **Vista explodida** to separate the seven components, click a part to identify it and drag or zoom to inspect it.
@@ -35,6 +35,14 @@ Use Casco to inspect the hull, Plataforma to see the complete structure, and Mar
 Use arrows or WASD to travel along fixed world axes, Q to descend, E to climb, Space to confirm, and P to pause. Touch controls provide the same movement and action buttons. The guidance numbers show the remaining displacement in metres along each axis. Selecting another view resets the current exercise.
 
 Geometry uses metres and mean water level at Y = 0. The 85 m ring, 27.5 m draft and 1,225 m seabed depth draw on the P-51 reference guide. Hull sections, module placement, flare, helideck elevation and line routes are artistic estimates. The exercises simplify vehicle handling and collision checks. They are silent and independent of the original 2D missions.
+
+The four process pumps share a casing profile inspired by the Sulzer OHH horizontal OH2 family. Their dimensions and internals are illustrative. The equipment sheet links to the manufacturer's catalog.
+
+```text
+https://www.sulzer.com/en/shared/products/ohh-overhung-single-stage-pumps
+```
+
+Run `node offshore/3d/intro.test.cjs` to sample the opening camera path and `node offshore/3d/cover.test.cjs` to check early playback, exit and replay.
 
 Run `node offshore/3d/preview.cjs water hull rig heli drone rov` for WebGL screenshots and `node offshore/3d/missions.test.cjs` for the portable mission checks. Both scripts use the shared Playwright installation.
 

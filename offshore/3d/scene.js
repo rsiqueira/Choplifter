@@ -21,16 +21,16 @@ const updateSea=buildSea(T,sea);
 // Begin north of the rig facing out to sea. Back up above the mast,
 // then join the original orbit with the same heading and pitch.
 let reveal=1,tourFrames=0;
-function horizon(progress){
+function horizon(progress,yaw=-.42,pitch=.23,zoom=205){
   const blend=T.MathUtils.smoothstep(progress,0,1);
-  const radius=205*Math.max(1,1.34/camera.aspect);
-  const angle=-.55+.13*blend;
-  const distance=radius*cos(.23)*blend;
+  const radius=zoom*Math.max(1,1.34/camera.aspect);
+  const angle=yaw-.13*(1-blend);
+  const distance=radius*cos(pitch)*blend;
   const rise=T.MathUtils.smoothstep(blend,0,.36);
   const descend=T.MathUtils.smoothstep(blend,.36,1);
-  const height=T.MathUtils.lerp(43+67*rise,39+radius*sin(.23),descend);
+  const height=T.MathUtils.lerp(43+67*rise,39+radius*sin(pitch),descend);
   camera.position.set(distance*sin(angle),height,distance*cos(angle)-86*(1-blend));
-  camera.rotation.set(-.093-.137*blend,angle,0,'YXZ');
+  camera.rotation.set(-T.MathUtils.lerp(.093,pitch,blend),angle,0,'YXZ');
 }
 function seaFrame(){
   const now=performance.now();
@@ -841,7 +841,7 @@ function resize(){
 }
 addEventListener('resize',()=>{resize();dirty=true});resize();
 const pointers=new Map();let tap;
-canvas.onpointerdown=e=>{endReveal();tap=pointers.size?null:e;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+canvas.onpointerdown=e=>{tap=pointers.size?null:e;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
 canvas.onpointerup=e=>{
   if(hubView()&&tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<5)hub.pick(e.clientX,e.clientY);
   pointers.delete(e.pointerId);
@@ -864,7 +864,6 @@ canvas.onpointermove=e=>{
 };
 canvas.onwheel=e=>{
   e.preventDefault();
-  endReveal();
   const factor=Math.exp(e.deltaY*.001);
   if(view==='tour')tour.zoom(factor);
   else if(hubView())hub.zoom(factor);
@@ -876,13 +875,6 @@ const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-t
 choose(document.querySelector('nav button:disabled')?.id||(autoplay?'tour':'water'));
 if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
 if(poster&&view==='water'&&!reduced.matches)reveal=0;
-function endReveal(){
-  if(reveal===1)return;
-  camera.getWorldDirection(focus).multiplyScalar(205).add(camera.position);
-  range=205/Math.max(1,1.34/camera.aspect);
-  az=camera.rotation.y;el=-camera.rotation.x;
-  reveal=1;
-}
 function draw(now){
   requestAnimationFrame(draw);
   if(hubView()||view==='training'){(hubView()?hub:twin).draw(now);dirty=false;$('error').hidden=true;return}
@@ -907,7 +899,7 @@ function draw(now){
   camera.position.set(r*sin(az)*cos(el),r*sin(el),r*cos(az)*cos(el)).add(focus);
   if(view==='rov')camera.position.y=clamp(camera.position.y,floorY+1,-.3);
   camera.lookAt(focus);
-  if(reveal<1)horizon(reveal);
+  if(reveal<1)horizon(reveal,az,el,range);
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
 }
 if(poster){

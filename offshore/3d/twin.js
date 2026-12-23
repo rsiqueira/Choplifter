@@ -118,7 +118,7 @@ function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
       const target=mobile?11.14:10.77;
       camera.position.set(target+r*Math.sin(a),31+r*(.24+pitch+.12*approach),41.5+r*Math.cos(a));
       camera.lookAt(target,31,41.5);
-      pin.set(11.26,31.17,41.81);$('casePin').hidden=false;
+      pin.set(11.134,31.154,41.78);$('casePin').hidden=false;
       updateOps(now/1000%60,stage===2?0:stage<2?4:1);
       renderer.render(scene,camera);
     }

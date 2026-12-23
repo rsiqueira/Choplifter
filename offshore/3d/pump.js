@@ -1,3 +1,15 @@
+// Original casting inspired by the Sulzer OHH brochure. The inlet and rear
+// cover are open so the impeller can be seen from the exploded view.
+function pumpCasting(T){
+  const profile=[[.35,-.19],[.35,-.04],[.344,.015],[.31,.068],[.25,.09],[.1,.103],
+    [.1,.265],[.153,.265],[.153,.207],[.16,.186],[.18,.165],[.256,.151],[.315,.137],
+    [.36,.112],[.394,.067],[.408,.02],[.408,-.044],[.422,-.056],[.449,-.056],
+    [.449,-.118],[.44,-.122],[.449,-.126],[.449,-.185],[.44,-.19],[.35,-.19]];
+  const geo=new T.LatheGeometry(profile.reverse().map(([r,x])=>new T.Vector2(r,x)),48);
+  geo.rotateZ(-Math.PI/2);
+  return geo;
+}
+
 // Teaching model. Distances along the shaft interpolate from assembled to exploded.
 function pumpModel(T){
   const scene=new T.Scene(),root=new T.Group(),parts=[];
@@ -22,7 +34,7 @@ function pumpModel(T){
   }
   function ring(c,outer,inner,len,x=0){
     const profile=[[inner,-1],[inner,1],[outer,1],[outer,-1],[inner,-1]];
-    const o=mesh(new T.LatheGeometry(profile.map(([r,s])=>new T.Vector2(r,s*len/2)),64),c,x);
+    const o=mesh(new T.LatheGeometry(profile.reverse().map(([r,s])=>new T.Vector2(r,s*len/2)),64),c,x);
     o.rotation.z=-Math.PI/2;return o;
   }
   function around(n,r,fn){
@@ -60,14 +72,20 @@ function pumpModel(T){
     blade.rotation.set(2*Math.PI*i/7,Math.PI/2,0);
   }
   part('Carcaça','Coleta o líquido que sai do rotor e o conduz ao bocal de descarga.',1.26,4.05);
-  ring(red,.85,.71,.63);ring(red,.93,.71,.083,-.31);
-  ring(red,.84,.28,.1,.32);ring(red,.33,.28,.38,.51);ring(steel,.46,.28,.09,.73);
-  around(10,.79,(y,z)=>cylinder(steel,.045,.072,.39,y,z,6));
-  around(8,.38,(y,z)=>cylinder(black,.027,.1,.73,y,z));
-  for(const [r,h,y] of [[.2,.55,.94],[.31,.09,1.21]]){
-    const outlet=ring(red,r,.156,h);outlet.rotation.z=0;outlet.position.set(0,y,.32);
+  const cast=0xaabdc2;
+  mesh(pumpCasting(T),cast).scale.setScalar(2.12);
+  ring(steel,.46,.212,.11,.6);
+  around(12,.855,(y,z)=>cylinder(black,.09,.074,-.092,y,z,6));
+  around(8,.388,(y,z)=>cylinder(black,.038,.138,.61,y,z));
+  for(const [r,h,y] of [[.31,.54,.98],[.44,.112,1.24]]){
+    const outlet=ring(cast,r,.208,h);outlet.rotation.z=0;outlet.position.set(0,y,0);
   }
-  box(red,0,-.825,0,.56,.14,1.06);
+  for(const s of [-1,1]){
+    box(cast,-.05,0,s*.913,.56,.17,.454);
+    for(const x of [-.21,.11]){
+      const bolt=cylinder(black,.077,.184,x,0,s*1.04,6);bolt.rotation.z=0;
+    }
+  }
   function select(index){
     parts.forEach((part,i)=>part.children.forEach(o=>o.material.emissive.setHex(i===index?0x573409:0)));
   }
