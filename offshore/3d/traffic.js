@@ -7,8 +7,9 @@ function shipping({T,sea,immersion,sunBlockers,shipPad,paint:coatings,prim,box,c
   let cabinWindows;
   const keel=new T.Group(),keelBounds=new T.Box3(),shadowBounds=new T.Box3();
   sunBlockers.push(shadowBounds);immersion.add(keel);
-  function ship(x,z,angle,length,width,h,paint,pad=false){
+  function ship(name,x,z,angle,length,width,h,paint,pad=false){
     const group=new T.Group(),big=length>120;
+    group.name=name;
     group.position.set(x,0,z);group.rotation.y=angle;sea.add(group);ships.push(group);
     const bow=-length/2,stern=-bow,deck=big?0xa23b25:green;
     // Loft the flared stem, parallel midbody and round transom as continuous bands.
@@ -142,7 +143,7 @@ function shipping({T,sea,immersion,sunBlockers,shipPad,paint:coatings,prim,box,c
         bar(ink,a,[s*12.1,8,bow+8],1.6);
         bar(steel,[s*12.1,8.6,bow+8],[s*12.5,5,bow+8],.51);
         for(const d of sides)bar(ink,[s*12.5,5,bow+8],[s*12.5,6,bow+8+d*1.5],.61,true);
-        label(group,'MAR AZUL',s*(width/2+.08),h*.74,bow+64,15,2.7,'#b42f19','#fff4d4',s*Math.PI/2,true);
+        label(group,name,s*(width/2+.08),h*.74,bow+64,15,2.7,'#b42f19','#fff4d4',s*Math.PI/2,true);
         for(let j=0;j<7;j++)box(ivory,s*(width/2+.05),3+j*.74,bow+53,.12,.18,j%2?.55:1);
       }
       box(gold,0,h+11,p,11,.62,.6);
@@ -203,9 +204,10 @@ function shipping({T,sea,immersion,sunBlockers,shipPad,paint:coatings,prim,box,c
           const point=k=>[-1.4+2.8*k/7,h+1.06-.23*Math.sin(k*Math.PI/7),stern];
           bar(gold,point(j),point(j+1),.047);
         }
-        label(group,'MAR AZUL',0,h-1.16,stern+.035,5.25,.96,'#18537d','#f6f6ec');
-        label(group,'MACAÉ',0,h-2.08,stern+.035,2.27,.48,'#18537d','#f6f6ec');
       }
+      const hullColor=pad?'#9d2722':'#18537d';
+      label(group,name,0,h-1.16,stern+.035,5.25,.96,hullColor,'#f6f6ec');
+      label(group,'MACAÉ',0,h-2.08,stern+.035,2.27,.48,hullColor,'#f6f6ec');
       if(pad){
         const y=roof-4,p=bow*.82;
         for(const s of sides)bar(ivory,[s*4,h,p*.82],[s*6,y,p],.52);
@@ -306,9 +308,9 @@ function shipping({T,sea,immersion,sunBlockers,shipPad,paint:coatings,prim,box,c
     finish(group,true);
   }
   const nose=edge+gap;
-  ship(nose+L/2,0,Math.PI/2,L,beam,freeboard,0xb42f19);
-  ship(133,-114,-1.14,76,18,6,0x9d2722,true);
-  ship(63,24,0,58,15,6,0x18537d);
+  ship('HORIZONTE',nose+L/2,0,Math.PI/2,L,beam,freeboard,0xb42f19);
+  ship('ALVORADA',133,-114,-1.14,76,18,6,0x9d2722,true);
+  ship('MAR AZUL',63,24,0,58,15,6,0x18537d);
   // Hose reel on the gallery. Its axis runs parallel to the deck edge.
   const reel=new T.Group();sea.add(reel);
   for(const s of sides){

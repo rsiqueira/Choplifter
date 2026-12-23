@@ -78,10 +78,54 @@ function graphicsInspector(renderer,scene,fps){
     }
   }
 
+  // One snapshot per effect, sharing the actual scene materials and uniforms.
+  function showEffects(){
+    const T=THREE,w=400,h=240,stage=new T.Scene(),camera=new T.PerspectiveCamera(36,w/h,.1,4500);
+    const target=new T.WebGLRenderTarget(w,h),previous=renderer.getRenderTarget();
+    const stats={...renderer.info.render},pixels=new Uint8Array(w*h*4);
+    const cards=document.createElement('div');
+    cards.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:16px';
+    body.append(cards);
+    stage.background=new T.Color(0x081326);
+    function snapshot(name,label,eye,focus){
+      const mesh=scene.getObjectByName(name)?.clone(false);
+      if(!mesh)return;
+      mesh.layers.set(0);
+      stage.add(mesh);
+      camera.position.set(...eye);
+      camera.lookAt(...focus);
+      renderer.render(stage,camera);
+      renderer.readRenderTargetPixels(target,0,0,w,h,pixels);
+      const card=document.createElement('button'),canvas=document.createElement('canvas');
+      canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext('2d'),image=ctx.createImageData(w,h);
+      for(let y=0;y<h;y++){
+        const start=(h-1-y)*w*4;
+        image.data.set(pixels.subarray(start,start+w*4),y*w*4);
+      }
+      ctx.putImageData(image,0,0);
+      card.append(canvas,label);
+      card.onclick=()=>{card.style.gridColumn=card.style.gridColumn?'':'1 / -1'};
+      cards.append(card);
+      stage.remove(mesh);
+    }
+    try{
+      renderer.setRenderTarget(target);
+      snapshot('sky',english?'Sky and clouds':'Céu e nuvens',[0,10,0],[68,38,-73]);
+      snapshot('waves',english?'Wave reflections':'Reflexos nas ondas',[100,6,0],[168,-31,-73]);
+      snapshot('flare',english?'Gas flare':'Chama do queimador',[86,97,-37],[86,97,-54]);
+    }finally{
+      renderer.setRenderTarget(previous);
+      target.dispose();
+      Object.assign(renderer.info.render,stats);
+    }
+  }
+
   function showPrograms(){
     const gl=renderer.getContext();
     title.textContent=english?'Shader programs':'Programas de shader';
     body.className='programs';
+    showEffects();
     for(const program of renderer.info.programs){
       const row=document.createElement('details'),label=document.createElement('summary');
       label.textContent=`#${program.id} · ${program.name||program.type||'GLSL'}`;

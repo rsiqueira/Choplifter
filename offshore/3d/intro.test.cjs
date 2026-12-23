@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
   await p.evaluate(()=>{
     const create=window.createHub;
-    window.createHub=opts=>{window.cam=opts.camera;window.render=opts.renderer;return create(opts)};
+    window.createHub=opts=>{window.world=opts.scene;window.cam=opts.camera;window.render=opts.renderer;return create(opts)};
     window.start=performance.now()+100;
     const original=THREE.Mesh.prototype.onBeforeRender;
     THREE.Mesh.prototype.onBeforeRender=function(...args){
@@ -82,7 +82,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await p.keyboard.press('Escape');
   await p.waitForSelector('#graphics',{state:'hidden',timeout:2000});
   assert.ok(!await p.isVisible('#graphics'));
+  assert.deepEqual(await p.evaluate(()=>['HORIZONTE','ALVORADA','MAR AZUL'].map(name=>
+    world.getObjectByName(name).children.filter(o=>o.material?.map?.image?.width===512).length>=2)),[true,true,true]);
   await p.locator('#fps button').last().evaluate(b=>b.click());
+  const effects=await p.locator('#graphics canvas').evaluateAll(list=>list.map(c=>c.toDataURL()));
+  assert.equal(effects.length,3);
+  for(const effect of effects)assert.ok(effect.length>10000);
+  if(process.env.SAVE_EFFECTS)effects.forEach((url,i)=>fs.writeFileSync('effect-'+i+'.png',Buffer.from(url.split(',')[1],'base64')));
   assert.equal(await p.locator('#graphics details').count(),await p.evaluate(()=>render.info.programs.length));
   await p.locator('#graphics summary').first().evaluate(b=>b.click());
   await p.waitForSelector('#graphics pre',{state:'attached',timeout:10000});

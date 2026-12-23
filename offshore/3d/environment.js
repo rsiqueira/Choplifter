@@ -111,6 +111,7 @@ function buildSea(T,group){
   }
   const coast=new T.DataTexture(profile,1024,1);
   coast.minFilter=coast.magFilter=T.LinearFilter;coast.needsUpdate=true;
+  sky.name='sky';
   sky.material.uniforms.coast={value:coast};
   sky.material.extensions.derivatives=true;
   // Shared texels and hardware interpolation keep wave slopes continuous
@@ -188,6 +189,7 @@ function buildSea(T,group){
     }`,T.FrontSide);
   // Populate depth with opaque models first. Hidden fragments can skip the
   // procedural waves and clouds, including the sky behind the sea.
+  water.name='waves';
   water.material.uniforms.waves={value:waves};
   water.renderOrder=1;
   sky.renderOrder=2;
@@ -250,6 +252,7 @@ function buildFlare(T,rig){
       }`
   });
   const plume=new T.Mesh(new T.BoxGeometry(14,10,8),mat);
+  plume.name='flare';
   plume.position.set(86,97,-54);rig.add(plume);
   return t=>{time.value=t};
 }
