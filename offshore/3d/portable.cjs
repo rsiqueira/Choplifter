@@ -22,7 +22,7 @@ fs.writeFileSync(output||path.join(__dirname,'../../..',filename),
     .replace('▶ Passeio automático','Iniciar passeio')
     .replace('</nav>', `</nav><script>
       for(const id of ['tour','twin','explore','ia','training'])document.getElementById(id).onclick=function(){
-        if(document.querySelector('nav button:disabled'))return;
+        if(document.querySelector('nav button:disabled,#explore:disabled'))return;
         if(id==='tour')document.getElementById('starting').hidden=false;
         this.disabled=true;
         this.textContent=new URLSearchParams(location.search).get('lang')==='en'?'Loading 3D…':'Carregando 3D…';

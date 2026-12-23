@@ -10,7 +10,7 @@ let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})}
 catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twin','ia','training','explore'])$(id).hidden=true;if(poster)$('tour').hidden=true;$('error').textContent=tr('WebGL indisponível. Ative a aceleração gráfica ou abra o jogo 2D.');return}
 // Count presented scene updates, not RAF callbacks or individual CCTV passes.
-const fps=$('fps');
+const fps=$('fps'),fpsStats=$('fpsStats');
 const info=renderer.info;
 let sampleStart,frames,renderId,lastTick,peak,peakUntil,lastTextures,lastPrograms,lastStats;
 function resetFPS(){
@@ -18,15 +18,19 @@ function resetFPS(){
   frames=0;sampleStart=performance.now();renderId=info.render.frame;
   lastTick=peak=peakUntil=0;lastStats='';
   lastTextures=info.memory.textures;lastPrograms=info.programs.length;
-  fps.textContent='… FPS';
+  fpsStats.textContent='… FPS';
 }
-addEventListener('keydown',e=>{
-  if(e.key!=='?'||e.repeat||e.ctrlKey||e.metaKey||e.target.isContentEditable||
-    e.target.matches?.('textarea,select,input:not([type=range])'))return;
+function toggleFPS(){
   fps.hidden=!fps.hidden;
   // Accumulate shadows, displays and water passes until the next frame.
   info.autoReset=fps.hidden;
   if(!fps.hidden)resetFPS();
+}
+$('fpsClose').onclick=toggleFPS;
+addEventListener('keydown',e=>{
+  if(e.key!=='?'||e.repeat||e.ctrlKey||e.metaKey||e.target.isContentEditable||
+    e.target.matches?.('textarea,select,input:not([type=range])'))return;
+  toggleFPS();
 });
 document.addEventListener('visibilitychange',()=>{if(!fps.hidden)resetFPS()});
 function sampleFPS(now){
@@ -57,7 +61,7 @@ function sampleFPS(now){
   info.reset();
 }
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,4500);
-const updateGraphics=graphicsInspector(renderer,scene,fps);
+const updateGraphics=graphicsInspector(renderer,scene,fpsStats);
 const hull=new T.Group(),rig=new T.Group(),sea=new T.Group();
 scene.add(hull,rig,sea);
 scene.background=new T.Color(0x7799ab);
@@ -99,7 +103,7 @@ function seaFrame(now){
 // Give the compositor a frame between construction batches. A mode chosen
 // during startup takes priority over drawing further preview frames.
 function constructionFrame(){
-  if(!poster||reduced.matches||document.querySelector('nav button:disabled'))return;
+  if(!poster||reduced.matches||document.querySelector('nav button:disabled,#explore:disabled'))return;
   return new Promise(resolve=>requestAnimationFrame(now=>{
     seaFrame(now);
     setTimeout(resolve,0);
@@ -973,8 +977,12 @@ function choose(id){
   if(poster)scene.fog=new T.FogExp2(0x09536b,0);
   dirty=true;
 }
-function navigate(id){choose(id==='training'?'catalog':id)}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>navigate(b.id);
+function navigate(id){
+  const target=id==='training'?'catalog':id;
+  if(hubView()||view==='training')hub.switchTo(target);
+  else choose(target);
+}
+for(const b of document.querySelectorAll('nav button,#explore'))b.onclick=()=>navigate(b.id);
 function resize(){
   renderer.setPixelRatio(Math.min(1.4,devicePixelRatio,1800/innerWidth));
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
@@ -982,9 +990,9 @@ function resize(){
 }
 addEventListener('resize',()=>{resize();dirty=true});resize();
 const pointers=new Map();let tap;
-canvas.onpointerdown=e=>{tap=pointers.size?null:e;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+canvas.onpointerdown=e=>{if(e.button!==0)return;tap=pointers.size?null:e;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
 canvas.onpointerup=e=>{
-  if(hubView()&&tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<5)hub.pick(e.clientX,e.clientY);
+  if(e.button===0&&hubView()&&tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<5)hub.pick(e.clientX,e.clientY);
   pointers.delete(e.pointerId);
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
@@ -1013,7 +1021,7 @@ canvas.onwheel=e=>{
   dirty=true;
 };
 const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
-navigate(document.querySelector('nav button:disabled')?.id||(autoplay?'tour':'water'));
+navigate(document.querySelector('nav button:disabled,#explore:disabled')?.id||(autoplay?'tour':'water'));
 if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
 if(poster&&view==='water'&&!reduced.matches)reveal=0;
 // Prepare one representative of each shader variant before the corresponding
@@ -1034,8 +1042,12 @@ if(reveal<1){
       !!obj.geometry.attributes.color,m.isShaderMaterial?m.fragmentShader:''].join('|');
     if(!variants.has(key)){variants.add(key);warmup.push(()=>renderer.compile(obj,camera,scene))}
   });
-  // Upload the large deck markings separately from the small sign canvases.
+  // Upload large deck markings before motion. Stream the small signs later.
   uploads.push(...[...textures].sort((a,b)=>b.image.width*b.image.height-a.image.width*a.image.height));
+  while(uploads.length&&uploads[0].image.width*uploads[0].image.height>131072){
+    const map=uploads.shift();
+    warmup.push(()=>renderer.initTexture(map));
+  }
   // Equirectangular conversion issues its own draw calls. Run it outside
   // compile() so the nested render cannot invalidate the active light state.
   if(reflections.size){
@@ -1047,7 +1059,16 @@ if(reveal<1){
     warmup.unshift(...prepare,()=>generator.dispose());
   }
 }
-let cameraStep=0,orbitRamp=1;
+// Keep the camera at the horizon until the first shadow pass, reflections
+// and shader setup have reached the GPU. Poll without blocking input.
+const gl=renderer.getContext();
+let openingFence=null,cameraStep=0,orbitRamp=1;
+function preparingOpening(){
+  if(!openingFence)return false;
+  const waiting=reveal<1&&gl.clientWaitSync(openingFence,0,0)===gl.TIMEOUT_EXPIRED;
+  if(!waiting){gl.deleteSync(openingFence);openingFence=null}
+  return waiting;
+}
 function coverDelta(now){
   // A slow frame should not cause a large displacement in the next one.
   const dt=clamp(now-lastFrame,0,50);
@@ -1057,6 +1078,7 @@ function coverDelta(now){
 function draw(now){
   requestAnimationFrame(draw);
   sampleFPS(now);
+  if(preparingOpening()){lastFrame=now;return}
   if(hubView()||view==='training'){(hubView()?hub:twin).draw(now);dirty=false;$('error').hidden=true;return}
   if(view==='tour'){
     // Give the browser a paint opportunity before submitting the first tour frame.
@@ -1070,7 +1092,7 @@ function draw(now){
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
   if(reveal<1){
     orbitRamp=0;
-    if(!dirty)reveal=Math.min(1,reveal+coverDelta(now)/6400);
+    if(!dirty&&!warmup.length)reveal=Math.min(1,reveal+coverDelta(now)/6400);
   }else if(cover&&!pointers.size&&!reduced.matches&&!dirty){
     const dt=coverDelta(now);
     orbitRamp=Math.min(1,orbitRamp+dt/800);
@@ -1086,9 +1108,11 @@ function draw(now){
   camera.lookAt(focus);
   if(reveal<1){
     horizon(reveal,az,el,range);
-    const prepare=warmup.shift();
-    if(prepare)prepare();
-    else if(uploads.length){
+    if(warmup.length){
+      // Spread preparation over the still horizon, keeping the sea moving.
+      const deadline=performance.now()+5;
+      do{warmup.shift()()}while(warmup.length&&performance.now()<deadline);
+    }else if(uploads.length){
       // Finish before the helipad enters view, even on slower displays.
       let pixels=0;
       while(uploads.length&&pixels<131072){
@@ -1100,6 +1124,10 @@ function draw(now){
   }
   if(cover)interior.visible=camera.position.y<50||camera.position.distanceToSquared(bridgeCenter)<2500;
   renderer.render(scene,camera);dirty=false;$('error').hidden=true;
+  if(reveal===0&&!warmup.length&&gl.fenceSync){
+    openingFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    gl.flush();
+  }
 }
 if(poster){
   $('tour').textContent=tr('Iniciar passeio');

@@ -61,6 +61,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await Promise.all([p.waitForURL(/lang=en/,{timeout:90000}),p.selectOption('#language','en')]);
     await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
     assert.equal(await p.textContent('#tour'),'Start tour');
+    assert.ok(await p.isHidden('#explore'));
+    await p.mouse.click(500,290,{button:'right'});
+    assert.deepEqual(await p.locator('#shortcuts button').allTextContents(),['Start tour','Digital Twin','AI','Training','Explore']);
+    await p.keyboard.press('Escape');assert.ok(await p.isHidden('#shortcuts'));
     await p.click('#twin');await step();
     await p.waitForFunction(()=>!document.getElementById('hub').hidden,null,{polling:50,timeout:60000});
     await step();await p.waitForSelector('#poster',{state:'detached'});
@@ -72,7 +76,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     assert.match(await p.textContent('#question'),/alert/);
     await p.click('#caseExit');await step();
     await p.waitForFunction(()=>!history.state?.rigSession,null,{polling:50});
-    await p.click('#ia');await step();
+    await p.mouse.click(510,310,{button:'right'});
+    await p.click('#shortcuts [data-open=ia]');await step();
     assert.match(await p.textContent('#gallery h1'),/AI applications/);
     await p.click('#agentChoices button');await step();
     assert.match(await p.textContent('#agentText'),/vibration rose/);
@@ -83,6 +88,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await p.click('#appTabs button:nth-child(3)');await step();
     assert.match(await p.textContent('#modules'),/classifier/);
     if(process.env.PREVIEW)await p.screenshot({path:'hub-risk.png'});
+    await p.mouse.click(210,420,{button:'right'});
+    await p.click('#shortcuts [data-open=tour]');
+    await p.waitForSelector('#play',{state:'visible'});await step();
+    assert.equal(await p.textContent('#route'),'View path');
+    await p.click('#play');await p.click('[data-at="11"]');await step();await step();
+    assert.ok(+await p.inputValue('#seek')>11);
+    await p.setViewportSize({width:390,height:844});await p.click('#play');
+    await p.selectOption('#jump','23');await step();await step();
+    assert.equal(await p.textContent('#chapter'),'Corridor');
+    assert.ok(+await p.inputValue('#seek')>23);
     assert.deepEqual(errors,[]);console.log('Cover, early click, playback, monitors, exit and replay OK');
   }finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir)}
 })();

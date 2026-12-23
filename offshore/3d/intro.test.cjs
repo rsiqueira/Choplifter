@@ -37,6 +37,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const times=await p.evaluate(()=>ticks);
   assert.ok(times.length>=6);
   for(let i=1;i<times.length;i++)assert.ok(times[i]>times[i-1]&&times[i]-times[i-1]<.067);
+  let ready;
   const shaderCounts=[],textureCounts=[],track=[];
   for(const n of [0,36,58,76,96,130]){
     const [xyz,png,programs,textures]=await p.evaluate(n=>{
@@ -48,7 +49,19 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     },n);
     shaderCounts.push(programs);textureCounts.push(textures);
     if(n<130)track.push(xyz);
-    if(n===0)assert.ok(xyz[2]<-60);
+    if(n===0){
+      assert.ok(xyz[2]<-60);
+      // Run the real warm-up, yielding between frames for the GPU fence.
+      await p.waitForFunction(z=>{
+        frame(start+3000+50*window.step++);
+        if(cam.position.z===z)return false;
+        window.start+=50*(window.step-2);window.step=2;
+        return true;
+      },xyz[2],{polling:30,timeout:90000});
+      ready=await p.evaluate(()=>render.info.programs.length);
+      console.log('Programs ready at first camera movement',ready);
+
+    }
     if(n===130)assert.ok(xyz[2]>160);
     if(process.env.PREVIEW)fs.writeFileSync('sunrise-'+n+'.png',Buffer.from(png,'base64'));
   }
@@ -60,6 +73,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       'Opening camera stays on one inclined line');
   }
   console.log('Shader counts during pullback',shaderCounts);
+  assert.ok(shaderCounts[1]-ready<=2,'Prepare shaders before first camera movement');
   assert.ok(shaderCounts.at(-1)-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
   console.log('Textures during pullback',textureCounts);
   assert.ok(textureCounts.at(-1)-textureCounts[3]<=3,'Avoid texture uploads at the helipad');
@@ -75,7 +89,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(count,2,'Cover should draw on consecutive frames');
   await p.evaluate(()=>frame(Math.max(start+11000,performance.now()+600)));
   assert.match(await p.textContent('#fps'),/^\d+ FPS .*chamadas.*triângulos[\s\S]*Pico \d+ ms[\s\S]*Δ texturas/);
-  await p.locator('#fps button').first().evaluate(b=>b.click());
+  await p.locator('#fpsStats button').first().evaluate(b=>b.click());
   assert.ok(await p.locator('#graphics canvas').count()>0);
   console.log('Image previews',await p.locator('#graphics canvas').count());
   await p.locator('#graphics .images button').first().evaluate(b=>b.click());
@@ -87,7 +101,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     world.getObjectByName(name).children.filter(o=>o.material?.map?.image?.width===512).length>=2)),[true,true,true]);
   const counts=()=>p.evaluate(()=>[render.info.programs.length,render.info.memory.textures,render.info.memory.geometries]);
   const before=await counts();
-  await p.locator('#fps button').last().evaluate(b=>b.click());
+  await p.locator('#fpsStats button').last().evaluate(b=>b.click());
   await p.waitForFunction(()=>document.querySelector('#graphics .samples')?.ariaBusy==='false',null,{polling:100,timeout:90000});
   const captions=await p.locator('#graphics .samples button').allTextContents();
   console.log('Shader samples',captions.length,'resources',before,await counts());
@@ -107,7 +121,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.ok(await p.isVisible('#graphics .large'));
   await p.keyboard.press('Escape');
   await p.waitForSelector('#graphics',{state:'hidden',timeout:2000});
-  await p.locator('#fps button').last().evaluate(b=>b.click());
+  await p.locator('#fpsStats button').last().evaluate(b=>b.click());
   await p.waitForFunction(()=>document.querySelector('#graphics .samples canvas'),null,{polling:20});
   await p.keyboard.press('Escape');
   await p.waitForFunction(()=>!document.querySelector('#graphics').open&&!document.querySelector('#graphics .samples'),null,{polling:50});
@@ -115,6 +129,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.deepEqual(await counts(),before);
   await p.keyboard.press('?');
   assert.ok(!await p.isVisible('#fps'));
+  await p.keyboard.press('?');
+  await p.locator('#fpsClose').evaluate(b=>b.click());
+  assert.ok(!await p.isVisible('#fps'));
+  assert.equal(await p.evaluate(()=>render.info.autoReset),true);
   assert.deepEqual(errors,[]);console.log('Live sea and orbit OK');
  }finally{await b.close();fs.unlinkSync(file);fs.rmdirSync(dir)}
 })();

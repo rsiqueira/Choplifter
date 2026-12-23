@@ -62,12 +62,18 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
      [115,'Inspeção com ROV'],[123,'Descida pelos dutos'],[129,'Profundezas'],[143,'Sob o casco'],[159,'Superfície'],[172,'Içamento'],[187,'Carretel de proa'],
      [202,'Transferência de óleo · 90 m'],[217,'Embarcações'],[238,'Flare'],[254,'Rig 02 à noite'],[261,'Decolagem'],[289,'Pouso no navio']]){
      await page.evaluate(at=>document.querySelector('[data-at="'+at+'"]').click(),at);
-     await move('',2);
+     await move();
+     assert.equal(await page.getAttribute('#play','data-state'),'pause');
      assert.equal(await page.textContent('#chapter'),name);
      assert.equal(+await page.inputValue('#seek'),at);
      assert.equal(await page.textContent('#elapsed'),Math.floor(at/60)+':'+String(at%60).padStart(2,'0'));
      assert.equal(await page.textContent('#duration'),'10:00');
+     if(at===11){
+       await move();assert.ok(+await page.inputValue('#seek')>at);
+       await page.click('#play');
+     }
      if(at===108){
+       await page.click('#play');
        await page.keyboard.press('t');await move();
        assert.equal(await page.isVisible('#routeInfo'),true);
        assert.equal(await page.textContent('#routeInfo time'),'1:48');
@@ -84,6 +90,7 @@ require('node:child_process').execFileSync(process.execPath,[__dirname+'/portabl
        }
      }
    }
+   await page.click('#play');
    const heading=()=>page.evaluate(()=>window.gaze);
    const initial=await heading();
    await page.mouse.move(310,245);await page.mouse.down();await page.mouse.move(540,275);

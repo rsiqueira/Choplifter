@@ -60,7 +60,7 @@ const englishText={
   "Decolagem": "Takeoff",
   "Navio": "Ship",
   "Alternar vista do trajeto (T)": "Toggle path view (T)",
-  "Trajeto": "Path",
+  "Ver trajeto": "View path",
   "Silenciar": "Mute",
   "Sair": "Exit",
   "Tempo do passeio": "Tour time",

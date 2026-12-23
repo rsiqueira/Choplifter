@@ -179,7 +179,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
   $('gaugeView').onclick=()=>gauges(!closeup);
   // Keep the host page URL. Back and Forward restore the local inspection.
   const session=Date.now();
-  let restoring=false;
+  let restoring=false,shortcut;
   function current(){
     return history.state?.rigSession===session?history.state:null;
   }
@@ -209,6 +209,9 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     returning=false;
     const state=current();
     if($('metricHelp').open)$('metricHelp').close();
+    if(shortcut){
+      const target=shortcut;shortcut=null;choose(target);return;
+    }
     if(!state){
       if(!ui.hidden||!$('case').hidden)choose('water');
       return;
@@ -283,7 +286,8 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     }
     desk.scrollTop=0;
   }
-  $('walkBtn').onclick=()=>open('walk',0);
+  const helipad=2;
+  $('walkBtn').onclick=()=>open('walk',helipad);
   for(const id of ['light','weather'])$(id).onchange=e=>e.target.blur();
   $('zone').onchange=e=>{open('walk',e.target.selectedIndex);e.target.blur()};
   $('backMap').onclick=$('mapBtn').onclick=toMap;
@@ -953,6 +957,13 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     showPins(w,h,area,top);
   }
   return {draw,toMap,leave,guideTraining,stopDemo,
+    switchTo(target){
+      const depth=current()?.depth;
+      if(!depth)return choose(target);
+      // Remove the previous inspection's Back stack before opening a new mode.
+      shortcut=target;
+      history.go(-depth);
+    },
     lesson:()=>current()?.root==='catalog'?current().id:null,
     presenting:()=>!demo.hidden,paused:()=>paused,
     start(id){
@@ -960,7 +971,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
       clock=0;last=null;camera.near=.045;
       document.body.classList.add('inspecting');ui.hidden=false;
       $('weather').selectedIndex=$('light').selectedIndex=0;
-      open(id==='catalog'?'catalog':id==='ia'?'gallery':id==='explore'?'walk':'map',id==='explore'?0:1);
+      open(id==='catalog'?'catalog':id==='ia'?'gallery':id==='explore'?'walk':'map',id==='explore'?helipad:1);
       if(id==='twin'&&!restoring&&!reduced.matches)beginDemo();
     },
     stop(){

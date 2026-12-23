@@ -245,7 +245,7 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     $('routeInfo').hidden=!on;
     $('route').setAttribute('aria-pressed',String(on));
     $('route').classList.toggle('active',on);
-    $('route').textContent=on?tr('Voltar à câmera'):tr('Trajeto');
+    $('route').textContent=on?tr('Voltar à câmera'):tr('Ver trajeto');
     changed=true;
   }
   $('route').onclick=()=>showRoute(!map?.group.visible);
@@ -259,14 +259,17 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     ambience();
   };
   $('instrument').onchange=()=>{changed=true;$('instrument').blur()};
-  seek.oninput=()=>{dolly=target=0;time=+seek.value;updateTime(time);play(false)};
+  function seekTo(seconds,resume){
+    dolly=target=0;time=Number(seconds);seek.value=time;updateTime(time);play(resume);
+  }
+  seek.oninput=()=>seekTo(seek.value,false);
   const jump=$('jump');
   for(const b of document.querySelectorAll('[data-at]')){
     jump.add(new Option(b.textContent,b.dataset.at));
-    b.onclick=()=>{seek.value=b.dataset.at;seek.oninput()};
+    b.onclick=()=>seekTo(b.dataset.at,true);
   }
   jump.onchange=()=>{
-    if(jump.value){seek.value=jump.value;seek.oninput();jump.value=''}
+    if(jump.value){seekTo(jump.value,true);jump.value=''}
     jump.blur();
   };
   addEventListener('keydown',e=>{

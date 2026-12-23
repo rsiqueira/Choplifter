@@ -101,7 +101,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await click('#parts button:nth-child(6)');await shot('assembly');
     assert.equal(await p.textContent('#partName'),'Rotor');
     await click('#assemble');await step();assert.ok(+await p.inputValue('#spread')<100);
-    await click('#walkBtn');await shot('walk');
+    await click('#walkBtn');await step();
+    assert.equal(await p.inputValue('#zone'),'Heliponto');
+    await p.selectOption('#zone',{index:0});await shot('walk');
     await p.mouse.click(360,340);await step();
     assert.match(await p.textContent('#assetCode'),/P-202/);
     await click('#guideBtn');await p.selectOption('#query',{label:'Ver radar'});
@@ -157,7 +159,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await click('#practice');await p.waitForSelector('#caseMap');
     await click('#caseMap');await p.waitForSelector('#overview');
     await click('#hubExit');await step();await snap('home');
+    await p.waitForFunction(()=>!history.state?.rigSession,null,{polling:50});
+    assert.ok(await p.isHidden('#explore'));
+    await p.mouse.click(385,838,{button:'right'});
+    assert.deepEqual(await p.locator('#shortcuts button').allTextContents(),['Iniciar passeio','Digital Twin','IA','Treinamento','Explorar']);
+    const menu=await p.locator('#shortcuts').boundingBox();
+    assert.ok(menu.x+menu.width<=390&&menu.y+menu.height<=844);
     await click('#explore');await step();assert.ok(await p.isVisible('#walkPad'));
+    assert.equal(await p.inputValue('#zone'),'Heliponto');
+    assert.deepEqual(await move('',1),[-55,40.71,37.9]);
     await p.keyboard.press('Escape');assert.ok(await p.isHidden('#hub'));
     await p.waitForFunction(()=>!history.state?.rigSession,null,{polling:50});
     assert.deepEqual(errors,[]);console.log('Hub map, telemetry, assistant, pump, weather, walk and mobile OK');
