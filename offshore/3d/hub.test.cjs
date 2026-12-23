@@ -18,9 +18,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     p.on('pageerror',e=>console.log(e.message));
     const click=async s=>p.locator(s).first().click({timeout:7000});
     const shot=async n=>{await step();await snap(n)};
+    await p.evaluate(()=>{
+      const create=window.createHub;
+      window.createHub=opts=>{
+        window.hubCamera=opts.camera;window.hubRenderer=opts.renderer;
+        return create(opts);
+      };
+    });
     await click('#twin');await step();
     await p.waitForFunction(()=>!document.getElementById('hub').hidden,null,{polling:50,timeout:60000});
-    await step();await shot('map');
+    await step();await p.waitForSelector('#poster',{state:'detached'});await shot('map');
     await click('#pins .hot');await shot('pump');
     await p.evaluate(()=>{const el=document.querySelector('#past');el.value=-480;el.dispatchEvent(new Event('input'))});
     assert.match(await p.textContent('#assetCode'),/NORMAL/);
@@ -31,12 +38,49 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     assert.equal(await p.textContent('#partName'),'Rotor');
     await click('#assemble');await step();assert.ok(+await p.inputValue('#spread')<100);
     await click('#walkBtn');await shot('walk');
+    await p.mouse.click(360,340);await step();
+    assert.match(await p.textContent('#assetCode'),/P-202/);
+    await click('#guideBtn');await p.fill('#query','Por favor, mostre o radar');
+    await p.press('#query','Enter');await shot('radar');
+    assert.match(await p.textContent('#assetCode'),/RD-01/);
+    await click('#walkBtn');await step();
     await p.keyboard.down('w');await step();await p.keyboard.up('w');
+    // Move the real camera with the keyboard. Skip GPU work between landings.
+    const move=async(key,n)=>{
+      if(key)await p.keyboard.down(key);
+      const coords=await p.evaluate(n=>{
+        const render=window.hubRenderer.render;
+        window.hubRenderer.render=()=>{};
+        try{
+          while(n--)window.frame(window.testTime+=100);
+          return window.hubCamera.position.toArray();
+        }finally{window.hubRenderer.render=render}
+      },n);
+      if(key)await p.keyboard.up(key);
+      return coords;
+    };
+    await p.selectOption('#zone',{index:1});
+    await move('',1);
+    const deck=await move('w',23);
+    assert.ok(Math.abs(deck[1]-31.62)<.05,'Stairs to pump gallery');
+    await p.selectOption('#zone',{index:3});
+    await move('w',9);await move('a',32);
+    assert.ok(await p.isVisible('#hatch'));
+    const closed=await move('a',5);
+    assert.ok(closed[0]>=-41);
+    await click('#hatch');await move('',19);const outside=await move('a',5);
+    assert.ok(outside[0]<-41.6,'Open weather door');
     await p.selectOption('#zone',{index:2});await p.selectOption('#light',{index:2});await p.selectOption('#weather',{index:2});
     await shot('rain');
+    await move('w',69);
+    // Turn from the helideck walkway to the stairs using the drag input.
+    await p.mouse.move(300,340);await p.mouse.down();await p.mouse.move(562,340);await p.mouse.up();
+    const ccr=await move('w',27);
+    assert.ok(Math.abs(ccr[1]-43.62)<.05,'Helideck stairs');
     await click('#mapBtn');await p.setViewportSize({width:390,height:844});
     await p.waitForFunction(()=>document.querySelector('canvas').width===390,null,{polling:50});
     await shot('mobile');
+    assert.ok(await p.isVisible('#pins .hot'));
     await click('#assetList button:nth-child(2)');await shot('mobile-pump');
     await click('#inside');await shot('mobile-assembly');
     await click('#hubExit');await step();await snap('home');

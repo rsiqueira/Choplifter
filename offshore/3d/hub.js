@@ -14,11 +14,15 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     {id:'RD-01',name:'Radar',point:V(-26,69,5),eye:V(-33,73,19),purpose:'Monitora o tráfego marítimo no entorno da plataforma.',manual:'A antena gira sobre o mastro e alimenta o sistema de visualização da sala de controle.',metrics:[['Rotação','rpm',24,.1],['Alcance','MN',12,0]]},
     {id:'FL-01',name:'Flare',point:V(83,92,-54),eye:V(58,96,-32),purpose:'Queima gases encaminhados ao sistema de tocha.',manual:'A tocha recebe gás do coletor. Os valores do painel são fictícios e não representam limites de operação.',metrics:[['Vazão','kg/h',245,9],['Vento','km/h',18,3]]}
   );
+  const hitVolumes=assets.map(({point},i)=>{
+    const size=i<4?[2.6,1.4,1.1]:[[.65,1,.45],[8,7,6],[8,9,7],[5,9,5]][i-4];
+    return new T.Box3().setFromCenterAndSize(point,V(...size));
+  });
   const pins=[],keys=new Set(),ray=new T.Raycaster(),pos=V(),focus=V();
   const starts=[[10.8,31.62,44,0,-.22],[31.5,27.62,42.75,-Math.PI/2,.28],[-55,40.7,37.9,Math.PI/2,-.05],[-33,43.62,22,0,-.06]];
   let mode,index,chat,model,spread,target,yaw,pitch,zoom,last,clock=0,stamp,weather,flow,door,zone;
   function reading(id,n,minutes=0){
-    const [, ,base,noise]=assets[id].metrics[n],t=clock+60*minutes;
+    const [, ,base,noise]=assets[id].metrics[n],t=(minutes?0:clock)+60*minutes;
     const shift=id===1?T.MathUtils.smoothstep(minutes,-180,-45):0;
     const value=id===1?T.MathUtils.lerp([1.8,54,1785,365][n],[7.6,78,1785,342][n],shift):base;
     return value+noise*Math.sin(t*(.55+n*.1)+id+n);
@@ -65,6 +69,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     $('walkBtn').hidden=walk;$('chat').hidden=!chat;
     $('guideBtn').classList.toggle('chosen',chat);
     if(flow)flow.visible=false;
+    $('manual').parentElement.open=false;
     $('flow').textContent='Ver fluxo';
     if(walk){
       zone=id;$('zone').selectedIndex=zone;
@@ -88,6 +93,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     desk.scrollTop=0;
   }
   $('walkBtn').onclick=()=>open('walk',0);
+  for(const id of ['light','weather'])$(id).onchange=e=>e.target.blur();
   $('zone').onchange=e=>{open('walk',e.target.selectedIndex);e.target.blur()};
   $('mapBtn').onclick=()=>open('map');
   $('inside').onclick=()=>open('assembly',index);
@@ -123,11 +129,14 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     const q=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[- ]/g,'');
     const found=assets.findIndex(a=>q.includes(a.id.toLowerCase().replace('-',''))||q.includes(a.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f ]/g,'')));
     let id=found>=0?found:mode==='map'?1:index,view='asset',answer,trace=false;
+    if(found<0&&id>=4&&q.includes('bomba'))id=1;
     if(/falha|anomalia|errad|alerta|problema|desvio/.test(q)){
       id=1;answer='A P-202 está em alerta. Compare a vibração com o histórico. A causa depende da inspeção.';
-    }else if(/dentro|explod|desmont|pecas|rolamento|rotor|eixo|motor/.test(q)&&id<4){
+    }else if(/dentro|explod|desmont|pecas|rolamento|rotor|eixo|motor/.test(q)&&(id<4||found<0)){
+      if(id>=4)id=1;
       view='assembly';answer='Separei os componentes. Selecione uma peça para ver a função dela.';
-    }else if(/parar|parada|consequencia|fluxo|caminho/.test(q)&&id<4){
+    }else if(/parar|parada|consequencia|fluxo|caminho/.test(q)&&(id<4||found<0)){
+      if(id>=4)id=1;
       trace=true;answer='Na hipótese de parada, o coletor perde a contribuição da '+assets[id].id+' de cerca de '+measure(id,3)+'. O traçado mostra o fluxo local antes da parada.';
     }else if(/mapa|visaogeral|plataforma/.test(q)){view='map';answer='O mapa mostra os oito pontos instrumentados deste exercício.'}
     else if(found>=0||/leitura|temperatura|vibracao|vazao|bomba|pressao|medicao/.test(q)){
@@ -166,11 +175,13 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     if(floor(pos.x,pos.z+dz)!=null)pos.z+=dz;
     pos.y=(floor(pos.x,pos.z)??pos.y-1.62)+1.62;
     $('hatch').hidden=zone<2||pos.x>-38.3||pos.z>20||pos.z<18;
-    if(door>33)door=Math.min(37,door+dt*2);
+    if(door>33&&door<37){
+      door=Math.min(37,door+dt*2);$('hatch').textContent=door===37?'Aberta':'Abrindo…';
+    }
     if(zone>=2)updateRoom(door,'4');
     camera.position.copy(pos);camera.rotation.set(pitch,-yaw,0,'YXZ');
   }
-  $('hatch').onclick=()=>{door=33.6;$('hatch').textContent='Aberta';$('hatch').disabled=true};
+  $('hatch').onclick=()=>{door=33.6;$('hatch').textContent='Abrindo…';$('hatch').disabled=true};
   const moveKey=e=>e.key.toLowerCase();
   addEventListener('keydown',e=>{
     if(ui.hidden)return;
@@ -207,7 +218,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     scene.fog=fog;
     hemi.intensity=(night?.53:1.75)*(cloudy?.78:1);
     sun.intensity=(night?.22:2.5)*(cloudy?.36:1);
-    updateSea(clock,night,light===0?0:1);updateFlare(clock);updateShips(clock,night);animateEquipment(clock,false);
+    updateSea(clock,night,light===0?0:1,0,0,[0,.95,.8][climate]);updateFlare(clock);updateShips(clock,night);animateEquipment(clock,false);
     updateOps(clock%60,4);
     if(climate===2&&!weather)weather=rain();
     if(weather){
@@ -229,7 +240,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     camera.updateMatrixWorld();
     assets.forEach((asset,i)=>{
       const pin=pins[i],cluster=mode==='map'&&i===1;
-      pin.hidden=mode==='assembly'||mode==='map'&&i<5&&!cluster||mode==='asset'&&i!==index;
+      pin.hidden=mode==='assembly'||mode==='map'&&i<5&&!cluster||mode==='asset';
       if(pin.hidden)return;
       const p=asset.point.clone(),d=p.distanceTo(camera.position);
       if(mode==='walk'&&(d>16||i>=5)){pin.hidden=true;return}
@@ -245,14 +256,15 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     if(!reduced.matches)clock+=dt;
     const w=innerWidth,h=innerHeight,rect=desk.getBoundingClientRect(),mobile=rect.width>w*.8;
     const walk=mode==='walk',area=walk||mobile?w:rect.left,top=mobile?rect.top:h;
-    const available=Math.max(100,top-(walk?0:85));
+    const inset=mobile&&mode!=='assembly'?108:75;
+    const available=Math.max(100,top-(walk?0:inset));
     camera.fov=walk?70:mode==='asset'?58:46;
-    camera.setViewOffset(w,h,(w-area)*.5,walk?0:(h-top-75)*.5,w,h);
+    camera.setViewOffset(w,h,(w-area)*.5,walk?0:(h-top-inset)*.5,w,h);
     if(mode==='assembly'){
       spread=reduced.matches?target:spread+clamp(target-spread,-dt*.72,dt*.72);
       $('spread').value=spread*100;$('assemble').textContent=target>.5?'Montar':'Separar';
       model.pose(spread,yaw,pitch);
-      camera.position.set(0,0,zoom*Math.max(4.4*h/available,(5.7+spread*6.7)*h/area));
+      camera.position.set(0,0,zoom*Math.max(4.4*h/available,(6.45+spread*7.75)*h/area));
       camera.lookAt(0,0,0);renderer.render(model.scene,camera);
     }else{
       if(walk)walkStep(dt);
@@ -262,7 +274,7 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
         const offset=map?V(0,193,132):a.eye.clone().sub(focus);
         const r=offset.length(),az=Math.atan2(offset.x,offset.z)+yaw;
         const el=clamp(Math.asin(offset.y/r)+pitch,map?.15:-1.18,1.52);
-        const fit=map?Math.max(1,h/area,h/available*.7):Math.max(1,h/area*.94,h/available*.63);
+        const fit=map?Math.max(1,h/area,h/available*.9):Math.max(1,h/area*.94,h/available*.63);
         if(!map&&index<5){
           camera.fov=2*Math.atan(Math.tan(.506)*fit)*180/Math.PI;camera.updateProjectionMatrix();
         }
@@ -295,8 +307,18 @@ function createHub({T,scene,camera,renderer,choose,$,reduced,updateOps,updateRoo
     },
     zoom(f){zoom=clamp(zoom*f,.44,mode==='asset'&&index<5?1.1:1.6)},
     pick(x,y){
-      if(mode!=='assembly')return;
       ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);
+      if(mode!=='assembly'){
+        let distance=mode==='walk'?16:Infinity,nearest=-1;
+        hitVolumes.forEach((box,i)=>{
+          const pt=ray.ray.intersectBox(box,V());
+          if(!pt)return;
+          const d=pt.distanceTo(camera.position);
+          if(d<distance){distance=d;nearest=i}
+        });
+        if(nearest>=0&&!(mode==='asset'&&nearest===index))open('asset',nearest);
+        return;
+      }
       const hit=ray.intersectObjects(model.parts,true)[0];
       if(hit)part(model.parts.indexOf(hit.object.parent));
     }

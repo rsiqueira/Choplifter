@@ -5,8 +5,8 @@ function createTwin({T,renderer,camera,scene,updateOps,choose,$,reduced}){
   const steps=[
     ['Anomalia mecânica suspeita','A vibração da P-202 subiu e o mancal aqueceu. O sensor detectou uma mudança, mas a causa ainda é desconhecida.','Comparar leituras'],
     ['Alerta confirmado','Sob a mesma carga, a bomba costumava operar a 1,8 mm/s e 54 °C. Uma segunda medição confirma a alteração. A operação abre a ordem de serviço 042.','Solicitar inspeção'],
-    ['Liberação para inspeção','Após a parada simulada da P-202, confira os registros da equipe autorizada. Este exercício não concede uma liberação real.','Inspecionar rolamento'],
-    ['Dano no rolamento','A equipe encontra uma região escurecida no anel externo. O eixo e o alojamento estão íntegros. Identifique a peça antes de simular a troca.','Simular troca'],
+    ['Liberação para inspeção','Após a parada simulada da P-202, confira os registros da equipe autorizada. Este exercício não concede uma liberação real.','Inspecionar conjunto'],
+    ['Inspeção da peça','A equipe encontra uma região escurecida no anel externo. O eixo e o alojamento estão íntegros. Identifique a peça antes de simular a troca.','Simular troca'],
     ['Troca do rolamento','A equipe substitui o rolamento completo, verifica lubrificação e alinhamento e recompõe as proteções. O teste depende da liberação da operação.','Ver teste autorizado'],
     ['Teste após o reparo','Após estabilização sob a mesma carga, a vibração e a temperatura voltaram à faixa habitual. A equipe confirma a recuperação e registra as leituras.','Encerrar ocorrência'],
     ['Ocorrência encerrada','OS 042 • A P-202 voltou ao serviço. A vibração caiu de 7,6 para 1,8 mm/s e a temperatura de 78 para 54 °C. A equipe programou uma nova medição para acompanhar o reparo.','Voltar ao início']

@@ -1,6 +1,6 @@
 // Procedural water and sky. Both use the same solar direction and horizon.
 function buildSea(T,group){
-  const time={value:0},dusk={value:0},evening={value:1},late={value:0},dark={value:0};
+  const haze={value:0},time={value:0},dusk={value:0},evening={value:1},late={value:0},dark={value:0};
   const vertexShader=`
     varying vec3 pos;
     void main(){
@@ -10,7 +10,7 @@ function buildSea(T,group){
   const common=`
     varying vec3 pos;
     uniform float t;
-    uniform float dusk,evening,late,dark;
+    uniform float dusk,evening,late,dark,haze;
     #define solar vec3(.675,.067-.3*dusk+.26*(1.-evening),-.735)
     float hash(vec2 uv){
       vec3 p=fract(vec3(uv.xyx)*.1031);
@@ -38,7 +38,7 @@ function buildSea(T,group){
     }
   `;
   function surface(geo,fragment,side){
-    const mat=new T.ShaderMaterial({vertexShader,uniforms:{t:time,dusk,evening,late,dark},side,
+    const mat=new T.ShaderMaterial({vertexShader,uniforms:{t:time,dusk,evening,late,dark,haze},side,
       fragmentShader:common+fragment});
     const mesh=new T.Mesh(geo,mat);group.add(mesh);return mesh;
   }
@@ -83,6 +83,11 @@ function buildSea(T,group){
         vec3 rock=mix(vec3(.25,.39,.49),vec3(.38,.29,.35),evening);
         c=mix(c,rock,.40*ridge.b*(1.-dusk)*cover.x);
         c=mix(c,rock*.74,.46*ridge.b*(1.-dusk)*cover.y);
+      }
+      if(haze>0.){
+        vec3 grey=mix(vec3(.61,.68,.74),vec3(.047,.084,.14),dusk);
+        float clouds=smoothstep(.0,.38,h)*(.29+n*.59);
+        c=mix(c,grey*(1.-clouds*mix(.72,.4,dusk)),haze);
       }
       gl_FragColor=vec4(c,1.);
     }`,T.BackSide);
@@ -175,6 +180,10 @@ function buildSea(T,group){
         night+=vec3(.12,.24,.28)*(1.-smoothstep(0.,3.,shore))*w;
         c=mix(c,night,pow(dusk,.74));
       }
+      if(haze>0.){
+        vec3 grey=mix(vec3(.61,.68,.74),vec3(.047,.084,.14),dusk);
+        c=mix(c,grey,haze*smoothstep(45.,430.,d));
+      }
       gl_FragColor=vec4(c,1.);
     }`,T.FrontSide);
   // Populate depth with opaque models first. Hidden fragments can skip the
@@ -184,7 +193,7 @@ function buildSea(T,group){
   sky.renderOrder=2;
   water.rotation.x=-Math.PI/2;
   const lights=nightLighting(T,group);
-  return (seconds,night=0,sunset=1,deepening=0,blackout=0)=>{dark.value=blackout;late.value=deepening;time.value=seconds;evening.value=sunset;dusk.value=night;lights(seconds,night)};
+  return (seconds,night=0,sunset=1,deepening=0,blackout=0,overcast=0)=>{haze.value=overcast;dark.value=blackout;late.value=deepening;time.value=seconds;evening.value=sunset;dusk.value=night;lights(seconds,night)};
 }
 
 // Integrate a wind-driven gas jet from the burner lip, without a billboard.
