@@ -98,7 +98,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     for(let i=0;i<20;i++)frame(tick+=80);
     if(idle||shadow.map||cam.position.z===z)throw Error('Work queued under load or camera stopped');
     const receiver=world.children.flatMap(o=>o.children).find(o=>o.isInstancedMesh&&o.visible&&o.geometry.type==='BoxGeometry');
-    for(let i=0;i<2000;i++){
+    const deadline=performance.now()+120000;
+    while(performance.now()<deadline){
       if(render.shadowMap.needsUpdate)render.render=draw;
       frame(tick+=17);
       if(idle){
@@ -127,6 +128,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.ok(!await p.isVisible('#fps'));
   await p.keyboard.press('?');
   assert.ok(await p.isVisible('#fps'));
+  const timer=await p.textContent('#fpsTime');
+  assert.match(timer,/^Tempo total \d+:\d{2},\d · Sombras \d+:\d{2},\d$/);
+  console.log(timer);
+  await p.keyboard.press('?');
+  await p.waitForTimeout(120);
+  await p.keyboard.press('?');
+  const reopened=await p.textContent('#fpsTime');
+  assert.notEqual(reopened,timer);
+  assert.equal(reopened.split(' · ')[1],timer.split(' · ')[1]);
   const count=await p.evaluate(()=>{
     const before=render.info.render.frame;
     frame(start+9516);frame(start+9532);

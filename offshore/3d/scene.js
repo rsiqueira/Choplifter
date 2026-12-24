@@ -12,6 +12,20 @@ catch(e){$('starting').hidden=true;$('error').hidden=false;for(const id of ['twi
 // Count presented scene updates, not RAF callbacks or individual CCTV passes.
 const fps=$('fps'),fpsStats=$('fpsStats');
 const info=renderer.info;
+const fpsTime=$('fpsTime');
+let lastTenth=-1,shadowTenth,waitingForShadows=!!poster;
+function formatTenths(t){
+  const pad=n=>String(n).padStart(2,'0');
+  return pad(Math.floor(t/600))+':'+pad(Math.floor(t/10)%60)+(english?'.':',')+t%10;
+}
+function updateTimer(){
+  // Navigation time includes loading and continues while the panel is hidden.
+  const tenth=Math.floor(performance.now()/100);
+  if(tenth===lastTenth)return;
+  lastTenth=tenth;
+  const shadows=shadowTenth!=null?formatTenths(shadowTenth):waitingForShadows?'…':'';
+  fpsTime.textContent=tr('Tempo total')+' '+formatTenths(tenth)+(shadows?' · '+tr('Sombras')+' '+shadows:'');
+}
 let sampleStart,frames,renderId,lastTick,peak,peakUntil,lastTextures,lastPrograms,lastStats;
 function resetFPS(){
   info.reset();
@@ -19,6 +33,7 @@ function resetFPS(){
   lastTick=peak=peakUntil=0;lastStats='';
   lastTextures=info.memory.textures;lastPrograms=info.programs.length;
   fpsStats.textContent='… FPS';
+  updateTimer();
 }
 function toggleFPS(){
   fps.hidden=!fps.hidden;
@@ -35,6 +50,7 @@ addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(!fps.hidden)resetFPS()});
 function sampleFPS(now){
   if(fps.hidden)return;
+  updateTimer();
   const {frame,calls,triangles}=info.render;
   const textures=info.memory.textures,programs=info.programs.length;
   const stats=()=>calls+tr(' chamadas · ')+Math.round(triangles/1000)+tr(' mil triângulos');
@@ -963,6 +979,7 @@ const twin=createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
   if(view||id!=='water'||reduced.matches)finishDeck();
   previewPrograms.length=0;
+  if(id!=='water')waitingForShadows=false;
   openingDetail?.finish();
   openingDetail=null;
   const fromTwin=hubView();
@@ -1176,6 +1193,7 @@ if(reveal<1){
       if(window.requestIdleCallback)requestIdleCallback(prepare);
       else setTimeout(prepare,0);
     },
+    get complete(){return jobs.length===0},
     afterRender(){
       if(baking){baking=false;ready()}
     },
@@ -1240,6 +1258,13 @@ function draw(now){
   if(cover)interior.visible=reveal===1&&(camera.position.y<50||camera.position.distanceToSquared(bridgeCenter)<2500);
   renderer.render(scene,camera);
   openingDetail?.afterRender();
+  // Count the first cover frame drawn with shadow receivers enabled, not
+  // the earlier depth pass that only fills the GPU shadow map.
+  if(waitingForShadows&&cover&&sun.shadow.map&&(!openingDetail||openingDetail.complete)){
+    shadowTenth=Math.floor(performance.now()/100);
+    waitingForShadows=false;
+    lastTenth=-1;
+  }
   dirty=false;$('error').hidden=true;
 }
 if(poster){

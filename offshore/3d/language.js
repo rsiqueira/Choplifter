@@ -433,6 +433,8 @@ const englishText={
   "mil triângulos": "k triangles",
   "recuo": "pullback",
   "Pico": "Peak",
+  "Tempo total": "Elapsed",
+  "Sombras": "Shadows",
   "texturas ·": "textures ·",
   "CARGA      VENTO": "LOAD       WIND",
   "2,4 t": "2.4 t",
