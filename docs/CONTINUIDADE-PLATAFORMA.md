@@ -36,6 +36,31 @@ A RIG 02 é uma semissubmersível fictícia. Mistura referências de unidades di
 
 Essas são lacunas em relação às referências e ideias, sem compromisso de construir tudo. A sala de treinamento com público foi excluída do passeio por escolha estética. O modo Treinamento continua importante. O histórico menciona “7 itens” sem a lista correspondente. Não inventar quais eram.
 
+### Sugestões adicionais após a revisão das fotos e vídeos
+
+Ideias para avaliar com Rodrigo. Algumas ampliam modelos existentes. As referências visuais estão no catálogo `docs/plataformas.html`. Os movimentos de câmera, personagens e modos de visualização abaixo são propostas criativas.
+
+**Primeira sugestão para o passeio — Avenida Brasil.** Inspirada na passarela da P-77, seria uma passagem industrial longa e coberta, com faixa verde, setas brancas, marcações amarelas, luminárias e tubulações suspensas. A câmera passaria à altura dos olhos. Dois trabalhadores de macacão laranja viriam em sentido contrário para dar escala. Pelas laterais, o mar e a luz do sol entre as vigas, com sombras compridas atravessando o piso.
+
+| Outras cenas e detalhes | O que mostrar |
+|---|---|
+| Sistema de ancoragem | Correntes de elos gigantes sobre guias amarelas junto ao costado, desaparecendo nas profundezas. |
+| Corredor de válvulas | Fileiras de volantes, instrumentos, etiquetas e tubos identificados, com iluminação alinhada no teto. |
+| Bandejas de cabos | Feixes paralelos junto às paredes, curvas de 90° e descidas entre níveis. |
+| Estação de abastecimento do helicóptero | Armário JET A-1 visto junto ao helideque, complementado por mangueiras enroladas e instrumentos. |
+| Passarela circular do guindaste | Plataforma de manutenção em volta do pedestal, com escadas, guarda-corpos, painéis e cabos. |
+| Comunicação externa | Duas cornetas em direções diferentes, caixas elétricas, sinalizadores e cabos aparentes. |
+| Laboratório de petróleo | Bancadas, vidrarias, amostras de várias tonalidades e instrumentos de análise para continuar a cena da coleta. |
+| Sala de música | Trabalhadores tocando juntos na folga, com os instrumentos das imagens 07–10. |
+
+**Experiência educativa independente — Da rocha à plataforma.** Depois do encontro com o ROV, acompanhar um duto na descida até a luz natural desaparecer. Os faróis revelam os equipamentos e as linhas no leito marinho. Passar para um corte geológico ilustrativo através das camadas de rocha e sal até o reservatório. Ampliar os poros conectados da rocha, mostrar o petróleo entre eles e acompanhar o percurso de volta à plataforma. Sinalizar a mudança de escala e distinguir o corte didático de um poço real.
+
+**Três demonstrações de Digital Twin para outras indústrias**
+
+- **Inspeção por drone** — aproveitar o drone existente para percorrer a estrutura e destacar uma região com corrosão simulada.
+- **Visão térmica** — alternar a visualização das bombas para um mapa de temperaturas simulado e localizar o componente superaquecido.
+- **Visão de raio X** — tornar a estrutura semitransparente e animar o fluxo dos fluidos pelas tubulações.
+
 ## Abertura e performance
 
 1. A capa começa com oceano e céu em WebGL, com continente distante. A câmera recua e sobe para revelar a plataforma, depois orbita devagar em sentido anti-horário. O recuo dura cerca de 6,4 s após a preparação inicial. Não confundir isso com o tempo desde a navegação. O dourado de abertura e o mar diurno do passeio usam o mesmo sistema sob iluminações diferentes.
