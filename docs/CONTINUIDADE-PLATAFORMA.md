@@ -2,6 +2,8 @@
 
 Registro de 23/12/2026. Base de código inspecionada em `23e47b7`, branch `main`. Este documento resume o histórico disponível e o código local. A publicação e a aparência de cada cena em cada dispositivo precisam de verificação própria. As imagens antigas registram momentos do desenvolvimento.
 
+**Leia também** [Memória das fotos e vídeos](MEMORIA-REFERENCIAS-RIG02.md) para recuperar as 12 missões sugeridas, comentários técnicos, números ilustrativos e imagens anteriores. O arquivo inclui o caminho da conversa ilustrada local.
+
 ## Leia primeiro
 
 Rodrigo Siqueira quer uma apresentação comercial que dê vontade de explorar. A mesma plataforma mostra um passeio cinematográfico em 3D de verdade, exploração livre, Digital Twin, aplicações de IA e treinamento. O público inclui arquitetos, estúdios de modelagem e clientes de outras indústrias. O argumento comercial é que o estúdio pode oferecer também a integração do modelo com dados, simulação, assistência e treinamento com Astra. Usar linguagem acessível e começar pela experiência visual.
@@ -34,7 +36,7 @@ A RIG 02 é uma semissubmersível fictícia. Mistura referências de unidades di
 - Embarque e lançamento completos da baleeira, visita a todos os compartimentos e reprodução integral de uma plataforma específica. A baleeira já tem interior visível.
 - Integrações com sensores reais, APIs industriais, IA conectada e ordem de serviço externa. São possibilidades de produto.
 
-Essas são lacunas em relação às referências e ideias, sem compromisso de construir tudo. A sala de treinamento com público foi excluída do passeio por escolha estética. O modo Treinamento continua importante. O histórico menciona “7 itens” sem a lista correspondente. Não inventar quais eram.
+Essas são lacunas em relação às referências e ideias, sem compromisso de construir tudo. A sala de treinamento com público foi excluída do passeio por escolha estética. O modo Treinamento continua importante. Os sete itens recuperados são telemetria clicável, vista explodida, assistente com câmera, mapa de saúde, treinamento avaliado, exploração em primeira pessoa e clima.
 
 ### Sugestões adicionais após a revisão das fotos e vídeos
 
@@ -111,7 +113,7 @@ Os dez destaques pedidos estão representados no passeio — guindaste, baleeira
 
 ## Imagens enviadas e fontes
 
-Foram preservados os 38 anexos identificáveis deste trecho, 36 imagens distintas. Os pares 32/33 e 36/37 são idênticos byte a byte. Cópias locais no dragon, fora do Git e da publicação. Em outra máquina, transferir a pasta à parte se precisar dos pixels. O sufixo retém o identificador do arquivo original.
+A coleção completa tem 98 ocorrências e 95 imagens distintas. As primeiras 60 aparecem no [índice A01–A60](MEMORIA-REFERENCIAS-RIG02.md). Abaixo estão os 38 anexos finais, 36 imagens distintas. Os pares 32/33 e 36/37 são idênticos byte a byte. Cópias locais no dragon, fora do Git e da publicação. Em outra máquina, transferir a pasta à parte se precisar dos pixels. O sufixo retém o identificador do arquivo original.
 
 ```
 /home/rodrigo/projects/pessoal/choplifter/previas/referencias/conversa-rig02/
@@ -119,7 +121,7 @@ Foram preservados os 38 anexos identificáveis deste trecho, 36 imagens distinta
 
 Há também um catálogo anterior em `docs/plataformas.html`, com notas de outras conversas e vídeos, inclusive referências de helicóptero, P-51, P-70 e P-77. Renders de desenvolvimento ficam em `previas/passeio/` na pasta de trabalho. Não confundir esses renders com anexos de Rodrigo.
 
-Antes da primeira imagem identificável, Rodrigo transcreveu “Falha de comunicação com o host”, “Defeito no Driver de comunicação” e “Defeito Posição 2J1B 00 Canal 2” do sumário de alarmes. Último código incerto. Não há arquivo separado identificado para essa primeira menção.
+Na captura recuperada A60-S9pir4.png, Rodrigo transcreveu “Falha de comunicação com o host”, “Defeito no Driver de comunicação” e “Defeito Posição 2J1B 00 Canal 2” do sumário de alarmes. Último código incerto.
 
 ### 01 a 21 · Referências reais do passeio do Manual do Mundo
 
