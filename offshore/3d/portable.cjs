@@ -5,6 +5,7 @@ const asset=name=>'data:image/'+path.extname(name).slice(1)+';base64,'+fs.readFi
 const page=read('index.html')
   .replace(/<a href="\.\.\/index\.html">.*?<\/a>/,'')
   .replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>\n'+read(file)+'\n</script>')
+  .replace("'tank.mp3'",()=>"'data:audio/mpeg;base64,"+fs.readFileSync(path.join(__dirname,'tank.mp3')).toString('base64')+"'")
   .replace('</html>',()=>'<!--\n'+read('vendor/LICENSE')+'\n-->\n</html>');
 const tour=process.argv.includes('--tour');
 const cover=process.argv.includes('--cover');

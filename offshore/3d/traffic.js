@@ -28,7 +28,13 @@ function shipping({T,sea,immersion,sunBlockers,shipPad,paint:coatings,prim,box,c
         const a=[[0,-3,p],[s*w*.88,-3,p+rise],[s*w*.96,h*.22,p+rise*.7],
           [s*w,h*.33,p+rise*.45],[s*w,y-.25,p],[s*w,y,p],[0,y,p]];
         if(prev){
-          [ink,0x722829,0x972d25,paint,paint,deck].forEach((c,k)=>quad(prev[k],a[k],a[k+1],prev[k+1],c));
+          [ink,0x722829,0x972d25,paint,paint,deck].forEach((c,k)=>{
+            if(big&&s===1&&k===5&&(i===40||i===41)){
+              // Split the two deck strips around the hatch.
+              for(const [left,right] of [[w,13.75],[9.25,0]])
+                quad([left,h,prev[5][2]],[left,h,p],[right,h,p],[right,h,prev[5][2]],c);
+            }else quad(prev[k],a[k],a[k+1],prev[k+1],c);
+          });
           for(const dy of [.5,1.06])bar(ivory,[prev[5][0],prev[5][1]+dy,prev[5][2]],[w*s,y+dy,p],.075);
         }
         if(i%(big?1:2)===0)bar(ivory,a[5],[w*s,y+1.06,p],.085);
@@ -371,8 +377,10 @@ function shipping({T,sea,immersion,sunBlockers,shipPad,paint:coatings,prim,box,c
     path.updateArcLengths();
     return path.getLength();
   }
+  const wash=cargoTank(T,ships[0]);
   const initialLength=layout(148,0);
   return (t,night=0,touring=false,tourSeconds=0)=>{
+    wash(tourSeconds);
     cabinWindows.count=cabinWindows.instanceMatrix.count-(tourSeconds>=540?1:0);
     glow.opacity=night;glow.visible=night>0;
     ships.forEach((m,i)=>{m.position.y=.27*Math.sin(t*.73+i);m.rotation.z=.009*Math.sin(t*.57+i)});

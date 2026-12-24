@@ -52,7 +52,13 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     [292,184,32,-138,-1210,-24,47],[296,182,24,-139,-1205,-9,53],
     [300,186,23,-138,-1201,4,63],
     [306,201,26,-126,-1202,4,63],
-    [316,248,30,-91,-1190,3,59],[326,283,35,-75,-1185,2,55],
+    [310,233,31,-64,-1235,-12,60],[313,254,23,-22,-1251,-40,69],
+    [315,256.5,15,-11.5,-1260,-80,80],[316,256.5,11.7,-11.5,-1260,-49,86],
+    [318,256.2,8.7,-12.8,-1262,-15,78],[320,255,7.4,-13.7,-1254,-7,74],
+    [323,253,6.4,-11,-1234,-6,69],[325,254,7,-9.5,-1278,5,70],
+    [327,256.5,9,-11.5,-1260,-21,84],[328.5,256.5,12,-11.5,-1260,-56,86],
+    [330,256.5,17,-11.5,-1260,-69,78],[332,263,29,-23,-1230,-28,61],
+    [334,265,45,-30,-1196,-4,53],
     [336,258,58,-17,-1174,-3,49],[346,222,74,64,-1154,-8,45],
     [356,157,81,141,-1128,-11,48],[366,72,83,176,-1103,-13,48],
     [376,-21,79,174,-1075,-14,48],[386,-98,75,127,-1044,-15,54],
@@ -176,10 +182,13 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
   let toothRate=0,feedsReady=!!monitors;
   let active=false,running=false,time=0,t=0,last=null,changed=true,audio,muted=false;
   const tankerHold=2.25;
+  const washSound=new Audio('tank.mp3');
+  washSound.preload='none';
   function ambience(){
     if(!audio&&!muted&&running&&window.AudioContext){
       const ctx=new AudioContext(),src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
       const master=ctx.createGain();
+      ctx.createMediaElementSource(washSound).connect(master);
       master.gain.value=0;master.connect(ctx.destination);
       src.buffer=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
       const a=src.buffer.getChannelData(0);
@@ -204,6 +213,11 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     volume.setTargetAtTime(running&&!muted?fade:0,now,.015);
     if(running&&!muted)volume.setTargetAtTime(0,now+.25,.035);
     const audible=running&&!muted;
+    const offset=time-314;
+    if(audible&&offset>=0&&offset<16){
+      if(Math.abs(washSound.currentTime-offset)>.32)washSound.currentTime=offset;
+      if(washSound.paused)washSound.play().catch(()=>{});
+    }else if(!washSound.paused)washSound.pause();
     audio.supplyHorn(audible?t-130:-1);
     const sinceHorn=t-183,repeatAfter=tankerHold+2;
     audio.tankerHorn(!audible?-1:sinceHorn<repeatAfter?sinceHorn:sinceHorn-repeatAfter);
@@ -217,7 +231,7 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     const splash=Math.exp(-Math.min(Math.abs(t-99),Math.abs(t-123))*3);
     filter.frequency.setTargetAtTime((inside?360:wet?170:210+65*Math.sin(t*.83))+splash*1800,ctx.currentTime,.09);
     // Fade only the surface wash as the camera climbs above the decks.
-    const seaLevel=.11*(1-.43*T.MathUtils.smoothstep(camera.position.y,50,94));
+    const seaLevel=.11*(1-.95*T.MathUtils.smoothstep(time,314,316)*(1-T.MathUtils.smoothstep(time,328,330)))*(1-.43*T.MathUtils.smoothstep(camera.position.y,50,94));
     audio.surf(t,audible&&!inside&&!wet?seaLevel:0);
     const ambient=inside?.055:wet?.22:seaLevel*.52;
     gain.gain.setTargetAtTime(audible?ambient+.18*splash:0,ctx.currentTime,.08);
@@ -287,7 +301,7 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
     [163,tr('Içamento')],[183,tr('Carretel de proa')],[193,tr('Transferência de óleo · 90 m')],
     [209,tr('Embarcações')],[226,tr('Entardecer')],[232,'Flare'],[247,tr('Rig 02 à noite')],[260,tr('Decolagem')],[268,tr('Voo noturno')],
     [286,tr('Pouso no navio')],[296,tr('Rig 02 ao fundo')],
-    [326,tr('Entre os navios')],[350,tr('Guindaste à noite')],[381,tr('Vista do heliponto')],
+    [314,tr('Lavagem do tanque')],[331,tr('Entre os navios')],[350,tr('Guindaste à noite')],[381,tr('Vista do heliponto')],
     [416,tr('Volta noturna')],[486,tr('Panorama entre os navios')]];
   return {
     zoom(factor){
@@ -355,7 +369,7 @@ function createTour({T,sunBlockers,monitors,renderer,camera,scene,sea,immersion,
       camera.rotation.y+=pan;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+tilt,-1.53,1.53);
       const overview=map?.group.visible;
-      if(!overview&&dolly){
+      if(!overview&&dolly&&(time<311||time>332)){
         // Small steps indoors, longer travel for the wide aerial shots.
         const wide=Math.max(T.MathUtils.smoothstep(t,260,290),
           .52*T.MathUtils.smoothstep(y,48,95),.48*(1-T.MathUtils.smoothstep(t,0,9)));

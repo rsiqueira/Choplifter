@@ -58,6 +58,8 @@ const englishText={
   "Navios": "Ships",
   "Noite": "Night",
   "Decolagem": "Takeoff",
+  "Tanque": "Tank",
+  "Lavagem do tanque": "Tank washing",
   "Navio": "Ship",
   "Alternar vista do trajeto (T)": "Toggle path view (T)",
   "Ver trajeto": "View path",

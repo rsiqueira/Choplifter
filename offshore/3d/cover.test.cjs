@@ -10,7 +10,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     const p=await browser.newPage({viewport:{width:1040,height:640}}),errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-    await p.addInitScript(()=>{window.requestAnimationFrame=fn=>{window.frame=fn;return 1}});
+    await p.addInitScript(()=>{
+      const NativeAudio=window.Audio;
+      window.Audio=class extends NativeAudio{
+        constructor(src){super(src);if(src?.startsWith('data:audio/mpeg'))window.wash=this}
+      };
+      window.requestAnimationFrame=fn=>{window.frame=fn;return 1}});
     await p.goto(process.argv[2]||require('node:url').pathToFileURL(file).href,{timeout:90000});
     const step=()=>p.evaluate(()=>window.frame(window.testTime=(window.testTime||0)+80));
     await p.waitForFunction(()=>window.frame!=null,null,{polling:50});
@@ -30,6 +35,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     await p.evaluate(()=>{const s=document.getElementById('seek');s.value=30;s.oninput()});
     await step();
     if(process.env.PREVIEW)await p.screenshot({path:'monitores.png'});
+    await p.click('[data-at="310"]');await step();
+    assert.equal(+await p.inputValue('#seek'),310);
+    await p.evaluate(()=>{const s=document.getElementById('seek');s.value=320;s.oninput()});
+    await step();
+    assert.equal(await p.textContent('#chapter'),'Lavagem do tanque');
+    await p.click('#play');
+    await p.waitForFunction(()=>window.wash?.currentTime>=6&&!window.wash.paused&&window.wash.readyState>=2,null,{polling:50});
+    await p.evaluate(()=>document.getElementById('sound').click());assert.ok(await p.evaluate(()=>wash.paused));
+    await p.evaluate(()=>document.getElementById('sound').click());await p.click('#play');assert.ok(await p.evaluate(()=>wash.paused));
     // Observe the real camera on return to the sunset cover.
     await p.evaluate(()=>{
       window.orbit=[];
