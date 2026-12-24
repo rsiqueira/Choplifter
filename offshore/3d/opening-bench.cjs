@@ -7,12 +7,12 @@ const file=path.join(dir,'index.html');
 require('child_process').execFileSync(process.execPath,[__dirname+'/portable.cjs','--cover',file]);
 const source=fs.readFileSync(file,'utf8');
 function variant(mode){
-  const sea=mode==='sea'||mode==='full';
+  const sea=mode==='sea'||mode==='full'||mode==='orbit';
   const minimal=mode==='reference'||mode==='sea';
   const timing=`
     if(!window.framesAt){window.framesAt=[];seaTick=0;openingSeconds=0}
     window.framesAt.push(performance.now());
-    now=100*window.framesAt.length;`;
+    now=100*Math.min(65,framesAt.length)+Math.max(0,framesAt.at(-1)-(framesAt[64]??framesAt.at(-1)));`;
   let html=sea?source:source.replace('const updateSea=buildSea(T,sea);','const updateSea=()=>{};');
   if(['rig','ships','other','basic','noFlare'].includes(mode)){
     html=html.replace('  if(cover)interior.visible=',`
@@ -64,8 +64,14 @@ function variant(mode){
     const p=await browser.newPage({viewport:{width:640,height:360}});
     p.on('pageerror',console.error);p.on('console',m=>{if(m.type()==='log')console.log(m.text())});
     await p.goto(require('url').pathToFileURL(file).href);
-    await p.waitForFunction(()=>window.framesAt?.length>=65,null,{timeout:120000});
-    console.log(mode,await p.evaluate(()=>{
+    const n=mode==='orbit'?193:65;
+    await p.waitForFunction(n=>window.framesAt?.length>=n,n,{timeout:300000});
+    if(mode==='orbit')console.log('orbit',await p.evaluate(()=>{
+      const spans=framesAt.slice(65,193).map((t,i)=>t-framesAt[i+64]).sort((a,b)=>a-b);
+      return JSON.stringify({median:Math.round(spans[63]),p95:Math.round(spans[121]),
+        max:Math.round(spans[127]),over150:spans.filter(d=>d>150).length});
+    }));
+    console.log(mode==='orbit'?'flight':mode,await p.evaluate(()=>{
       const spans=framesAt.slice(1,65).map((t,i)=>t-framesAt[i]).sort((a,b)=>a-b);
       return JSON.stringify({start:Math.round(framesAt[0]),median:Math.round(spans[31]),
         p95:Math.round(spans[60]),max:Math.round(spans[63]),over150:spans.filter(d=>d>150).length});

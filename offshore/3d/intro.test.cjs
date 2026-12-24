@@ -86,19 +86,40 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.ok(shaderCounts[4]-shaderCounts[2]<=2,'Avoid a shader burst during reveal');
   console.log('Textures during pullback',textureCounts);
   assert.ok(textureCounts[4]===textureCounts[0],'Avoid texture uploads at the helipad');
-  const restored=await p.evaluate(()=>{
+  const restored=await p.evaluate(async()=>{
     const draw=render.render;
     render.render=()=>{};
-    for(let i=0;i<220;i++)frame(start+9600+i*17);
+    let tick=start+9600;
+    // Simulate a busy display, then idle slots. Verify that the camera
+    // continues even while the browser gives the queue no budget.
+    let idle;
+    window.requestIdleCallback=fn=>{idle=fn};
+    const z=cam.position.z;
+    for(let i=0;i<20;i++)frame(tick+=80);
+    if(idle||shadow.map||cam.position.z===z)throw Error('Work queued under load or camera stopped');
+    const receiver=world.children.flatMap(o=>o.children).find(o=>o.isInstancedMesh&&o.visible&&o.geometry.type==='BoxGeometry');
+    for(let i=0;i<2000;i++){
+      if(render.shadowMap.needsUpdate)render.render=draw;
+      frame(tick+=17);
+      if(idle){
+        const fn=idle;idle=null;
+        fn({timeRemaining:()=>8});
+      }
+      if(shadow.map){
+        render.render=()=>{};
+        if(receiver.receiveShadow)break;
+      }
+      await new Promise(resolve=>setTimeout(resolve,4));
+    }
     render.render=draw;
-    window.start+=4000;
+    window.start=tick-9384;
     frame(start+9400);
     let mapped=0,reflective=0;
     world.traverseVisible(o=>{
       if(o.material?.map)mapped++;
       if(o.material?.envMap)reflective++;
     });
-    return [mapped,reflective,!!shadow.map];
+    return [mapped,reflective,!!shadow.map&&receiver.receiveShadow&&!render.getRenderTarget()];
   });
   console.log('Orbit maps, reflections, shadows',restored);
   assert.ok(restored[0]>10&&restored[1]>0&&restored[2]);

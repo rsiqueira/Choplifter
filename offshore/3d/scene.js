@@ -963,7 +963,8 @@ const twin=createTwin({T,hub,renderer,camera,scene,updateOps,choose,$,reduced});
 function choose(id){
   if(view||id!=='water'||reduced.matches)finishDeck();
   previewPrograms.length=0;
-  while(refine.length)refine.shift()();
+  openingDetail?.finish();
+  openingDetail=null;
   const fromTwin=hubView();
   if(hubView())hub.stop();
   if(view==='training')twin.stop();
@@ -1035,7 +1036,8 @@ canvas.onwheel=e=>{
   else range=clamp(range*factor,craft?6:20,440);
   dirty=true;
 };
-const refine=[],previewPrograms=[];
+const previewPrograms=[];
+let openingDetail=null;
 const autoplay=$('tour').disabled||document.documentElement.hasAttribute('data-tour')||location.hash==='#passeio';
 navigate(document.querySelector('nav button:disabled,#explore:disabled')?.id||(autoplay?'tour':'water'));
 if(autoplay){tourFrames=1;document.body.classList.add('cinema')}
@@ -1083,23 +1085,115 @@ if(reveal<1){
     const key=[m.type,m.side,m.transparent,m.vertexColors,!!mesh.isInstancedMesh,!!mesh.instanceColor].join('|');
     if(!variants.has(key)){variants.add(key);previewPrograms.push(mesh)}
   });
-  // Restore a single finish or texture per orbit frame. Changing modes
-  // drains the same queue before any tour or interaction can draw.
-  refine.push(finishDeck,()=>{
-    for(const [mesh,g] of cylinders){
-      mesh.geometry=g;
-      mesh.boundingSphere=null;
+  // Do not change a live material just to ask Three for its program.
+  // Prepare the variant on an existing representative and restore the
+  // preview before returning to the event loop.
+  const programs=new Set(),jobs=[];
+  const gl=renderer.getContext();
+  let fence=null,busy=false,closed=false,stable=0,scheduled=false;
+  const startJob=(prepare,apply)=>jobs.push({prepare,apply});
+  const parallel=renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile');
+  function compile(mesh,m){
+    const preview=mesh.material;
+    mesh.material=m;
+    try{
+      if(parallel)return renderer.compileAsync(mesh,camera,scene);
+      renderer.compile(mesh,camera,scene);
+    }finally{mesh.material=preview}
+  }
+  startJob(finishDeck);
+  const reflections=new Map();
+  for(const batch of finishes.values())for(const [,m] of batch){
+    if(m.envMap?.mapping!==T.EquirectangularReflectionMapping)continue;
+    if(!reflections.has(m.envMap))reflections.set(m.envMap,new Set());
+    reflections.get(m.envMap).add(m);
+  }
+  function prepareBatch(batch){
+    const [mesh,m]=batch[0];
+    const key=[m.type,m.customProgramCacheKey(),m.side,m.transparent,m.vertexColors,
+      !!m.map,!!m.envMap,!!m.alphaTest,!!mesh.isInstancedMesh,!!mesh.instanceColor].join('|');
+    if(!programs.has(key)){
+      programs.add(key);
+      startJob(()=>compile(mesh,m));
     }
-    pipes.dispose();rails.dispose();
+    const apply=()=>{for(const [obj,original] of batch)obj.material=original};
+    startJob(m.map?.image?.width?()=>renderer.initTexture(m.map):null,apply);
+  }
+  for(const batch of finishes.values())if(!batch[0][1].envMap)prepareBatch(batch);
+  for(const [source,materials] of reflections)startJob(()=>{
+    const generator=new T.PMREMGenerator(renderer);
+    const target=generator.fromEquirectangular(source);
+    for(const m of materials){m.envMap=target.texture;m.needsUpdate=true}
+    generator.dispose();
   });
-  for(const batch of finishes.values())refine.push(()=>{
-    for(const [mesh,m] of batch)mesh.material=m;
-  });
-  refine.push(()=>{
-    for(const mesh of receivers)mesh.receiveShadow=true;
+  for(const batch of finishes.values())if(batch[0][1].envMap)prepareBatch(batch);
+  // Bake the static shadow once while receivers still use unshadowed light.
+  // Three needs an active render state for its depth pass. Arm it for
+  // the next scene render and fence the result after that render.
+  let baking=false;
+  startJob(()=>{
     renderer.shadowMap.needsUpdate=true;
-    for(const m of new Set(simple.values()))m.dispose();
-  });
+    baking=true;
+  },()=>{for(const mesh of receivers)mesh.receiveShadow=true});
+  function clearFence(){
+    if(fence)gl.deleteSync(fence);
+    fence=null;
+  }
+  function ready(){
+    if(closed)return;
+    if(gl.fenceSync){
+      fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      gl.flush();
+    }
+    busy=false;
+  }
+  function prepare(deadline){
+    scheduled=false;
+    if(closed||stable<3||deadline&&deadline.timeRemaining()<2)return;
+    const job=jobs[0];
+    busy=true;
+    job.started=true;
+    try{
+      const result=job.prepare?.();
+      if(baking)return;
+      if(result?.then)result.then(ready,e=>{console.warn(e);ready()});
+      else ready();
+    }catch(e){console.warn(e);ready()}
+  }
+  openingDetail={
+    step(dt){
+      // Only add work after consecutive smooth frames. A slow device can
+      // keep the preview indefinitely without stopping the camera.
+      stable=dt>0&&dt<42?stable+1:0;
+      if(!jobs.length||busy||scheduled||stable<3)return;
+      if(jobs[0].started){
+        if(fence&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return;
+        clearFence();
+        jobs.shift().apply?.();
+        return;
+      }
+      scheduled=true;
+      if(window.requestIdleCallback)requestIdleCallback(prepare);
+      else setTimeout(prepare,0);
+    },
+    afterRender(){
+      if(baking){baking=false;ready()}
+    },
+    finish(){
+      closed=true;
+      clearFence();
+      // Mode changes restore references only. Never run the GPU queue in
+      // a click handler. Three will load just what the new view needs.
+      for(const job of jobs)job.apply?.();
+      for(const [mesh,g] of cylinders){
+        mesh.geometry=g;
+        mesh.boundingSphere=null;
+      }
+      pipes.dispose();rails.dispose();
+      for(const m of new Set(simple.values()))m.dispose();
+      renderer.shadowMap.needsUpdate=true;
+    }
+  };
 }
 let cameraStep=0,orbitRamp=1;
 function coverDelta(now){
@@ -1122,6 +1216,7 @@ function draw(now){
   const cover=poster&&view==='water';
   if(!dirty && (paused || (craft ? completed : !sea.visible||reduced.matches||(!cover&&now-lastFrame<50))))return;
   if(craft)drive(Math.min(.08,(now-lastFrame)/1000));
+  const frameTime=now-lastFrame;
   if(reveal<1){
     orbitRamp=0;
     if(!dirty)reveal=Math.min(1,reveal+coverDelta(now)/6400);
@@ -1141,9 +1236,11 @@ function draw(now){
   if(reveal<1){
     horizon(reveal,az,el,range);
     if(previewPrograms.length)renderer.compile(previewPrograms.shift(),camera,scene);
-  }else if(refine.length)refine.shift()();
+  }else if(cover)openingDetail?.step(frameTime);
   if(cover)interior.visible=reveal===1&&(camera.position.y<50||camera.position.distanceToSquared(bridgeCenter)<2500);
-  renderer.render(scene,camera);dirty=false;$('error').hidden=true;
+  renderer.render(scene,camera);
+  openingDetail?.afterRender();
+  dirty=false;$('error').hidden=true;
 }
 if(poster){
   $('tour').textContent=tr('Iniciar passeio');
